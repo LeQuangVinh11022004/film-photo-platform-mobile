@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
+import '../models/booking_api_models.dart';
 
 class BookingFlowAddonsStep extends StatelessWidget {
   final String itemId;
@@ -11,8 +12,11 @@ class BookingFlowAddonsStep extends StatelessWidget {
   final List<Map<String, dynamic>> availableAddons;
   final List<String> selectedAddons;
   final Map<String, int> equipmentAvailabilityCounts;
+  final List<PhotographerAvailableChemicalResponseDTO> availableChemicals;
+  final Map<String, int> selectedChemicalQuantities;
   final Future<void> Function() onRefresh;
   final ValueChanged<String> onToggleAddon;
+  final void Function(String chemicalId, int quantity)? onChemicalQuantityChanged;
 
   const BookingFlowAddonsStep({
     super.key,
@@ -23,8 +27,11 @@ class BookingFlowAddonsStep extends StatelessWidget {
     required this.availableAddons,
     required this.selectedAddons,
     required this.equipmentAvailabilityCounts,
+    this.availableChemicals = const [],
+    this.selectedChemicalQuantities = const {},
     required this.onRefresh,
     required this.onToggleAddon,
+    this.onChemicalQuantityChanged,
   });
 
   @override
@@ -133,6 +140,164 @@ class BookingFlowAddonsStep extends StatelessWidget {
               onTap: () => onToggleAddon(name),
             );
           }).toList().animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),
+          if (availableChemicals.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Hóa chất phòng tối',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: context.textColor,
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.isDark
+                        ? AppColors.primary.withValues(alpha: 0.16)
+                        : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${availableChemicals.length} loại sẵn sàng',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...availableChemicals.map((chem) {
+              final qty = selectedChemicalQuantities[chem.chemicalId] ?? 0;
+              final maxQty = chem.stockQuantity.floor();
+              final priceStr = NumberFormat.currency(
+                locale: 'vi',
+                symbol: 'đ',
+                decimalDigits: 0,
+              ).format(chem.unitSellingPrice);
+              final isSelected = qty > 0;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? (context.isDark
+                          ? AppColors.primary.withValues(alpha: 0.14)
+                          : AppColors.primarySoft.withValues(alpha: 0.45))
+                      : context.cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isSelected ? AppColors.primary : context.borderColor,
+                    width: isSelected ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primary
+                            : context.inputColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.science_outlined,
+                        color: isSelected ? Colors.white : context.textSecColor,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            chem.name,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: context.textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${chem.chemicalType}${chem.brand != null && chem.brand!.isNotEmpty ? ' • ${chem.brand}' : ''} • Tồn: ${chem.stockQuantity.toStringAsFixed(chem.stockQuantity % 1 == 0 ? 0 : 1)} ${chem.stockUnit}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: context.textSecColor,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '+$priceStr / ${chem.stockUnit.isNotEmpty ? chem.stockUnit : 'đơn vị'}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: qty > 0 && onChemicalQuantityChanged != null
+                              ? () => onChemicalQuantityChanged!(
+                                    chem.chemicalId,
+                                    qty - 1,
+                                  )
+                              : null,
+                          icon: const Icon(
+                            Icons.remove_circle_outline_rounded,
+                            size: 22,
+                          ),
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(
+                          width: 24,
+                          child: Text(
+                            '$qty',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: context.textColor,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: (maxQty <= 0 || qty < maxQty) &&
+                                  onChemicalQuantityChanged != null
+                              ? () => onChemicalQuantityChanged!(
+                                    chem.chemicalId,
+                                    qty + 1,
+                                  )
+                              : null,
+                          icon: const Icon(
+                            Icons.add_circle_outline_rounded,
+                            size: 22,
+                          ),
+                          color: AppColors.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );

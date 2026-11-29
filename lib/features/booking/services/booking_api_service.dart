@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import 'review_api_service.dart';
@@ -277,6 +278,35 @@ class BookingApiService {
     return items;
   }
 
+  /// Lấy danh sách Hóa chất khả dụng đầy đủ (kèm tồn kho & giá bán) của một Phòng tối (/api/photographer/darkrooms/{darkroomId}/chemicals)
+  Future<List<PhotographerAvailableChemicalResponseDTO>>
+      getAvailableDarkroomChemicals(
+    String darkroomId,
+  ) async {
+    try {
+      final response = await _apiClient.get(
+        '/api/photographer/darkrooms/$darkroomId/chemicals',
+      );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final jsonList = _extractJsonList(decoded);
+        return jsonList
+            .map((e) => PhotographerAvailableChemicalResponseDTO.fromJson(
+                e as Map<String, dynamic>))
+            .toList();
+      }
+      if (kDebugMode) {
+        print(
+          'Failed to get darkroom chemicals (${response.statusCode}): ${response.body}',
+        );
+      }
+      return [];
+    } catch (e) {
+      if (kDebugMode) print('getDarkroomChemicals API Error: $e');
+      return [];
+    }
+  }
+
   /// Lấy danh sách khung giờ trống của một Thiết bị (/api/photographer/equipment/{equipmentId}/availability)
   /// `fromDate` và `toDate` có định dạng 'YYYY-MM-DD'
   Future<List<PhotographerEquipmentAvailabilityResponseDTO>> getEquipmentAvailability({
@@ -351,6 +381,10 @@ class BookingApiService {
       }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.packages,
+          DataSyncTopic.profile,
+        });
         return {
           'success': true,
           'data': json.isNotEmpty
@@ -517,6 +551,11 @@ class BookingApiService {
       }
 
       if (response.statusCode == 201 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.bookings,
+          DataSyncTopic.spaces,
+          DataSyncTopic.profile,
+        });
         return {
           'success': true,
           'booking': json.isNotEmpty ? BookingResponseDTO.fromJson(json) : null,
@@ -663,6 +702,11 @@ class BookingApiService {
                 'Máy chủ trả về thông tin hủy lịch không hợp lệ. Vui lòng kiểm tra lại lịch đặt.',
           };
         }
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.bookings,
+          DataSyncTopic.spaces,
+          DataSyncTopic.profile,
+        });
         return {'success': true, 'cancellation': cancellation};
       }
 

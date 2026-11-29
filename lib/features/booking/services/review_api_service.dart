@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../models/review_api_models.dart';
 
 class ReviewApiService {
@@ -112,6 +113,11 @@ class ReviewApiService {
           };
         }
         final created = SpaceReviewResponseDTO.fromJson(json);
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.reviews,
+          DataSyncTopic.spaces,
+          DataSyncTopic.profile,
+        });
         return {
           'success': true,
           'review': created,
