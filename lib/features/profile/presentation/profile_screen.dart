@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/device_image_picker.dart';
@@ -46,6 +47,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _avatarUrl =
       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
 
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [
+    DataSyncTopic.profile,
+    DataSyncTopic.bookings,
+    DataSyncTopic.packages,
+    DataSyncTopic.community,
+    DataSyncTopic.reviews,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +78,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _roleLabel = 'Nhiếp ảnh gia (Photographer)';
       }
     }
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSyncChanged);
     _loadProfileApiStats();
+  }
+
+  @override
+  void dispose() {
+    _syncService.removeListener(_onDataSyncChanged);
+    super.dispose();
+  }
+
+  void _onDataSyncChanged() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _loadProfileApiStats();
+    }
   }
 
   Future<void> _loadProfileApiStats() async {

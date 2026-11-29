@@ -221,6 +221,12 @@ class BookingItem {
     final price = dto.priceForSelectedSlot ?? dto.rentalPrice ?? 0;
     final description = dto.description?.trim() ?? '';
     final variant = dto.variant?.trim() ?? '';
+    const fallbackImg =
+        'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';
+    final resolvedImage =
+        (dto.imageUrl != null && dto.imageUrl!.trim().isNotEmpty)
+            ? dto.imageUrl!.trim()
+            : fallbackImg;
 
     return BookingItem(
       id: dto.equipmentId,
@@ -229,8 +235,7 @@ class BookingItem {
       location: spaceName.isNotEmpty ? 'Thuộc: $spaceName' : 'Thiết bị cho thuê',
       pricePerHour: price,
       rating: 0,
-      imageUrl:
-          'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80',
+      imageUrl: resolvedImage,
       description: description.isNotEmpty
           ? description
           : 'Thiết bị ${dto.category} cho thuê${variant.isNotEmpty ? ' - $variant' : ''}.',
@@ -239,9 +244,7 @@ class BookingItem {
         if (variant.isNotEmpty) variant,
         'Số lượng: ${dto.quantityTotal}',
       ],
-      previewImages: const [
-        'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400&auto=format&fit=crop&q=80',
-      ],
+      previewImages: [resolvedImage],
       parentSpaceId: dto.spaceId.isNotEmpty ? dto.spaceId : null,
       parentSpaceType: dto.spaceType.isNotEmpty ? dto.spaceType : null,
       parentSpaceName: spaceName.isNotEmpty ? spaceName : null,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../booking/models/booking_api_models.dart';
@@ -85,20 +86,44 @@ class _HomeScreenState extends State<HomeScreen> {
     '🎥 Thiết bị',
   ];
 
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [
+    DataSyncTopic.spaces,
+    DataSyncTopic.bookings,
+    DataSyncTopic.reviews,
+  ];
+
   @override
   void initState() {
     super.initState();
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSyncChanged);
     _fetchApiResources();
   }
 
   @override
   void dispose() {
+    _syncService.removeListener(_onDataSyncChanged);
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchApiResources() async {
-    if (mounted) {
+  void _onDataSyncChanged() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _fetchApiResources(silent: true);
+    }
+  }
+
+  String _itemsSignature(List<BookingItem> items) => items
+      .map((i) =>
+          '${i.id}|${i.rating.toStringAsFixed(2)}|${i.reviewCount}|${i.bookingCount}|${i.pricePerHour}')
+      .join(';');
+
+  Future<void> _fetchApiResources({bool silent = false}) async {
+    if (mounted && !silent) {
       setState(() {
         _isLoadingItems = true;
         _hasLoadError = false;
@@ -144,13 +169,18 @@ class _HomeScreenState extends State<HomeScreen> {
       final List<BookingItem> combined = [...spaces, ...equipment];
 
       if (mounted) {
-        setState(() {
-          _apiItems = combined;
-          _isLoadingItems = false;
-        });
+        final changed = !silent ||
+            _itemsSignature(combined) != _itemsSignature(_apiItems);
+        if (changed) {
+          setState(() {
+            _apiItems = combined;
+            _isLoadingItems = false;
+            _hasLoadError = false;
+          });
+        }
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _isLoadingItems = false;
           _hasLoadError = true;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../community/presentation/community_screen.dart';
@@ -41,8 +42,17 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (state == AppLifecycleState.paused) {
+      AppDataSyncService().markAppPaused();
+    } else if (state == AppLifecycleState.resumed && mounted) {
       AppUpdateService().checkAndPromptUpdate(context);
+      if (AppDataSyncService().shouldRefreshOnResume()) {
+        if (_currentIndex == 2) {
+          AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
+        } else if (_currentIndex == 4) {
+          AppDataSyncService().notifyChanged(const {DataSyncTopic.profile});
+        }
+      }
     }
   }
 

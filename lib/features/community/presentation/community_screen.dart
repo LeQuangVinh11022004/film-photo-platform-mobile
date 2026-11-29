@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../auth/services/auth_service.dart';
@@ -60,6 +61,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
   bool _showFab = false;
   String _searchQuery = '';
 
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [DataSyncTopic.community];
+
   @override
   void initState() {
     super.initState();
@@ -71,29 +76,51 @@ class _CommunityScreenState extends State<CommunityScreen> {
         setState(() => _showFab = false);
       }
     });
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSyncChanged);
     _loadCommunityFeed();
     _loadMyCommunityPosts();
   }
 
   @override
   void dispose() {
+    _syncService.removeListener(_onDataSyncChanged);
     _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  void _onDataSyncChanged() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _loadCommunityFeed(silent: true);
+      _loadMyCommunityPosts(silent: true);
+    }
+  }
+
+  String _postsSignature(List<BlogPost> list) => list
+      .map((p) => '${p.id}|${p.title}|${p.likes}|${p.commentsCount}|${p.status}')
+      .join(';');
+
   bool get _isLocalFeedFilterActive =>
       _selectedFilterIndex != 0 || _searchQuery.isNotEmpty;
 
   /// Gọi GET /api/community/posts cho Diễn đàn chung (hỗ trợ phân trang server-side).
-  Future<void> _loadCommunityFeed({String? category, int? page}) async {
+  Future<void> _loadCommunityFeed({
+    String? category,
+    int? page,
+    bool silent = false,
+  }) async {
     if (!mounted) return;
     final targetPage = page ?? _feedPage;
     final useLargeBatch = _isLocalFeedFilterActive;
-    setState(() {
-      _isLoadingFeed = true;
-      _feedPage = targetPage;
-    });
+    if (!silent) {
+      setState(() {
+        _isLoadingFeed = true;
+        _feedPage = targetPage;
+      });
+    }
 
     try {
       final result = await _communityPostApiService.getFeed(
@@ -102,18 +129,30 @@ class _CommunityScreenState extends State<CommunityScreen> {
         pageSize: useLargeBatch ? 50 : _pageSize,
       );
       if (!mounted) return;
-      setState(() {
-        _feedError = result == null;
-        if (result != null) {
-          _posts = result.items.map((dto) => dto.toBlogPost()).toList();
-          _feedTotalCount =
-              result.totalCount > 0 ? result.totalCount : result.items.length;
+      if (result != null) {
+        final mapped = result.items.map((dto) => dto.toBlogPost()).toList();
+        final nextTotal =
+            result.totalCount > 0 ? result.totalCount : result.items.length;
+        final changed = !silent ||
+            nextTotal != _feedTotalCount ||
+            _postsSignature(mapped) != _postsSignature(_posts);
+        if (changed) {
+          setState(() {
+            _feedError = false;
+            _posts = mapped;
+            _feedTotalCount = nextTotal;
+            _isLoadingFeed = false;
+          });
         }
-        _isLoadingFeed = false;
-      });
+      } else if (!silent) {
+        setState(() {
+          _feedError = true;
+          _isLoadingFeed = false;
+        });
+      }
     } catch (e) {
       debugPrint('Không thể tải bài đăng cộng đồng: $e');
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _feedError = true;
         _isLoadingFeed = false;
@@ -122,14 +161,16 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   /// Gọi GET /api/community/posts/mine cho cả PHOTOGRAPHER và EXPERT (hỗ trợ phân trang server-side).
-  Future<void> _loadMyCommunityPosts({int? page}) async {
+  Future<void> _loadMyCommunityPosts({int? page, bool silent = false}) async {
     if (!mounted) return;
     final targetPage = page ?? _myPostsPage;
     final useLargeBatch = _searchQuery.isNotEmpty;
-    setState(() {
-      _isLoadingMyPosts = true;
-      _myPostsPage = targetPage;
-    });
+    if (!silent) {
+      setState(() {
+        _isLoadingMyPosts = true;
+        _myPostsPage = targetPage;
+      });
+    }
 
     try {
       final result = await _communityPostApiService.getMyPosts(
@@ -137,18 +178,32 @@ class _CommunityScreenState extends State<CommunityScreen> {
         pageSize: useLargeBatch ? 50 : _pageSize,
       );
       if (!mounted) return;
-      setState(() {
-        _myPostsError = result == null;
-        if (result != null) {
-          _myCommunityPosts = result.items;
-          _myPostsTotalCount =
-              result.totalCount > 0 ? result.totalCount : result.items.length;
+      if (result != null) {
+        final nextTotal =
+            result.totalCount > 0 ? result.totalCount : result.items.length;
+        final prevSig = _myCommunityPosts
+            .map((p) => '${p.postId}|${p.title}|${p.likeCount}|${p.commentCount}')
+            .join(';');
+        final nextSig = result.items
+            .map((p) => '${p.postId}|${p.title}|${p.likeCount}|${p.commentCount}')
+            .join(';');
+        if (!silent || nextTotal != _myPostsTotalCount || nextSig != prevSig) {
+          setState(() {
+            _myPostsError = false;
+            _myCommunityPosts = result.items;
+            _myPostsTotalCount = nextTotal;
+            _isLoadingMyPosts = false;
+          });
         }
-        _isLoadingMyPosts = false;
-      });
+      } else if (!silent) {
+        setState(() {
+          _myPostsError = true;
+          _isLoadingMyPosts = false;
+        });
+      }
     } catch (e) {
       debugPrint('Không thể tải bài đăng của bạn: $e');
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _myPostsError = true;
         _isLoadingMyPosts = false;

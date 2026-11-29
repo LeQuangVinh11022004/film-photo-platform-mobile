@@ -16,6 +16,7 @@ class BookingResponseDTO {
   final String? depositDueAt;
   final String depositStatus;
   final String status;
+  final String sessionStatus;
   final String qrCode;
   final String photographerName;
   final String providerName;
@@ -23,6 +24,7 @@ class BookingResponseDTO {
   final String? packageName;
   final DateTime createdAt;
   final List<BookingEquipmentResponseDTO> equipment;
+  final List<BookingChemicalResponseDTO> chemicals;
 
   BookingResponseDTO({
     required this.bookingId,
@@ -38,6 +40,7 @@ class BookingResponseDTO {
     this.depositDueAt,
     this.depositStatus = '',
     required this.status,
+    this.sessionStatus = '',
     required this.qrCode,
     required this.photographerName,
     required this.providerName,
@@ -45,6 +48,7 @@ class BookingResponseDTO {
     this.packageName,
     required this.createdAt,
     required this.equipment,
+    this.chemicals = const [],
   });
 
   factory BookingResponseDTO.fromJson(Map<String, dynamic> json) {
@@ -62,6 +66,7 @@ class BookingResponseDTO {
       depositDueAt: json['depositDueAt']?.toString(),
       depositStatus: json['depositStatus']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
+      sessionStatus: json['sessionStatus']?.toString() ?? '',
       qrCode: json['qrCode']?.toString() ?? '',
       photographerName: json['photographerName']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
@@ -75,6 +80,11 @@ class BookingResponseDTO {
           BookingEquipmentResponseDTO.fromJson(e as Map<String, dynamic>))
           .toList() ??
           [],
+      chemicals: (json['chemicals'] as List<dynamic>?)
+          ?.map((e) =>
+          BookingChemicalResponseDTO.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+          [],
     );
   }
 }
@@ -82,12 +92,14 @@ class BookingResponseDTO {
 class BookingEquipmentResponseDTO {
   final String equipmentId;
   final String name;
+  final String imageUrl;
   final int quantity;
   final double unitPrice;
 
   BookingEquipmentResponseDTO({
     required this.equipmentId,
     required this.name,
+    this.imageUrl = '',
     required this.quantity,
     required this.unitPrice,
   });
@@ -96,10 +108,100 @@ class BookingEquipmentResponseDTO {
     return BookingEquipmentResponseDTO(
       equipmentId: json['equipmentId']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString() ?? '',
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
       unitPrice: (json['unitPrice'] as num?)?.toDouble() ?? 0.0,
     );
   }
+}
+
+class BookingChemicalResponseDTO {
+  final String chemicalId;
+  final String name;
+  final String imageUrl;
+  final double quantity;
+  final String stockUnit;
+  final double unitPrice;
+  final double lineTotal;
+
+  const BookingChemicalResponseDTO({
+    required this.chemicalId,
+    required this.name,
+    this.imageUrl = '',
+    required this.quantity,
+    required this.stockUnit,
+    required this.unitPrice,
+    required this.lineTotal,
+  });
+
+  factory BookingChemicalResponseDTO.fromJson(Map<String, dynamic> json) {
+    return BookingChemicalResponseDTO(
+      chemicalId: json['chemicalId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 0.0,
+      stockUnit: json['stockUnit']?.toString() ?? '',
+      unitPrice: (json['unitPrice'] as num?)?.toDouble() ?? 0.0,
+      lineTotal: (json['lineTotal'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
+class PhotographerAvailableChemicalResponseDTO {
+  final String chemicalId;
+  final String darkroomId;
+  final String name;
+  final String chemicalType;
+  final String? brand;
+  final double stockQuantity;
+  final String stockUnit;
+  final String? imageUrl;
+  final double unitSellingPrice;
+  final String? expiresOn;
+
+  const PhotographerAvailableChemicalResponseDTO({
+    required this.chemicalId,
+    required this.darkroomId,
+    required this.name,
+    required this.chemicalType,
+    this.brand,
+    required this.stockQuantity,
+    required this.stockUnit,
+    this.imageUrl,
+    required this.unitSellingPrice,
+    this.expiresOn,
+  });
+
+  factory PhotographerAvailableChemicalResponseDTO.fromJson(
+      Map<String, dynamic> json) {
+    return PhotographerAvailableChemicalResponseDTO(
+      chemicalId: json['chemicalId']?.toString() ?? '',
+      darkroomId: json['darkroomId']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      chemicalType: json['chemicalType']?.toString() ?? '',
+      brand: json['brand']?.toString(),
+      stockQuantity: (json['stockQuantity'] as num?)?.toDouble() ?? 0.0,
+      stockUnit: json['stockUnit']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
+      unitSellingPrice: (json['unitSellingPrice'] as num?)?.toDouble() ?? 0.0,
+      expiresOn: json['expiresOn']?.toString(),
+    );
+  }
+}
+
+class BookingChemicalRequestDTO {
+  final String chemicalId;
+  final double quantity;
+
+  const BookingChemicalRequestDTO({
+    required this.chemicalId,
+    required this.quantity,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'chemicalId': chemicalId,
+        'quantity': quantity,
+      };
 }
 
 class BookingCancellationResponseDTO {
@@ -150,12 +252,14 @@ class BookingCreateRequestDTO {
   final String? availabilityId;
   final String? subscriptionId;
   final List<String> equipmentIds;
+  final List<BookingChemicalRequestDTO> chemicals;
   final List<PackageBookingSegmentRequestDTO> segments;
 
   BookingCreateRequestDTO({
     this.availabilityId,
     this.subscriptionId,
     this.equipmentIds = const [],
+    this.chemicals = const [],
     this.segments = const [],
   });
 
@@ -173,6 +277,9 @@ class BookingCreateRequestDTO {
     final map = <String, dynamic>{
       'equipmentIds': equipmentIds,
     };
+    if (chemicals.isNotEmpty) {
+      map['chemicals'] = chemicals.map((c) => c.toJson()).toList();
+    }
     if (availabilityId != null && availabilityId!.isNotEmpty) {
       map['availabilityId'] = availabilityId;
     }
@@ -228,6 +335,7 @@ class PhotographerEquipmentResponseDTO {
   final String? variant;
   final String? description;
   final String? specificationsJson;
+  final String? imageUrl;
   final int quantityTotal;
   final double? rentalPrice;
   final double? priceForSelectedSlot;
@@ -243,6 +351,7 @@ class PhotographerEquipmentResponseDTO {
     this.variant,
     this.description,
     this.specificationsJson,
+    this.imageUrl,
     required this.quantityTotal,
     this.rentalPrice,
     this.priceForSelectedSlot,
@@ -261,6 +370,7 @@ class PhotographerEquipmentResponseDTO {
       variant: json['variant']?.toString(),
       description: json['description']?.toString(),
       specificationsJson: json['specificationsJson']?.toString(),
+      imageUrl: json['imageUrl']?.toString(),
       quantityTotal: (json['quantityTotal'] as num?)?.toInt() ?? 1,
       rentalPrice: (json['rentalPrice'] as num?)?.toDouble(),
       priceForSelectedSlot:

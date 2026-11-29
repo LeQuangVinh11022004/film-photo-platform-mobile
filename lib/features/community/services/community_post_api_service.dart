@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../models/community_post_api_models.dart';
 
@@ -166,6 +167,10 @@ class CommunityPostApiService {
           };
         }
         final created = CommunityPostResponseDTO.fromJson(json);
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.community,
+          DataSyncTopic.profile,
+        });
         return {
           'success': true,
           'post': created,
@@ -212,6 +217,10 @@ class CommunityPostApiService {
           };
         }
         final updated = CommunityPostResponseDTO.fromJson(json);
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.community,
+          DataSyncTopic.profile,
+        });
         return {
           'success': true,
           'post': updated,

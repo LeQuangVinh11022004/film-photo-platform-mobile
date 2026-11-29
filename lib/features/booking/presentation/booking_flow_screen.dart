@@ -25,10 +25,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   final PageController _pageController = PageController();
   bool _isSubmitting = false;
 
-  // Step 1: Add-ons / Space Equipment state
+  // Step 1: Add-ons / Space Equipment & Darkroom Chemicals state
   final List<String> _selectedAddons = [];
   late List<Map<String, dynamic>> _availableAddons;
   List<PhotographerEquipmentResponseDTO> _liveEquipment = [];
+  List<PhotographerAvailableChemicalResponseDTO> _liveChemicals = [];
+  final Map<String, int> _selectedChemicalQuantities = {};
   bool _isLoadingEquipment = false;
   bool _hasLoadedLiveEquipment = false;
   final Map<String, int> _equipmentAvailabilityCounts = {};
@@ -116,6 +118,37 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     }
     return addonPrice;
   }
+
+  double _calculateChemicalPrice() {
+    double total = 0;
+    for (final chem in _liveChemicals) {
+      final qty = _selectedChemicalQuantities[chem.chemicalId] ?? 0;
+      if (qty > 0) {
+        total += chem.unitSellingPrice * qty;
+      }
+    }
+    return total;
+  }
+
+  List<BookingChemicalRequestDTO> _getSelectedChemicalRequests() {
+    final list = <BookingChemicalRequestDTO>[];
+    for (final chem in _liveChemicals) {
+      final qty = _selectedChemicalQuantities[chem.chemicalId] ?? 0;
+      if (qty > 0 && chem.chemicalId.length >= 32) {
+        list.add(
+          BookingChemicalRequestDTO(
+            chemicalId: chem.chemicalId,
+            quantity: qty.toDouble(),
+          ),
+        );
+      }
+    }
+    return list;
+  }
+
+  bool get _isDarkroomSpace =>
+      widget.item.category == BookingCategory.darkroom ||
+      widget.item.parentSpaceType?.toUpperCase() == 'DARKROOM';
 
   List<String> _getSelectedEquipmentIds() {
     final ids = <String>[];
@@ -213,6 +246,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           page: 1,
           pageSize: 50,
         ),
+        if (_isDarkroomSpace)
+          BookingApiService().getAvailableDarkroomChemicals(spaceId)
+        else
+          Future.value(<PhotographerAvailableChemicalResponseDTO>[]),
       ]);
 
       if (!mounted) return;
@@ -231,6 +268,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           results[1] as List<PhotographerPackageSubscriptionResponseDTO>;
       final equipPage =
           results[2] as PagedResponseDTO<PhotographerEquipmentResponseDTO>?;
+      final apiChemicals =
+          results[3] as List<PhotographerAvailableChemicalResponseDTO>;
+
+      setState(() {
+        _liveChemicals = apiChemicals;
+        _selectedChemicalQuantities.removeWhere(
+          (id, _) => !apiChemicals.any((c) => c.chemicalId == id),
+        );
+      });
 
       final converted = <Map<String, dynamic>>[];
       for (final s in apiSlots) {
@@ -556,8 +602,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final durationHours = slot['durationHours'] as double;
     final basePrice = _calculateBasePrice(slot, durationHours);
     final addonPrice = _calculateAddonPrice(durationHours);
-    final totalPrice = basePrice + addonPrice;
+    final chemicalPrice = _calculateChemicalPrice();
+    final totalPrice = basePrice + addonPrice + chemicalPrice;
     final selectedEquipmentIds = _getSelectedEquipmentIds();
+    final selectedChemicals = _getSelectedChemicalRequests();
 
     final BookingCreateRequestDTO request;
     if (_selectedSubscription != null) {
@@ -586,6 +634,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       request = BookingCreateRequestDTO(
         availabilityId: availabilityId,
         equipmentIds: selectedEquipmentIds,
+        chemicals: selectedChemicals,
       );
     }
 
@@ -673,7 +722,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final basePrice = selectedSlot == null
         ? 0.0
         : _calculateBasePrice(selectedSlot, durationHours);
-    final totalPrice = basePrice + _calculateAddonPrice(durationHours);
+    final totalPrice =
+        basePrice + _calculateAddonPrice(durationHours) + _calculateChemicalPrice();
 
     return Scaffold(
       backgroundColor: context.bgColor,
@@ -732,6 +782,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   availableAddons: _availableAddons,
                   selectedAddons: _selectedAddons,
                   equipmentAvailabilityCounts: _equipmentAvailabilityCounts,
+                  availableChemicals: _liveChemicals,
+                  selectedChemicalQuantities: _selectedChemicalQuantities,
                   onRefresh: _syncLiveSlotsSubscriptionsAndEquipment,
                   onToggleAddon: (name) {
                     setState(() {
@@ -739,6 +791,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                         _selectedAddons.remove(name);
                       } else {
                         _selectedAddons.add(name);
+                      }
+                    });
+                  },
+                  onChemicalQuantityChanged: (chemicalId, qty) {
+                    setState(() {
+                      if (qty <= 0) {
+                        _selectedChemicalQuantities.remove(chemicalId);
+                      } else {
+                        _selectedChemicalQuantities[chemicalId] = qty;
                       }
                     });
                   },
@@ -751,6 +812,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   totalPrice: totalPrice,
                   selectedAddons: _selectedAddons,
                   availableAddons: _availableAddons,
+                  availableChemicals: _liveChemicals,
+                  selectedChemicalQuantities: _selectedChemicalQuantities,
                   matchingSubscriptions: _matchingSubscriptions,
                   selectedSubscription: _selectedSubscription,
                   onRefresh: _syncLiveSlotsSubscriptionsAndEquipment,

@@ -190,6 +190,16 @@ Future<void> showScheduleBookingDetailSheet({
                   .join(', '),
             ),
           ],
+          if (booking.chemicals.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _DetailRow(
+              label: 'Hóa chất đi kèm:',
+              value: booking.chemicals
+                  .map((c) =>
+                      '${c.name} (x${c.quantity.toStringAsFixed(c.quantity % 1 == 0 ? 0 : 1)} ${c.stockUnit})')
+                  .join(', '),
+            ),
+          ],
           Divider(height: 24, color: context.inputColor),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

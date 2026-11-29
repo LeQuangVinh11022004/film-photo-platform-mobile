@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:toastification/toastification.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/services/auth_service.dart';
 import '../models/booking_api_models.dart';
@@ -33,9 +34,13 @@ class ScheduleScreen extends StatefulWidget {
 class ScheduleScreenState extends State<ScheduleScreen> {
   final BookingApiService _bookingApiService = BookingApiService();
   final ReviewApiService _reviewApiService = ReviewApiService();
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [DataSyncTopic.bookings, DataSyncTopic.reviews];
 
   /// Cho phép làm mới lịch đặt mà không cần hủy/tạo lại toàn bộ State của tab.
-  Future<void> refreshBookings() => _fetchBookings();
+  Future<void> refreshBookings({bool silent = true}) =>
+      _fetchBookings(silent: silent);
 
   DateTime _currentMonth = DateTime(2026, 11, 1);
   DateTime _selectedDate = DateTime(2026, 11, 20);
@@ -56,14 +61,36 @@ class ScheduleScreenState extends State<ScheduleScreen> {
     final now = DateTime.now();
     _currentMonth = DateTime(now.year, now.month, 1);
     _selectedDate = DateTime(now.year, now.month, now.day);
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSyncChanged);
     _fetchBookings();
   }
 
-  Future<void> _fetchBookings() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+  @override
+  void dispose() {
+    _syncService.removeListener(_onDataSyncChanged);
+    super.dispose();
+  }
+
+  void _onDataSyncChanged() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _fetchBookings(silent: true);
+    }
+  }
+
+  String _bookingsSignature(List<BookingResponseDTO> list) => list
+      .map((b) => '${b.bookingId}|${b.status}|${b.depositStatus}|${b.totalAmount}')
+      .join(';');
+
+  Future<void> _fetchBookings({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
 
     try {
       final results = await Future.wait([
@@ -131,15 +158,19 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           }
         }
 
-        setState(() {
-          _bookings = loaded;
-          _spaceImageMap = imgMap;
-          _spaceTypeMap = typeMap;
-          _selectedDate = nextSelected;
-          _currentMonth = nextMonth;
-          _isLoading = false;
-        });
-      } else {
+        final changed = !silent ||
+            _bookingsSignature(loaded) != _bookingsSignature(_bookings);
+        if (changed) {
+          setState(() {
+            _bookings = loaded;
+            _spaceImageMap = imgMap;
+            _spaceTypeMap = typeMap;
+            _selectedDate = nextSelected;
+            _currentMonth = nextMonth;
+            _isLoading = false;
+          });
+        }
+      } else if (!silent) {
         setState(() {
           _bookings = [];
           _spaceImageMap = imgMap;

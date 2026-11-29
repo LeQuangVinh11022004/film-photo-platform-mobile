@@ -12,6 +12,8 @@ class BookingFlowCheckoutStep extends StatelessWidget {
   final double totalPrice;
   final List<String> selectedAddons;
   final List<Map<String, dynamic>> availableAddons;
+  final List<PhotographerAvailableChemicalResponseDTO> availableChemicals;
+  final Map<String, int> selectedChemicalQuantities;
   final List<PhotographerPackageSubscriptionResponseDTO> matchingSubscriptions;
   final PhotographerPackageSubscriptionResponseDTO? selectedSubscription;
   final Future<void> Function() onRefresh;
@@ -26,6 +28,8 @@ class BookingFlowCheckoutStep extends StatelessWidget {
     required this.totalPrice,
     required this.selectedAddons,
     required this.availableAddons,
+    this.availableChemicals = const [],
+    this.selectedChemicalQuantities = const {},
     required this.matchingSubscriptions,
     required this.selectedSubscription,
     required this.onRefresh,
@@ -153,6 +157,47 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                           Expanded(
                             child: Text(
                               isPerHour ? '• $name (x${hours}h)' : '• $name',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: context.textSecColor,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            NumberFormat.currency(locale: 'vi', symbol: 'đ')
+                                .format(lineTotal),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: context.textColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+                if (selectedChemicalQuantities.values.any((q) => q > 0)) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Hóa chất phòng tối:',
+                    style: TextStyle(color: context.textSecColor),
+                  ),
+                  const SizedBox(height: 8),
+                  ...availableChemicals
+                      .where((c) =>
+                          (selectedChemicalQuantities[c.chemicalId] ?? 0) > 0)
+                      .map((chem) {
+                    final qty = selectedChemicalQuantities[chem.chemicalId] ?? 0;
+                    final lineTotal = chem.unitSellingPrice * qty;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 4, left: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '• ${chem.name} (x$qty ${chem.stockUnit})',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: context.textSecColor,

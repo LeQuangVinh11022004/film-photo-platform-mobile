@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -40,8 +41,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (state == AppLifecycleState.paused) {
+      AppDataSyncService().markAppPaused();
+    } else if (state == AppLifecycleState.resumed && mounted) {
       AppUpdateService().checkAndPromptUpdate(context);
+      if (AppDataSyncService().shouldRefreshOnResume()) {
+        // Chỉ kiểm tra im lặng đúng tab đang hiển thị sau khi người dùng quay lại app
+        switch (_currentIndex) {
+          case 0:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.spaces});
+            break;
+          case 1:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.bookings});
+            break;
+          case 3:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
+            break;
+          case 4:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.profile});
+            break;
+        }
+      }
     }
   }
 
