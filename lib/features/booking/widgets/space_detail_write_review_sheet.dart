@@ -5,7 +5,7 @@ import '../models/booking_api_models.dart';
 import '../models/review_api_models.dart';
 import '../services/review_api_service.dart';
 
-Future<bool?> showItemDetailWriteReviewSheet({
+Future<bool?> showSpaceDetailWriteReviewSheet({
   required BuildContext context,
   required String itemName,
   required String resolvedSpaceType,

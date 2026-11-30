@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import '../../../core/theme/app_colors.dart';
+import '../models/booking_api_models.dart';
+import '../models/booking_item.dart';
+
+class EquipmentDetailHeaderSection extends StatelessWidget {
+  final BookingItem item;
+  final PhotographerEquipmentResponseDTO? equipmentDetail;
+
+  const EquipmentDetailHeaderSection({
+    super.key,
+    required this.item,
+    this.equipmentDetail,
+  });
+
+  String _formatPrice(double price) {
+    return price.round().toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]}.',
+        );
+  }
+
+  String _formatEquipmentType(String raw) {
+    final normalized = raw.trim().toUpperCase();
+    switch (normalized) {
+      case 'CAMERA':
+        return 'Máy ảnh';
+      case 'LENS':
+        return 'Ống kính';
+      case 'LIGHTING':
+      case 'LIGHT':
+        return 'Ánh sáng';
+      case 'TRIPOD':
+        return 'Chân máy';
+      case 'DARKROOM':
+      case 'ENLARGER':
+        return 'Thiết bị phòng tối';
+      case 'ACCESSORY':
+        return 'Phụ kiện';
+      default:
+        return raw.trim();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (equipmentDetail?.name.trim().isNotEmpty ?? false)
+        ? equipmentDetail!.name.trim()
+        : item.name;
+    final category = equipmentDetail?.category.trim() ?? '';
+    final equipmentType = equipmentDetail?.equipmentType.trim() ?? '';
+    final variant = equipmentDetail?.variant?.trim() ?? '';
+    final quantityTotal = equipmentDetail?.quantityTotal;
+    final resolvedPrice = equipmentDetail?.priceForSelectedSlot ??
+        equipmentDetail?.rentalPrice ??
+        item.pricePerHour;
+
+    final spaceTypeRaw =
+        (equipmentDetail?.spaceType ?? item.parentSpaceType ?? '')
+            .trim()
+            .toUpperCase();
+    final spaceTypeLabel = spaceTypeRaw == 'DARKROOM'
+        ? 'Phòng tối'
+        : (spaceTypeRaw == 'STUDIO' ? 'Studio' : 'Không gian');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _buildBadge(
+              icon: Icons.camera_alt_rounded,
+              label: 'Trang thiết bị',
+              background: AppColors.primary.withValues(alpha: 0.12),
+              foreground: AppColors.primary,
+            ),
+            if (category.isNotEmpty)
+              _buildBadge(
+                icon: Icons.category_outlined,
+                label: category,
+                background: context.cardColor,
+                foreground: context.textColor,
+                borderColor: context.borderColor,
+              ),
+            if (equipmentType.isNotEmpty &&
+                equipmentType.toLowerCase() != category.toLowerCase())
+              _buildBadge(
+                icon: Icons.build_outlined,
+                label: _formatEquipmentType(equipmentType),
+                background: context.cardColor,
+                foreground: context.textSecColor,
+                borderColor: context.borderColor,
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          name,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            color: context.textColor,
+            height: 1.25,
+          ),
+        ),
+        if (variant.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.style_outlined,
+                size: 16,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Phiên bản: $variant',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: context.textSecColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                resolvedPrice > 0 ? '${_formatPrice(resolvedPrice)}đ' : 'Liên hệ',
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.primary,
+                ),
+              ),
+              if (resolvedPrice > 0) ...[
+                const SizedBox(width: 4),
+                const Text(
+                  '/ khung giờ',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                context,
+                icon: Icons.inventory_2_outlined,
+                label: 'Số lượng sẵn có',
+                value: quantityTotal != null ? '$quantityTotal thiết bị' : 'Đang cập nhật',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildStatCard(
+                context,
+                icon: spaceTypeRaw == 'DARKROOM'
+                    ? Icons.science_outlined
+                    : Icons.storefront_outlined,
+                label: 'Thuộc loại hình',
+                value: spaceTypeLabel,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.08);
+  }
+
+  Widget _buildBadge({
+    required IconData icon,
+    required String label,
+    required Color background,
+    required Color foreground,
+    Color? borderColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: borderColor != null ? Border.all(color: borderColor) : null,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: foreground,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.primary),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.textSecColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: context.textColor,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

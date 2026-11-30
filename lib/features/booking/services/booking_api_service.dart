@@ -278,6 +278,87 @@ class BookingApiService {
     return items;
   }
 
+  /// Lấy thông tin chi tiết của 1 Thiết bị thuộc Space thông qua API
+  /// `GET /api/photographer/spaces/{spaceId}/equipment` (đọc hết các trang nếu cần),
+  /// đồng thời trả về danh sách các thiết bị khác trong cùng không gian.
+  Future<({
+    PhotographerEquipmentResponseDTO? detail,
+    List<PhotographerEquipmentResponseDTO> siblings,
+  })> getEquipmentDetailForSpace({
+    required String spaceId,
+    required String equipmentId,
+  }) async {
+    final normalizedSpaceId = spaceId.trim();
+    final normalizedEquipmentId = equipmentId.trim().toLowerCase();
+    if (normalizedSpaceId.isEmpty || normalizedEquipmentId.isEmpty) {
+      return (detail: null, siblings: <PhotographerEquipmentResponseDTO>[]);
+    }
+
+    const pageSize = 50;
+    final allItems = <PhotographerEquipmentResponseDTO>[];
+    var page = 1;
+    while (true) {
+      final result = await getEquipmentForSpace(
+        spaceId: normalizedSpaceId,
+        page: page,
+        pageSize: pageSize,
+      );
+      if (result == null || result.items.isEmpty) break;
+      allItems.addAll(result.items);
+      if (allItems.length >= result.totalCount ||
+          result.items.length < pageSize) {
+        break;
+      }
+      page++;
+    }
+
+    PhotographerEquipmentResponseDTO? matched;
+    final siblings = <PhotographerEquipmentResponseDTO>[];
+    for (final eq in allItems) {
+      if (eq.equipmentId.trim().toLowerCase() == normalizedEquipmentId) {
+        matched ??= eq;
+      } else {
+        siblings.add(eq);
+      }
+    }
+
+    return (detail: matched, siblings: siblings);
+  }
+
+  /// Tìm thông tin Space cha (Studio / Darkroom) theo `spaceId` từ API.
+  Future<BookingItem?> getSpaceById({
+    required String spaceId,
+    String? spaceType,
+  }) async {
+    final normalizedId = spaceId.trim().toLowerCase();
+    if (normalizedId.isEmpty) return null;
+
+    final upperType = (spaceType ?? '').trim().toUpperCase();
+    final List<ResourceItemResponseDTO> candidates = [];
+
+    if (upperType == 'DARKROOM') {
+      candidates.addAll(await getDarkrooms());
+    } else if (upperType == 'STUDIO') {
+      candidates.addAll(await getStudios());
+    } else {
+      final results = await Future.wait<List<ResourceItemResponseDTO>>([
+        getStudios(),
+        getDarkrooms(),
+      ]);
+      candidates.addAll(results[0]);
+      candidates.addAll(results[1]);
+    }
+
+    for (final dto in candidates) {
+      if (dto.resourceId.trim().toLowerCase() == normalizedId) {
+        final item = dto.toBookingItem();
+        final enriched = await enrichSpaceRatings([item]);
+        return enriched.isNotEmpty ? enriched.first : item;
+      }
+    }
+    return null;
+  }
+
   /// Lấy danh sách Hóa chất khả dụng đầy đủ (kèm tồn kho & giá bán) của một Phòng tối (/api/photographer/darkrooms/{darkroomId}/chemicals)
   Future<List<PhotographerAvailableChemicalResponseDTO>>
       getAvailableDarkroomChemicals(

@@ -22,43 +22,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _authService = AuthService();
 
   bool _isLoading = false;
-  bool _checkingAuth = true;
 
   @override
   void initState() {
     super.initState();
-    _checkExistingSession();
-  }
-
-  Future<void> _checkExistingSession() async {
-    final isLoggedIn = await _authService.tryAutoLogin();
-    if (!mounted) return;
-
-    if (isLoggedIn && _authService.currentUser != null) {
-      final role = (_authService.currentUser?.role ?? '').toLowerCase();
-      if (role.contains('expert') || role.contains('chuyên gia')) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/expert-workspace',
-          (route) => false,
-        );
-      } else {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/home',
-          (route) => false,
-        );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateService().checkAndPromptUpdate(context);
       }
-    } else {
-      setState(() {
-        _checkingAuth = false;
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          AppUpdateService().checkAndPromptUpdate(context);
-        }
-      });
-    }
+    });
   }
 
   @override
@@ -82,6 +54,28 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (res.success) {
+      // Điều hướng dựa trên vai trò (Role) trả về từ Backend (chỉ hỗ trợ PHOTOGRAPHER và EXPERT)
+      final targetRoute = _authService.homeRouteForRole(res.user?.role);
+      debugPrint('Login Role: ${res.user?.role} -> $targetRoute');
+
+      if (targetRoute == null) {
+        await _authService.logout();
+        if (!mounted) return;
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          style: ToastificationStyle.flatColored,
+          title: const Text('Vai trò không được hỗ trợ'),
+          description: const Text(
+            'Ứng dụng di động chỉ hỗ trợ đăng nhập cho Photographer và Expert.',
+          ),
+          alignment: Alignment.topCenter,
+          autoCloseDuration: const Duration(seconds: 4),
+          showProgressBar: false,
+        );
+        return;
+      }
+
       toastification.show(
         context: context,
         type: ToastificationType.success,
@@ -93,42 +87,11 @@ class _LoginScreenState extends State<LoginScreen> {
         showProgressBar: false,
       );
 
-      // Điều hướng dựa trên vai trò (Role) trả về từ Backend (chỉ hỗ trợ PHOTOGRAPHER và EXPERT)
-      final role = res.user?.role.toLowerCase() ?? '';
-      debugPrint('Login Role: $role');
-      
-      if (role.contains('provider')) {
-        _authService.logout();
-        toastification.show(
-          context: context,
-          type: ToastificationType.error,
-          style: ToastificationStyle.flatColored,
-          title: const Text('Không hỗ trợ vai trò Provider'),
-          description: const Text(
-            'Ứng dụng di động chỉ hỗ trợ đăng nhập cho Photographer và Expert.',
-          ),
-          alignment: Alignment.topCenter,
-          autoCloseDuration: const Duration(seconds: 4),
-          showProgressBar: false,
-        );
-        return;
-      }
-
-      if (role.contains('expert') || role.contains('chuyên gia')) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/expert-workspace',
-          (route) => false,
-        );
-      } else {
-        // Mặc định Photographer vào Home
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          '/home',
-          (route) => false,
-        );
-      }
-      
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        targetRoute,
+        (route) => false,
+      );
     } else {
       toastification.show(
         context: context,
@@ -151,15 +114,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_checkingAuth) {
-      return Scaffold(
-        backgroundColor: context.bgColor,
-        body: const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      );
-    }
-
     return Scaffold(
       backgroundColor: context.bgColor,
       body: SafeArea(

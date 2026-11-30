@@ -425,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onOpenItemDetail: (item) {
         Navigator.pushNamed(
           context,
-          '/detail',
+          item.detailRoute,
           arguments: item,
         );
       },
@@ -498,8 +498,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onSavedList: _showSavedListModal,
                 onMyPosts: _showMyPostsModal,
                 onAccountSettings: _showAccountSettingsModal,
-                onLogout: () {
-                  AuthService().logout();
+                onLogout: () async {
+                  await AuthService().logout();
+                  if (!context.mounted) return;
                   Navigator.pushNamedAndRemoveUntil(
                     context,
                     '/login',

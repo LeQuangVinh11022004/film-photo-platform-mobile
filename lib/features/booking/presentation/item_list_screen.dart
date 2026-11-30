@@ -401,7 +401,7 @@ class _ItemListScreenState extends State<ItemListScreen>
         return ItemListCard(
           item: item,
           onTap: () {
-            Navigator.pushNamed(context, '/detail', arguments: item);
+            Navigator.pushNamed(context, item.detailRoute, arguments: item);
           },
         )
             .animate()

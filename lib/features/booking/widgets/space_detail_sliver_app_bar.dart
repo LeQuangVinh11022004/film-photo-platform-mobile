@@ -6,14 +6,14 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../models/booking_item.dart';
 
-class ItemDetailSliverAppBar extends StatelessWidget {
+class SpaceDetailSliverAppBar extends StatelessWidget {
   final BookingItem item;
   final List<String> allImages;
   final int currentImageIndex;
   final ValueChanged<int> onImageIndexChanged;
   final ValueChanged<bool> onFavoriteToggled;
 
-  const ItemDetailSliverAppBar({
+  const SpaceDetailSliverAppBar({
     super.key,
     required this.item,
     required this.allImages,

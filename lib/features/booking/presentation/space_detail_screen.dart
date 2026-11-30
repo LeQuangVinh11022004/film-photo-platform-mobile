@@ -9,22 +9,22 @@ import '../models/booking_item.dart';
 import '../models/review_api_models.dart';
 import '../services/booking_api_service.dart';
 import '../services/review_api_service.dart';
-import '../widgets/item_detail_bottom_bar.dart';
-import '../widgets/item_detail_rentals_section.dart';
-import '../widgets/item_detail_reviews_section.dart';
-import '../widgets/item_detail_sliver_app_bar.dart';
-import '../widgets/item_detail_specs_section.dart';
-import '../widgets/item_detail_write_review_sheet.dart';
+import '../widgets/space_detail_bottom_bar.dart';
+import '../widgets/space_detail_rentals_section.dart';
+import '../widgets/space_detail_reviews_section.dart';
+import '../widgets/space_detail_sliver_app_bar.dart';
+import '../widgets/space_detail_specs_section.dart';
+import '../widgets/space_detail_write_review_sheet.dart';
 import 'booking_flow_screen.dart';
 
-class ItemDetailScreen extends StatefulWidget {
-  const ItemDetailScreen({super.key});
+class SpaceDetailScreen extends StatefulWidget {
+  const SpaceDetailScreen({super.key});
 
   @override
-  State<ItemDetailScreen> createState() => _ItemDetailScreenState();
+  State<SpaceDetailScreen> createState() => _SpaceDetailScreenState();
 }
 
-class _ItemDetailScreenState extends State<ItemDetailScreen> {
+class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
   late BookingItem _item;
   bool _isInitialized = false;
   int _currentImageIndex = 0;
@@ -233,6 +233,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  void _openEquipmentDetail(PhotographerEquipmentResponseDTO equipment) {
+    final equipmentItem = BookingItem.fromEquipmentDto(
+      equipment,
+      spaceName: _item.name,
+    );
+    Navigator.pushNamed(
+      context,
+      '/equipment-detail',
+      arguments: equipmentItem,
+    );
+  }
+
   /// POST /api/photographer/bookings/{bookingId}/review
   /// Tự động kiểm tra khách hàng đã có đơn đặt chỗ CONFIRMED (hoặc COMPLETED) tại không gian này chưa
   /// mà không bắt khách hàng phải tự chọn đơn đặt chỗ.
@@ -273,7 +285,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
       return;
     }
 
-    final submitted = await showItemDetailWriteReviewSheet(
+    final submitted = await showSpaceDetailWriteReviewSheet(
       context: context,
       itemName: _item.name,
       resolvedSpaceType: _resolvedSpaceType,
@@ -332,7 +344,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
             parent: BouncingScrollPhysics(),
           ),
           slivers: [
-            ItemDetailSliverAppBar(
+            SpaceDetailSliverAppBar(
               item: _item,
               allImages: allImages,
               currentImageIndex: _currentImageIndex,
@@ -356,13 +368,14 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ItemDetailSpecsSection(item: _item),
-                      ItemDetailRentalsSection(
+                      SpaceDetailSpecsSection(item: _item),
+                      SpaceDetailRentalsSection(
                         resolvedSpaceType: _resolvedSpaceType,
                         spaceEquipment: _spaceEquipment,
                         darkroomChemicals: _darkroomChemicals,
+                        onEquipmentTap: _openEquipmentDetail,
                       ),
-                      ItemDetailReviewsSection(
+                      SpaceDetailReviewsSection(
                         description: _item.description,
                         usagePolicies: _item.usagePolicies,
                         reviewPage: _reviewPage,
@@ -380,7 +393,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: ItemDetailBottomBar(
+      bottomNavigationBar: SpaceDetailBottomBar(
         pricePerHour: _item.pricePerHour,
         onBookPressed: _showBookingDialog,
       ),
