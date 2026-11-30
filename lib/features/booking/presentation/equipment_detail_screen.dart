@@ -212,15 +212,10 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
               },
             ),
             SliverToBoxAdapter(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.bgColor,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                transform: Matrix4.translationValues(0, -28, 0),
+              child: ColoredBox(
+                color: context.bgColor,
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(24, 28, 24, 36 + bottomInset),
+                  padding: EdgeInsets.fromLTRB(24, 8, 24, 36 + bottomInset),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
