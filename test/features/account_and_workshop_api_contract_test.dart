@@ -1,0 +1,347 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:film_photography_platform/core/network/api_client.dart';
+import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
+import 'package:film_photography_platform/features/community/models/community_post_api_models.dart';
+import 'package:film_photography_platform/features/expert/models/workshop_api_models.dart';
+import 'package:film_photography_platform/features/expert/services/workshop_api_service.dart';
+import 'package:film_photography_platform/features/profile/services/account_api_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+
+void main() {
+  late HttpServer server;
+  final recorded = <Map<String, dynamic>>[];
+
+  setUpAll(() async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    ApiClient().baseUrl = 'http://${server.address.address}:${server.port}';
+    ApiClient().setToken('test-token');
+
+    server.listen((HttpRequest req) async {
+      final path = req.uri.path;
+      final method = req.method;
+      final rawBody = await utf8.decoder.bind(req).join();
+      recorded.add({'method': method, 'path': path, 'query': req.uri.query, 'body': rawBody});
+
+      if (method == 'GET' && path == '/api/account/me') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'userId': 'u-1',
+            'fullName': 'Photographer One',
+            'username': 'photographer1',
+            'email': 'p1@example.com',
+            'role': 'PHOTOGRAPHER',
+            'avatarUrl': 'https://cdn.example.com/avatars/u-1.jpg',
+            'updatedAt': '2026-11-30T00:00:00Z',
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'POST' && path == '/api/account/me/avatar') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'userId': 'u-1',
+            'fullName': 'Photographer One',
+            'username': 'photographer1',
+            'email': 'p1@example.com',
+            'role': 'PHOTOGRAPHER',
+            'avatarUrl': 'https://cdn.example.com/avatars/new.jpg',
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'DELETE' && path == '/api/account/me/avatar') {
+        req.response.statusCode = 204;
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'GET' && path == '/api/expert/workshops') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'totalCount': 1,
+            'page': 1,
+            'pageSize': 20,
+            'items': [
+              {
+                'workshopId': 'w-1',
+                'expertUserId': 'e-1',
+                'expertName': 'Expert One',
+                'expertAvatarUrl': 'https://cdn.example.com/e1.jpg',
+                'title': 'Darkroom B&W Masterclass',
+                'description': 'Hands-on developing',
+                'startsAt': '2026-12-05T09:00:00Z',
+                'endsAt': '2026-12-05T12:00:00Z',
+                'location': 'Saigon Lab',
+                'capacity': 10,
+                'registeredCount': 3,
+                'remainingSpots': 7,
+                'status': 'SCHEDULED',
+                'createdAt': '2026-11-30T00:00:00Z',
+              }
+            ],
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'POST' && path == '/api/expert/workshops') {
+        req.response
+          ..statusCode = 201
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'workshopId': 'w-2',
+            'expertUserId': 'e-1',
+            'expertName': 'Expert One',
+            'title': 'Push Process 1600',
+            'description': 'Push Tri-X',
+            'startsAt': '2026-12-06T09:00:00Z',
+            'endsAt': '2026-12-06T11:00:00Z',
+            'location': 'Q3 Lab',
+            'capacity': 8,
+            'registeredCount': 0,
+            'remainingSpots': 8,
+            'status': 'SCHEDULED',
+            'createdAt': '2026-11-30T00:00:00Z',
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'PATCH' && path == '/api/expert/workshops/w-1/status') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'workshopId': 'w-1',
+            'expertUserId': 'e-1',
+            'expertName': 'Expert One',
+            'title': 'Darkroom B&W Masterclass',
+            'description': 'Hands-on developing',
+            'startsAt': '2026-12-05T09:00:00Z',
+            'endsAt': '2026-12-05T12:00:00Z',
+            'location': 'Saigon Lab',
+            'status': 'CANCELLED',
+            'createdAt': '2026-11-30T00:00:00Z',
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'GET' && path == '/api/expert/workshops/w-1/registrations') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode([
+            {
+              'registrationId': 'r-1',
+              'photographerUserId': 'u-1',
+              'photographerName': 'Photographer One',
+              'photographerUsername': 'photographer1',
+              'photographerAvatarUrl': 'https://cdn.example.com/u1.jpg',
+              'registeredAt': '2026-11-30T01:00:00Z',
+              'status': 'REGISTERED',
+            }
+          ]));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'GET' && path == '/api/photographer/workshops') {
+        req.response
+          ..statusCode = 200
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({
+            'totalCount': 1,
+            'page': 1,
+            'pageSize': 5,
+            'items': [
+              {
+                'workshopId': 'w-1',
+                'expertUserId': 'e-1',
+                'expertName': 'Expert One',
+                'title': 'Darkroom B&W Masterclass',
+                'description': 'Hands-on developing',
+                'startsAt': '2026-12-05T09:00:00Z',
+                'endsAt': '2026-12-05T12:00:00Z',
+                'location': 'Saigon Lab',
+                'capacity': 10,
+                'registeredCount': 3,
+                'remainingSpots': 7,
+                'status': 'SCHEDULED',
+                'myRegistrationStatus': null,
+                'createdAt': '2026-11-30T00:00:00Z',
+              }
+            ],
+          }));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'POST' && path == '/api/photographer/workshops/w-1/registrations') {
+        req.response
+          ..statusCode = 201
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'workshopId': 'w-1', 'status': 'REGISTERED'}));
+        await req.response.close();
+        return;
+      }
+
+      if (method == 'DELETE' && path == '/api/photographer/workshops/w-1/registrations') {
+        req.response.statusCode = 204;
+        await req.response.close();
+        return;
+      }
+
+      req.response.statusCode = 404;
+      await req.response.close();
+    });
+  });
+
+  tearDownAll(() async {
+    await server.close(force: true);
+  });
+
+  test('AccountApiService supports GET /me, POST /me/avatar, DELETE /me/avatar', () async {
+    final profile = await AccountApiService().getMyProfile();
+    expect(profile, isNotNull);
+    expect(profile!.avatarUrl, 'https://cdn.example.com/avatars/u-1.jpg');
+
+    final uploadRes = await AccountApiService().uploadAvatar(
+      XFile.fromData(utf8.encode('fake-jpg'), name: 'avatar.jpg'),
+    );
+    expect(uploadRes['success'], isTrue);
+    expect(
+      (uploadRes['profile'] as AccountProfileResponseDTO).avatarUrl,
+      'https://cdn.example.com/avatars/new.jpg',
+    );
+
+    final deleteRes = await AccountApiService().deleteAvatar();
+    expect(deleteRes['success'], isTrue);
+  });
+
+  test('WorkshopApiService covers Expert and Photographer endpoints', () async {
+    final expertPage = await WorkshopApiService().getExpertWorkshops();
+    expect(expertPage?.items.length, 1);
+    expect(expertPage!.items.first.title, 'Darkroom B&W Masterclass');
+
+    final created = await WorkshopApiService().createWorkshop(
+      WorkshopWriteRequestDTO(
+        title: 'Push Process 1600',
+        description: 'Push Tri-X',
+        startsAt: DateTime.utc(2026, 12, 6, 9),
+        endsAt: DateTime.utc(2026, 12, 6, 11),
+        location: 'Q3 Lab',
+        capacity: 8,
+      ),
+    );
+    expect(created['success'], isTrue);
+
+    final statusRes = await WorkshopApiService().updateWorkshopStatus(
+      workshopId: 'w-1',
+      status: 'CANCELLED',
+    );
+    expect(statusRes['success'], isTrue);
+    expect((statusRes['workshop'] as WorkshopResponseDTO).status, 'CANCELLED');
+
+    final regs = await WorkshopApiService().getWorkshopRegistrations('w-1');
+    expect(regs?.length, 1);
+    expect(regs!.first.photographerUsername, 'photographer1');
+
+    final upcoming = await WorkshopApiService().getUpcomingWorkshops(page: 1, pageSize: 5);
+    expect(upcoming?.items.length, 1);
+
+    final regRes = await WorkshopApiService().registerWorkshop('w-1');
+    expect(regRes['success'], isTrue);
+
+    final cancelRes = await WorkshopApiService().cancelWorkshopRegistration('w-1');
+    expect(cancelRes['success'], isTrue);
+  });
+
+  test('Updated Community and Booking DTOs parse new backend fields cleanly', () {
+    final post = CommunityPostResponseDTO.fromJson({
+      'postId': 'p-1',
+      'userId': 'u-1',
+      'authorName': 'Expert One',
+      'authorRole': 'EXPERT',
+      'authorAvatarUrl': 'https://cdn.example.com/expert.jpg',
+      'title': 'Film Tips',
+      'content': 'Body',
+      'status': 'PUBLISHED',
+      'createdAt': '2026-11-30T00:00:00Z',
+      'likeCount': 2,
+      'commentCount': 1,
+      'isLiked': true,
+    });
+    expect(post.authorAvatarUrl, 'https://cdn.example.com/expert.jpg');
+    expect(post.toBlogPost().authorAvatar, 'https://cdn.example.com/expert.jpg');
+
+    final comment = CommunityCommentResponseDTO.fromJson({
+      'commentId': 'c-1',
+      'postId': 'p-1',
+      'userId': 'u-2',
+      'authorName': 'Photo Two',
+      'authorRole': 'PHOTOGRAPHER',
+      'authorAvatarUrl': 'https://cdn.example.com/p2.jpg',
+      'content': 'Nice!',
+      'createdAt': '2026-11-30T00:00:00Z',
+      'isMine': false,
+    });
+    expect(comment.authorAvatarUrl, 'https://cdn.example.com/p2.jpg');
+
+    final booking = BookingResponseDTO.fromJson({
+      'bookingId': 'b-1',
+      'photographerId': 'u-1',
+      'providerId': 'pr-1',
+      'spaceId': 's-1',
+      'bookingDate': '2026-12-01',
+      'startTime': '09:00:00',
+      'endTime': '11:00:00',
+      'totalAmount': 350000,
+      'status': 'CONFIRMED',
+      'sessionStatus': 'CHECKED_IN',
+      'actualDurationMinutes': 120,
+      'equipmentName': 'Leica M6',
+      'photographerName': 'P1',
+      'providerName': 'Lab',
+      'spaceName': 'Darkroom 1',
+      'createdAt': '2026-11-30T00:00:00Z',
+      'equipment': [],
+      'chemicals': [
+        {
+          'chemicalId': 'ch-1',
+          'name': 'Kodak D-76',
+          'quantity': 1,
+          'stockUnit': 'chai',
+          'unitPrice': 50000,
+          'lineTotal': 50000,
+        }
+      ],
+      'segments': [
+        {
+          'scheduleId': 'sc-1',
+          'availabilityId': 'av-1',
+          'resourceType': 'STUDIO',
+          'resourceId': 's-1',
+          'resourceName': 'Studio A',
+          'status': 'CONFIRMED',
+        }
+      ],
+    });
+    expect(booking.equipmentName, 'Leica M6');
+    expect(booking.sessionStatus, 'CHECKED_IN');
+    expect(booking.actualDurationMinutes, 120);
+    expect(booking.chemicals.length, 1);
+    expect(booking.segments.length, 1);
+  });
+}

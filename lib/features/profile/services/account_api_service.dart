@@ -1,0 +1,152 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
+
+class AccountProfileResponseDTO {
+  final String userId;
+  final String fullName;
+  final String username;
+  final String email;
+  final String role;
+  final String avatarUrl;
+  final DateTime? updatedAt;
+
+  const AccountProfileResponseDTO({
+    required this.userId,
+    required this.fullName,
+    required this.username,
+    required this.email,
+    required this.role,
+    required this.avatarUrl,
+    this.updatedAt,
+  });
+
+  factory AccountProfileResponseDTO.fromJson(Map<String, dynamic> json) {
+    return AccountProfileResponseDTO(
+      userId: json['userId']?.toString() ?? '',
+      fullName: json['fullName']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      avatarUrl: json['avatarUrl']?.toString() ?? '',
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'].toString())
+          : null,
+    );
+  }
+}
+
+/// Service gọi API hồ sơ tài khoản & ảnh đại diện (/api/account/me)
+/// Hỗ trợ cả PHOTOGRAPHER và EXPERT.
+class AccountApiService {
+  static final AccountApiService _instance = AccountApiService._internal();
+  factory AccountApiService() => _instance;
+  AccountApiService._internal();
+
+  final ApiClient _apiClient = ApiClient();
+
+  /// GET /api/account/me
+  Future<AccountProfileResponseDTO?> getMyProfile() async {
+    try {
+      final response = await _apiClient.get('/api/account/me');
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          return AccountProfileResponseDTO.fromJson(decoded);
+        }
+      }
+      if (kDebugMode) {
+        print('getMyProfile failed (${response.statusCode}): ${response.body}');
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getMyProfile error: $e');
+      return null;
+    }
+  }
+
+  /// POST /api/account/me/avatar (multipart/form-data, field "file")
+  Future<Map<String, dynamic>> uploadAvatar(XFile file) async {
+    try {
+      final baseUrl = _apiClient.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/api/account/me/avatar'),
+      )..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            await file.readAsBytes(),
+            filename: file.name.trim().isEmpty ? 'avatar.jpg' : file.name.trim(),
+          ),
+        );
+
+      final token = _apiClient.authToken;
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      final streamed = await _apiClient.client.send(request).timeout(
+            const Duration(seconds: 60),
+          );
+      final response = await http.Response.fromStream(streamed);
+      Map<String, dynamic> json = {};
+      if (response.body.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map<String, dynamic>) json = decoded;
+        } catch (_) {}
+      }
+
+      if (response.statusCode == 200 && json.isNotEmpty) {
+        final profile = AccountProfileResponseDTO.fromJson(json);
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.profile,
+          DataSyncTopic.community,
+        });
+        return {
+          'success': true,
+          'profile': profile,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': json['message']?.toString() ??
+            'Không thể tải ảnh đại diện (Mã lỗi: ${response.statusCode}).',
+      };
+    } catch (e) {
+      if (kDebugMode) print('uploadAvatar error: $e');
+      return {'success': false, 'message': 'Lỗi kết nối khi tải ảnh đại diện: $e'};
+    }
+  }
+
+  /// DELETE /api/account/me/avatar
+  Future<Map<String, dynamic>> deleteAvatar() async {
+    try {
+      final response = await _apiClient.delete('/api/account/me/avatar');
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.profile,
+          DataSyncTopic.community,
+        });
+        return {'success': true};
+      }
+      String message = 'Không thể xóa ảnh đại diện (Mã lỗi: ${response.statusCode}).';
+      if (response.body.isNotEmpty) {
+        try {
+          final json = jsonDecode(response.body);
+          if (json is Map<String, dynamic> && json['message'] != null) {
+            message = json['message'].toString();
+          }
+        } catch (_) {}
+      }
+      return {'success': false, 'message': message};
+    } catch (e) {
+      if (kDebugMode) print('deleteAvatar error: $e');
+      return {'success': false, 'message': 'Lỗi kết nối khi xóa ảnh đại diện: $e'};
+    }
+  }
+}

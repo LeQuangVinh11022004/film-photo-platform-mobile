@@ -420,14 +420,19 @@ class _CommentItemTile extends StatelessWidget {
           CircleAvatar(
             radius: isReply ? 16 : 20,
             backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            child: Text(
-              initial,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: isReply ? 12 : 14,
-                color: AppColors.primary,
-              ),
-            ),
+            backgroundImage: comment.authorAvatarUrl.trim().isNotEmpty
+                ? NetworkImage(comment.authorAvatarUrl.trim())
+                : null,
+            child: comment.authorAvatarUrl.trim().isEmpty
+                ? Text(
+                    initial,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: isReply ? 12 : 14,
+                      color: AppColors.primary,
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(

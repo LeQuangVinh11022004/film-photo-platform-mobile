@@ -189,6 +189,13 @@ Future<void> showScheduleBookingDetailSheet({
                   .map((e) => '${e.name} (x${e.quantity})')
                   .join(', '),
             ),
+          ] else if (booking.equipmentName != null &&
+              booking.equipmentName!.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _DetailRow(
+              label: 'Thiết bị đi kèm:',
+              value: booking.equipmentName!.trim(),
+            ),
           ],
           if (booking.chemicals.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -198,6 +205,30 @@ Future<void> showScheduleBookingDetailSheet({
                   .map((c) =>
                       '${c.name} (x${c.quantity.toStringAsFixed(c.quantity % 1 == 0 ? 0 : 1)} ${c.stockUnit})')
                   .join(', '),
+            ),
+          ],
+          if (booking.sessionStatus.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _DetailRow(
+              label: 'Trạng thái phiên:',
+              value: booking.sessionStatus,
+            ),
+          ],
+          if (booking.actualDurationMinutes != null &&
+              booking.actualDurationMinutes! > 0) ...[
+            const SizedBox(height: 8),
+            _DetailRow(
+              label: 'Thời lượng thực tế:',
+              value: '${booking.actualDurationMinutes} phút',
+            ),
+          ],
+          if (booking.segments.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _DetailRow(
+              label: 'Chặng dịch vụ gói:',
+              value: booking.segments
+                  .map((s) => '${s.resourceName} (${s.resourceType})')
+                  .join(' → '),
             ),
           ],
           Divider(height: 24, color: context.inputColor),

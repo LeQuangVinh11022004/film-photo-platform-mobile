@@ -25,6 +25,7 @@ class UserDTO {
   final String email;
   final String role;
   final String status;
+  final String avatarUrl;
   final String? providerApprovalStatus;
   final DateTime? createdAt;
 
@@ -35,6 +36,7 @@ class UserDTO {
     required this.email,
     required this.role,
     required this.status,
+    this.avatarUrl = '',
     this.providerApprovalStatus,
     this.createdAt,
   });
@@ -47,6 +49,7 @@ class UserDTO {
       email: json['email'] ?? '',
       role: json['role'] ?? '',
       status: json['status'] ?? '',
+      avatarUrl: json['avatarUrl']?.toString() ?? '',
       providerApprovalStatus: json['providerApprovalStatus'],
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString())
@@ -61,6 +64,7 @@ class UserDTO {
         'email': email,
         'role': role,
         'status': status,
+        'avatarUrl': avatarUrl,
         'providerApprovalStatus': providerApprovalStatus,
         'createdAt': createdAt?.toIso8601String(),
       };

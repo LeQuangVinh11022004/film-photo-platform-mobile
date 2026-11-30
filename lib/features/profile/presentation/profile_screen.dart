@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../services/account_api_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/device_image_picker.dart';
@@ -68,6 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (user.email.trim().isNotEmpty) {
         _email = user.email.trim();
       }
+      if (user.avatarUrl.trim().isNotEmpty) {
+        _avatarUrl = user.avatarUrl.trim();
+      }
       final rawRole = user.role.trim().toUpperCase();
       if (rawRole.contains('EXPERT')) {
         _isExpertRole = true;
@@ -97,13 +102,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  static const String _defaultAvatarUrl =
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
+
   Future<void> _loadProfileApiStats() async {
     try {
+      final profileFuture = AccountApiService().getMyProfile();
+
       if (_isExpertRole) {
-        final myPostsPage =
-            await CommunityPostApiService().getMyPosts(page: 1, pageSize: 50);
+        final results = await Future.wait([
+          profileFuture,
+          CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
+        ]);
         if (!mounted) return;
+        final accountProfile = results[0] as AccountProfileResponseDTO?;
+        final myPostsPage =
+            results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
         setState(() {
+          if (accountProfile != null) {
+            if (accountProfile.fullName.trim().isNotEmpty) {
+              _name = accountProfile.fullName.trim();
+            }
+            if (accountProfile.email.trim().isNotEmpty) {
+              _email = accountProfile.email.trim();
+            }
+            _avatarUrl = accountProfile.avatarUrl.trim().isNotEmpty
+                ? accountProfile.avatarUrl.trim()
+                : _defaultAvatarUrl;
+          }
           if (myPostsPage != null) {
             _loadedMyCommunityPosts = myPostsPage.items;
           }
@@ -117,6 +143,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         BookingApiService().getStudios(),
         BookingApiService().getDarkrooms(),
+        profileFuture,
       ]);
       if (!mounted) return;
       final page = results[0] as PagedResponseDTO<BookingResponseDTO>?;
@@ -126,6 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           results[2] as PagedResponseDTO<CommunityPostResponseDTO>?;
       final studios = results[3] as List<ResourceItemResponseDTO>;
       final darkrooms = results[4] as List<ResourceItemResponseDTO>;
+      final accountProfile = results[5] as AccountProfileResponseDTO?;
 
       final List<SpaceReviewResponseDTO> collectedReviews = [];
       final reviewFutures = <Future<SpaceReviewPageResponseDTO?>>[
@@ -154,6 +182,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (!mounted) return;
       setState(() {
+        if (accountProfile != null) {
+          if (accountProfile.fullName.trim().isNotEmpty) {
+            _name = accountProfile.fullName.trim();
+          }
+          if (accountProfile.email.trim().isNotEmpty) {
+            _email = accountProfile.email.trim();
+          }
+          _avatarUrl = accountProfile.avatarUrl.trim().isNotEmpty
+              ? accountProfile.avatarUrl.trim()
+              : _defaultAvatarUrl;
+        }
         _loadedSpacesById = spacesMap;
         if (page != null) {
           _loadedBookings = page.items;
@@ -181,21 +220,96 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _showChangeAvatarModal() async {
-    final pickedUrl = await DeviceImagePicker.pickImageFromDevice(
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined,
+                    color: AppColors.primary),
+                title: const Text('Tải ảnh đại diện mới từ thiết bị'),
+                onTap: () => Navigator.pop(sheetCtx, 'upload'),
+              ),
+              if (_avatarUrl != _defaultAvatarUrl && _avatarUrl.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline_rounded,
+                      color: Colors.redAccent),
+                  title: const Text(
+                    'Xóa ảnh đại diện hiện tại',
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
+                  onTap: () => Navigator.pop(sheetCtx, 'delete'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!mounted || action == null) return;
+
+    if (action == 'delete') {
+      final res = await AccountApiService().deleteAvatar();
+      if (!mounted) return;
+      if (res['success'] == true) {
+        setState(() => _avatarUrl = _defaultAvatarUrl);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đã xóa ảnh đại diện!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res['message']?.toString() ?? 'Không thể xóa ảnh đại diện.',
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+
+    final pickedPath = await DeviceImagePicker.pickImageFromDevice(
       context,
       title: 'Chọn Ảnh Đại Diện Từ Thiết Bị',
     );
+    if (!mounted || pickedPath == null || pickedPath.isEmpty) return;
 
+    final uploadRes = await AccountApiService().uploadAvatar(XFile(pickedPath));
     if (!mounted) return;
 
-    if (pickedUrl != null && pickedUrl.isNotEmpty) {
+    if (uploadRes['success'] == true) {
+      final profile = uploadRes['profile'] as AccountProfileResponseDTO?;
       setState(() {
-        _avatarUrl = pickedUrl;
+        if (profile != null && profile.avatarUrl.trim().isNotEmpty) {
+          _avatarUrl = profile.avatarUrl.trim();
+        } else {
+          _avatarUrl = pickedPath;
+        }
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Đã cập nhật ảnh đại diện mới từ thiết bị!'),
+          content: Text('Đã tải lên và cập nhật ảnh đại diện thành công!'),
           backgroundColor: Colors.green,
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            uploadRes['message']?.toString() ?? 'Không thể tải ảnh đại diện.',
+          ),
+          backgroundColor: Colors.redAccent,
         ),
       );
     }

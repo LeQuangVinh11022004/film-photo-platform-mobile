@@ -1,0 +1,523 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:toastification/toastification.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/pagination_bar.dart';
+import '../../expert/models/workshop_api_models.dart';
+import '../../expert/services/workshop_api_service.dart';
+
+class PhotographerWorkshopsScreen extends StatefulWidget {
+  const PhotographerWorkshopsScreen({super.key});
+
+  @override
+  State<PhotographerWorkshopsScreen> createState() =>
+      _PhotographerWorkshopsScreenState();
+}
+
+class _PhotographerWorkshopsScreenState
+    extends State<PhotographerWorkshopsScreen>
+    with SingleTickerProviderStateMixin {
+  static const int _pageSize = 5;
+
+  late final TabController _tabController;
+  final WorkshopApiService _workshopApi = WorkshopApiService();
+
+  bool _isLoadingUpcoming = true;
+  bool _isLoadingMine = true;
+  bool _upcomingError = false;
+  bool _mineError = false;
+
+  int _upcomingPage = 1;
+  int _upcomingTotal = 0;
+  List<WorkshopResponseDTO> _upcoming = [];
+
+  int _minePage = 1;
+  int _mineTotal = 0;
+  List<WorkshopRegistrationResponseDTO> _myRegistrations = [];
+
+  final Set<String> _busyWorkshopIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _loadUpcoming();
+    _loadMine();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadUpcoming({int? page}) async {
+    final targetPage = page ?? _upcomingPage;
+    setState(() {
+      _isLoadingUpcoming = true;
+      _upcomingError = false;
+      _upcomingPage = targetPage;
+    });
+    final res = await _workshopApi.getUpcomingWorkshops(
+      page: targetPage,
+      pageSize: _pageSize,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isLoadingUpcoming = false;
+      if (res == null) {
+        _upcomingError = true;
+      } else {
+        _upcoming = res.items;
+        _upcomingTotal = res.totalCount > 0 ? res.totalCount : res.items.length;
+      }
+    });
+  }
+
+  Future<void> _loadMine({int? page}) async {
+    final targetPage = page ?? _minePage;
+    setState(() {
+      _isLoadingMine = true;
+      _mineError = false;
+      _minePage = targetPage;
+    });
+    final res = await _workshopApi.getMyWorkshopRegistrations(
+      page: targetPage,
+      pageSize: _pageSize,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isLoadingMine = false;
+      if (res == null) {
+        _mineError = true;
+      } else {
+        _myRegistrations = res.items;
+        _mineTotal = res.totalCount > 0 ? res.totalCount : res.items.length;
+      }
+    });
+  }
+
+  Future<void> _toggleRegistration(WorkshopResponseDTO workshop) async {
+    if (_busyWorkshopIds.contains(workshop.workshopId)) return;
+    setState(() => _busyWorkshopIds.add(workshop.workshopId));
+
+    final wasRegistered = workshop.isRegistered;
+    final res = wasRegistered
+        ? await _workshopApi.cancelWorkshopRegistration(workshop.workshopId)
+        : await _workshopApi.registerWorkshop(workshop.workshopId);
+
+    if (!mounted) return;
+    setState(() => _busyWorkshopIds.remove(workshop.workshopId));
+
+    if (res['success'] == true) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flatColored,
+        title: Text(
+          wasRegistered
+              ? 'Đã hủy đăng ký workshop'
+              : 'Đăng ký workshop thành công!',
+        ),
+        description: Text(workshop.title),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+      await Future.wait([_loadUpcoming(), _loadMine()]);
+    } else {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Thao tác thất bại'),
+        description: Text(res['message']?.toString() ?? 'Vui lòng thử lại.'),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+    }
+  }
+
+  String _formatSchedule(DateTime start, DateTime end) {
+    final s = start.toLocal();
+    final e = end.toLocal();
+    final dateStr = DateFormat('dd/MM/yyyy').format(s);
+    final startStr = DateFormat('HH:mm').format(s);
+    final endStr = DateFormat('HH:mm').format(e);
+    return '$dateStr • $startStr - $endStr';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.bgColor,
+      appBar: AppBar(
+        title: const Text('Workshop Chuyên Gia'),
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: AppColors.primary,
+          labelColor: AppColors.primary,
+          unselectedLabelColor: context.textSecColor,
+          tabs: [
+            Tab(text: 'Sắp diễn ra ($_upcomingTotal)'),
+            Tab(text: 'Đã đăng ký ($_mineTotal)'),
+          ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildUpcomingTab(),
+          _buildMineTab(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUpcomingTab() {
+    if (_isLoadingUpcoming) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_upcomingError) {
+      return Center(
+        child: TextButton.icon(
+          onPressed: () => _loadUpcoming(),
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Không thể tải workshop. Nhấn để thử lại'),
+        ),
+      );
+    }
+    if (_upcoming.isEmpty) {
+      return RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => _loadUpcoming(page: 1),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(32),
+          children: [
+            const SizedBox(height: 80),
+            const Icon(Icons.school_outlined, size: 60, color: AppColors.textHint),
+            const SizedBox(height: 16),
+            Text(
+              'Hiện chưa có workshop nào sắp diễn ra',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: context.textColor,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final totalPages = (_upcomingTotal / _pageSize).ceil().clamp(1, 9999);
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _loadUpcoming(),
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _upcoming.length + 1,
+        itemBuilder: (context, index) {
+          if (index == _upcoming.length) {
+            return PaginationBar(
+              currentPage: _upcomingPage,
+              totalPages: totalPages,
+              totalItems: _upcomingTotal,
+              pageSize: _pageSize,
+              itemLabel: 'workshop',
+              onPageChanged: (p) => _loadUpcoming(page: p),
+            );
+          }
+          return _buildWorkshopCard(_upcoming[index]);
+        },
+      ),
+    );
+  }
+
+  Widget _buildMineTab() {
+    if (_isLoadingMine) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_mineError) {
+      return Center(
+        child: TextButton.icon(
+          onPressed: () => _loadMine(),
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('Không thể tải lịch đã đăng ký. Nhấn để thử lại'),
+        ),
+      );
+    }
+    if (_myRegistrations.isEmpty) {
+      return RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => _loadMine(page: 1),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(32),
+          children: [
+            const SizedBox(height: 80),
+            const Icon(Icons.event_note_outlined, size: 60, color: AppColors.textHint),
+            const SizedBox(height: 16),
+            Text(
+              'Bạn chưa đăng ký workshop nào',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: context.textColor,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final totalPages = (_mineTotal / _pageSize).ceil().clamp(1, 9999);
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _loadMine(),
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _myRegistrations.length + 1,
+        itemBuilder: (context, index) {
+          if (index == _myRegistrations.length) {
+            return PaginationBar(
+              currentPage: _minePage,
+              totalPages: totalPages,
+              totalItems: _mineTotal,
+              pageSize: _pageSize,
+              itemLabel: 'đăng ký',
+              onPageChanged: (p) => _loadMine(page: p),
+            );
+          }
+          final reg = _myRegistrations[index];
+          final ws = reg.workshop;
+          if (ws == null) return const SizedBox.shrink();
+          final registeredWorkshop = WorkshopResponseDTO(
+            workshopId: ws.workshopId,
+            expertUserId: ws.expertUserId,
+            expertName: ws.expertName,
+            expertAvatarUrl: ws.expertAvatarUrl,
+            title: ws.title,
+            description: ws.description,
+            startsAt: ws.startsAt,
+            endsAt: ws.endsAt,
+            location: ws.location,
+            capacity: ws.capacity,
+            registeredCount: ws.registeredCount,
+            remainingSpots: ws.remainingSpots,
+            status: ws.status,
+            myRegistrationStatus: reg.status,
+            createdAt: ws.createdAt,
+            updatedAt: ws.updatedAt,
+          );
+          return _buildWorkshopCard(registeredWorkshop);
+        },
+      ),
+    );
+  }
+
+  Widget _buildWorkshopCard(WorkshopResponseDTO w) {
+    final isBusy = _busyWorkshopIds.contains(w.workshopId);
+    final isFull = w.remainingSpots != null && w.remainingSpots! <= 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+                backgroundImage: w.expertAvatarUrl.trim().isNotEmpty
+                    ? NetworkImage(w.expertAvatarUrl.trim())
+                    : null,
+                child: w.expertAvatarUrl.trim().isEmpty
+                    ? Text(
+                        w.expertName.isNotEmpty ? w.expertName[0].toUpperCase() : 'E',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      w.expertName,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: context.textColor,
+                      ),
+                    ),
+                    Text(
+                      'Chuyên gia hướng dẫn',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: context.textSecColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: w.isRegistered
+                      ? Colors.green.withValues(alpha: 0.14)
+                      : AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  w.isRegistered ? 'Đã đăng ký' : w.status,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: w.isRegistered ? Colors.green : AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            w.title,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: context.textColor,
+            ),
+          ),
+          if (w.description.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              w.description,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                color: context.textSecColor,
+                height: 1.4,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(Icons.schedule_rounded, size: 15, color: context.textSecColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  _formatSchedule(w.startsAt, w.endsAt),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.textColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.location_on_outlined, size: 15, color: context.textSecColor),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  w.location,
+                  style: TextStyle(fontSize: 12.5, color: context.textSecColor),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(Icons.people_outline_rounded, size: 15, color: context.textSecColor),
+              const SizedBox(width: 6),
+              Text(
+                w.capacity != null
+                    ? '${w.registeredCount}/${w.capacity} người (Còn ${w.remainingSpots ?? 0} chỗ)'
+                    : '${w.registeredCount} người đã đăng ký',
+                style: TextStyle(fontSize: 12.5, color: context.textSecColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: w.isRegistered
+                ? OutlinedButton(
+                    onPressed: isBusy ? null : () => _toggleRegistration(w),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.redAccent,
+                      side: const BorderSide(color: Colors.redAccent),
+                      minimumSize: const Size(double.infinity, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text(
+                            'Hủy Đăng Ký',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                  )
+                : ElevatedButton(
+                    onPressed: (isBusy || isFull)
+                        ? null
+                        : () => _toggleRegistration(w),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isBusy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

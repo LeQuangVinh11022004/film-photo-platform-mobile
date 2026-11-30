@@ -283,14 +283,23 @@ class WorkshopDetailSheet extends StatelessWidget {
           item.description,
           style: TextStyle(color: context.textSecColor, height: 1.5),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.pop(context, 'registrations'),
+            icon: const Icon(Icons.people_outline_rounded),
+            label: const Text('Xem danh sách người đăng ký'),
+          ),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context, 'delete'),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Xoá'),
+                icon: const Icon(Icons.cancel_outlined),
+                label: const Text('Hủy lịch'),
               ),
             ),
             const SizedBox(width: 10),
