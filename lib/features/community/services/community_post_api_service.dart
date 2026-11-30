@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/utils/image_upload_converter.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../models/community_post_api_models.dart';
 
@@ -16,9 +18,10 @@ class CommunityPostApiService {
   final ApiClient _apiClient = ApiClient();
 
   /// POST /api/community/posts/images/upload
-  /// Tải ảnh bài đăng lên storage và nhận URL do backend quản lý.
+  /// Tự động đảm bảo ảnh ở định dạng JPG, PNG hoặc WEBP trước khi tải lên storage.
   Future<Map<String, dynamic>> uploadPostImage(XFile file) async {
     try {
+      final prepared = await ImageUploadConverter.prepareForUpload(file);
       final baseUrl = _apiClient.baseUrl.replaceFirst(RegExp(r'/+$'), '');
       final request = http.MultipartRequest(
         'POST',
@@ -26,10 +29,9 @@ class CommunityPostApiService {
       )..files.add(
           http.MultipartFile.fromBytes(
             'file',
-            await file.readAsBytes(),
-            filename: file.name.trim().isEmpty
-                ? 'community-image.jpg'
-                : file.name.trim(),
+            prepared.bytes,
+            filename: prepared.filename,
+            contentType: MediaType.parse(prepared.mimeType),
           ),
         );
       final token = _apiClient.authToken;
@@ -50,7 +52,10 @@ class CommunityPostApiService {
       if ((response.statusCode == 201 || response.statusCode == 200) &&
           json['imageUrl'] is String &&
           (json['imageUrl'] as String).trim().isNotEmpty) {
-        return {'success': true, 'imageUrl': (json['imageUrl'] as String).trim()};
+        return {
+          'success': true,
+          'imageUrl': (json['imageUrl'] as String).trim(),
+        };
       }
       return {
         'success': false,
@@ -58,6 +63,8 @@ class CommunityPostApiService {
             json['detail']?.toString() ??
             'Không thể tải ảnh lên (Mã lỗi: ${response.statusCode}).',
       };
+    } on FormatException catch (e) {
+      return {'success': false, 'message': e.message};
     } catch (e) {
       if (kDebugMode) print('uploadPostImage error: $e');
       return {'success': false, 'message': 'Lỗi khi tải ảnh lên: $e'};
