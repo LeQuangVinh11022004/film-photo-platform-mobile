@@ -246,6 +246,10 @@ class CommunityPostApiService {
     try {
       final response = await _apiClient.delete('/api/community/posts/$postId');
       if (response.statusCode == 204 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.community,
+          DataSyncTopic.profile,
+        });
         return true;
       }
       return false;

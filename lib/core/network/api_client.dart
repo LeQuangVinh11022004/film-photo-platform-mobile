@@ -66,7 +66,11 @@ class ApiClient {
   }
 
   /// Generic POST Request
-  Future<http.Response> post(String endpoint, {Map<String, dynamic>? body}) async {
+  Future<http.Response> post(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     final url = Uri.parse('$baseUrl$endpoint');
     if (kDebugMode) print('POST: $url');
     return await client
@@ -75,7 +79,7 @@ class ApiClient {
           headers: _headers,
           body: body != null ? jsonEncode(body) : null,
         )
-        .timeout(const Duration(seconds: 15));
+        .timeout(timeout);
   }
 
   /// Generic PUT Request

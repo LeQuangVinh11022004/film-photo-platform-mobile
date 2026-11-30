@@ -317,6 +317,39 @@ class AuthService {
     }
   }
 
+  /// Đồng bộ lại thông tin hồ sơ người dùng hiện tại (tên, email, avatar) vào bộ nhớ phiên & SharedPreferences.
+  Future<void> syncCurrentUserProfile({
+    String? fullName,
+    String? email,
+    String? avatarUrl,
+  }) async {
+    final existing = currentUser;
+    if (existing == null) return;
+    final updated = UserDTO(
+      userId: existing.userId,
+      fullName: (fullName != null && fullName.trim().isNotEmpty)
+          ? fullName.trim()
+          : existing.fullName,
+      username: existing.username,
+      email: (email != null && email.trim().isNotEmpty)
+          ? email.trim()
+          : existing.email,
+      role: existing.role,
+      status: existing.status,
+      avatarUrl: avatarUrl != null ? avatarUrl.trim() : existing.avatarUrl,
+      providerApprovalStatus: existing.providerApprovalStatus,
+      createdAt: existing.createdAt,
+    );
+    currentUser = updated;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        currentUserStorageKey,
+        jsonEncode(updated.toJson()),
+      );
+    } catch (_) {}
+  }
+
   /// Đăng xuất (Xóa token trong Generic API Client & SharedPreferences)
   Future<void> logout() async {
     _apiClient.clearToken();

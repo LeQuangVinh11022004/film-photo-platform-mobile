@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -331,6 +332,13 @@ class _PaymentScreenState extends State<PaymentScreen>
   void _onPaymentConfirmed(PaymentConfirmationResult result) {
     if (_hasHandledConfirmation) return;
     _hasHandledConfirmation = true;
+
+    AppDataSyncService().notifyChanged(const {
+      DataSyncTopic.bookings,
+      DataSyncTopic.packages,
+      DataSyncTopic.spaces,
+      DataSyncTopic.profile,
+    });
 
     final formattedAmount =
         NumberFormat.currency(locale: 'vi', symbol: 'đ').format(_amount);

@@ -130,6 +130,12 @@ class ScheduleHelpers {
 
   static bool canCancelBooking(BookingResponseDTO booking) {
     final s = booking.status.toUpperCase();
+    final session = booking.sessionStatus.toUpperCase();
+    if (booking.checkInAt != null ||
+        session == 'IN_PROGRESS' ||
+        session == 'COMPLETED') {
+      return false;
+    }
     return s == 'AWAITING_DEPOSIT' || s == 'CONFIRMED';
   }
 
@@ -153,6 +159,16 @@ class ScheduleHelpers {
     BookingResponseDTO booking,
     Map<String, String> spaceTypeMap,
   ) {
+    for (final seg in booking.segments) {
+      if (seg.resourceId.toLowerCase() == booking.spaceId.toLowerCase()) {
+        final t = seg.resourceType.trim().toUpperCase();
+        if (t == 'STUDIO' || t == 'DARKROOM') return t;
+      }
+    }
+    if (booking.segments.isNotEmpty) {
+      final t = booking.segments.first.resourceType.trim().toUpperCase();
+      if (t == 'STUDIO' || t == 'DARKROOM') return t;
+    }
     final mapped = spaceTypeMap[booking.spaceId.toLowerCase()];
     if (mapped != null && mapped.isNotEmpty) return mapped;
     final lowerName = booking.spaceName.toLowerCase();

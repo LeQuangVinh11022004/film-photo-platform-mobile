@@ -323,6 +323,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             sub.remainingUsesThisPeriod <= 0) {
           return false;
         }
+        // Luồng đặt nhanh 1 phòng chỉ áp dụng trực tiếp cho gói 1 bước (stepOrder duy nhất).
+        // Các gói combo nhiều bước được đặt tại màn Gói Dịch Vụ để chọn đủ các bước theo thứ tự.
+        final distinctSteps = sub.items.map((i) => i.stepOrder).toSet();
+        if (distinctSteps.length != 1) {
+          return false;
+        }
         return sub.items.any(
           (i) => i.resourceId.toLowerCase() == spaceId.toLowerCase(),
         );
@@ -613,6 +619,25 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         (i) => i.resourceId.toLowerCase() == _resolvedSpaceId.toLowerCase(),
         orElse: () => _selectedSubscription!.items.first,
       );
+      final slotMinutes = (durationHours * 60).round();
+      if (stepItem.includedDurationMinutes != null &&
+          stepItem.includedDurationMinutes! > 0 &&
+          slotMinutes != stepItem.includedDurationMinutes!) {
+        setState(() => _isSubmitting = false);
+        toastification.show(
+          context: context,
+          type: ToastificationType.warning,
+          style: ToastificationStyle.flatColored,
+          title: const Text('Khung giờ không khớp gói'),
+          description: Text(
+            'Gói "${_selectedSubscription!.packageName}" yêu cầu khung giờ đúng ${stepItem.includedDurationMinutes} phút.',
+          ),
+          alignment: Alignment.topCenter,
+          autoCloseDuration: const Duration(seconds: 4),
+          showProgressBar: false,
+        );
+        return;
+      }
       final equipIds = _selectedSubscription!.items
           .where((i) =>
               i.stepOrder == stepItem.stepOrder &&
@@ -626,7 +651,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           PackageBookingSegmentRequestDTO(
             stepOrder: stepItem.stepOrder,
             availabilityId: availabilityId,
-            equipmentIds: equipIds.isNotEmpty ? equipIds : selectedEquipmentIds,
+            equipmentIds: equipIds,
           ),
         ],
       );

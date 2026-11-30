@@ -129,7 +129,8 @@ Future<void> showCommunityPostDetailSheet({
                                   post?.authorAvatar ??
                                   '')
                               .trim();
-                      final hasAvatar = avatarUrl.isNotEmpty;
+                      final avatarProvider =
+                          SafeNetworkImage.resolveAvatarProvider(avatarUrl);
                       final initial = displayAuthor.trim().isNotEmpty
                           ? displayAuthor.trim()[0].toUpperCase()
                           : '?';
@@ -137,9 +138,8 @@ Future<void> showCommunityPostDetailSheet({
                         radius: 16,
                         backgroundColor:
                             AppColors.primary.withValues(alpha: 0.14),
-                        backgroundImage:
-                            hasAvatar ? NetworkImage(avatarUrl) : null,
-                        child: !hasAvatar
+                        backgroundImage: avatarProvider,
+                        child: avatarProvider == null
                             ? Text(
                                 initial,
                                 style: const TextStyle(

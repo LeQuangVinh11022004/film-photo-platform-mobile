@@ -261,9 +261,19 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       final roomSlots = await _apiService.getAvailableSlots(
         spaceId: roomItem.resourceId,
       );
+      final durationFilteredSlots = (roomItem.includedDurationMinutes != null &&
+              roomItem.includedDurationMinutes! > 0)
+          ? roomSlots.where((slot) {
+              final s = _combineDateAndTime(slot.date, slot.startTime);
+              final e = _combineDateAndTime(slot.date, slot.endTime);
+              if (s == null || e == null) return false;
+              return e.difference(s).inMinutes ==
+                  roomItem.includedDurationMinutes!;
+            }).toList()
+          : roomSlots;
       final slots = equipItems.isEmpty
-          ? roomSlots
-          : roomSlots
+          ? durationFilteredSlots
+          : durationFilteredSlots
               .where((slot) => _isRoomSlotCoveredByEquipment(
                     slot,
                     equipItems
@@ -272,8 +282,28 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
                   ))
               .toList();
       stepSlots[step] = slots;
-      selectedAvailabilityByStep[step] =
-          slots.isNotEmpty ? slots.first.availabilityId : null;
+    }
+
+    // Tự động chọn mặc định các khung giờ theo thứ tự thời gian giữa các bước
+    DateTime? previousEnd;
+    for (final step in stepNumbers) {
+      final slots = stepSlots[step] ?? const [];
+      ProviderSpaceAvailabilityResponseDTO? chosen;
+      for (final candidate in slots) {
+        final cStart =
+            _combineDateAndTime(candidate.date, candidate.startTime);
+        if (previousEnd == null ||
+            (cStart != null && !cStart.isBefore(previousEnd))) {
+          chosen = candidate;
+          break;
+        }
+      }
+      chosen ??= slots.isNotEmpty ? slots.first : null;
+      selectedAvailabilityByStep[step] = chosen?.availabilityId;
+      if (chosen != null) {
+        previousEnd = _combineDateAndTime(chosen.date, chosen.endTime) ??
+            previousEnd;
+      }
     }
 
     if (!mounted) return;

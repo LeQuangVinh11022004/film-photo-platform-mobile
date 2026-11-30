@@ -25,11 +25,32 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _title = TextEditingController(text: x?.title ?? '');
     _description = TextEditingController(text: x?.description ?? '');
     _location = TextEditingController(text: x?.location ?? '');
-    _capacity = TextEditingController(text: '${x?.capacity ?? 10}');
-    _date = x?.date ?? widget.date;
-    _start = _parse(x?.startTime ?? '09:00');
-    _end = _parse(x?.endTime ?? '11:00');
-    _category = x?.category ?? 'Workshop';
+    _capacity = TextEditingController(
+      text: '${(x != null && x.capacity > 0) ? x.capacity : 10}',
+    );
+    if (x != null) {
+      _date = x.date;
+      _start = _parse(x.startTime);
+      _end = _parse(x.endTime);
+    } else {
+      final now = DateTime.now();
+      final candidate = DateTime(
+        widget.date.year,
+        widget.date.month,
+        widget.date.day,
+        9,
+        0,
+      );
+      if (!candidate.isAfter(now)) {
+        final tomorrow = now.add(const Duration(days: 1));
+        _date = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
+      } else {
+        _date = DateTime(widget.date.year, widget.date.month, widget.date.day);
+      }
+      _start = const TimeOfDay(hour: 9, minute: 0);
+      _end = const TimeOfDay(hour: 11, minute: 0);
+    }
+    _category = 'Workshop';
   }
 
   TimeOfDay _parse(String value) {
@@ -82,6 +103,21 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     if (_end.hour * 60 + _end.minute <= _start.hour * 60 + _start.minute) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Giờ kết thúc phải sau giờ bắt đầu.')),
+      );
+      return;
+    }
+    final startDateTime = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _start.hour,
+      _start.minute,
+    );
+    if (!startDateTime.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Thời gian bắt đầu workshop phải ở tương lai.'),
+        ),
       );
       return;
     }
@@ -232,93 +268,134 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
 
 class WorkshopDetailSheet extends StatelessWidget {
   final ExpertWorkshop item;
-  const WorkshopDetailSheet({super.key, required this.item});
+  final DateTime? rawStartsAt;
+  final DateTime? rawEndsAt;
+
+  const WorkshopDetailSheet({
+    super.key,
+    required this.item,
+    this.rawStartsAt,
+    this.rawEndsAt,
+  });
+
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: context.cardColor,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-    ),
-    padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          item.category.toUpperCase(),
-          style: const TextStyle(
-            color: Color(0xFF7C5CFC),
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          item.title,
-          style: TextStyle(
-            color: context.textColor,
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 16),
-        _line(
-          context,
-          Icons.calendar_month,
-          '${item.date.day}/${item.date.month}/${item.date.year}',
-        ),
-        _line(
-          context,
-          Icons.access_time,
-          '${item.startTime} – ${item.endTime}',
-        ),
-        _line(context, Icons.location_on_outlined, item.location),
-        _line(
-          context,
-          Icons.groups_2_outlined,
-          'Tối đa ${item.capacity} người',
-        ),
-        const SizedBox(height: 10),
-        Text(
-          item.description,
-          style: TextStyle(color: context.textSecColor, height: 1.5),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () => Navigator.pop(context, 'registrations'),
-            icon: const Icon(Icons.people_outline_rounded),
-            label: const Text('Xem danh sách người đăng ký'),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => Navigator.pop(context, 'delete'),
-                icon: const Icon(Icons.cancel_outlined),
-                label: const Text('Hủy lịch'),
-              ),
+  Widget build(BuildContext context) {
+    final upperStatus = item.category.trim().toUpperCase();
+    final isScheduled =
+        upperStatus == 'SCHEDULED' ||
+        (upperStatus != 'CANCELLED' && upperStatus != 'COMPLETED');
+    final nowUtc = DateTime.now().toUtc();
+    final canEdit =
+        isScheduled &&
+        (rawStartsAt == null || rawStartsAt!.toUtc().isAfter(nowUtc));
+    final canComplete =
+        isScheduled &&
+        rawEndsAt != null &&
+        !rawEndsAt!.toUtc().isAfter(nowUtc);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.category.toUpperCase(),
+            style: const TextStyle(
+              color: Color(0xFF7C5CFC),
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: FilledButton.icon(
-                onPressed: () => Navigator.pop(context, 'edit'),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Chỉnh sửa'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF7C5CFC),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            item.title,
+            style: TextStyle(
+              color: context.textColor,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _line(
+            context,
+            Icons.calendar_month,
+            '${item.date.day}/${item.date.month}/${item.date.year}',
+          ),
+          _line(
+            context,
+            Icons.access_time,
+            '${item.startTime} – ${item.endTime}',
+          ),
+          _line(context, Icons.location_on_outlined, item.location),
+          _line(
+            context,
+            Icons.groups_2_outlined,
+            'Tối đa ${item.capacity} người',
+          ),
+          const SizedBox(height: 10),
+          Text(
+            item.description,
+            style: TextStyle(color: context.textSecColor, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, 'registrations'),
+              icon: const Icon(Icons.people_outline_rounded),
+              label: const Text('Xem danh sách người đăng ký'),
+            ),
+          ),
+          if (isScheduled) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.pop(context, 'delete'),
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('Hủy lịch'),
+                  ),
                 ),
-              ),
+                if (canEdit) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.pop(context, 'edit'),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Chỉnh sửa'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF7C5CFC),
+                      ),
+                    ),
+                  ),
+                ] else if (canComplete) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.pop(context, 'complete'),
+                      icon: const Icon(Icons.check_circle_outline_rounded),
+                      label: const Text('Hoàn thành'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
   Widget _line(BuildContext c, IconData icon, String text) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Row(

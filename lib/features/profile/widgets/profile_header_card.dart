@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 
 class ProfileHeaderCard extends StatelessWidget {
   final String avatarUrl;
@@ -40,16 +40,8 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ImageProvider avatarProvider = (avatarUrl.startsWith('http://') ||
-            avatarUrl.startsWith('https://'))
-        ? NetworkImage(avatarUrl)
-        : FileImage(
-            File(
-              avatarUrl.startsWith('file://')
-                  ? Uri.parse(avatarUrl).toFilePath()
-                  : avatarUrl,
-            ),
-          );
+    final avatarProvider = SafeNetworkImage.resolveAvatarProvider(avatarUrl);
+    final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -81,6 +73,16 @@ class ProfileHeaderCard extends StatelessWidget {
                   radius: 52,
                   backgroundColor: context.inputColor,
                   backgroundImage: avatarProvider,
+                  child: avatarProvider == null
+                      ? Text(
+                          initial,
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : null,
                 ),
               ),
               Positioned(

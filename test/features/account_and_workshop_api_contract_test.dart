@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:film_photography_platform/core/network/api_client.dart';
+import 'package:film_photography_platform/core/utils/image_utils.dart';
+import 'package:film_photography_platform/features/ai_tools/services/ai_api_service.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
+import 'package:film_photography_platform/features/booking/widgets/schedule_formatters.dart';
 import 'package:film_photography_platform/features/community/models/community_post_api_models.dart';
 import 'package:film_photography_platform/features/expert/models/workshop_api_models.dart';
 import 'package:film_photography_platform/features/expert/services/workshop_api_service.dart';
@@ -203,12 +206,34 @@ void main() {
         return;
       }
 
+      if (method == 'POST' && path == '/api/ai/photography-guide') {
+        final decodedBody = jsonDecode(rawBody) as Map<String, dynamic>;
+        final themeVal = decodedBody['theme']?.toString() ?? '';
+        if (themeVal.length > 200) {
+          req.response
+            ..statusCode = 400
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({'message': 'Theme exceeds 200 characters.'}));
+        } else {
+          req.response
+            ..statusCode = 503
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({
+              'message': 'Gemini free-tier request limit has been reached.',
+            }));
+        }
+        await req.response.close();
+        return;
+      }
+
       req.response.statusCode = 404;
       await req.response.close();
     });
   });
 
   tearDownAll(() async {
+    ApiClient().baseUrl = ApiClient.defaultBaseUrl;
+    ApiClient().clearToken();
     await server.close(force: true);
   });
 
@@ -343,5 +368,60 @@ void main() {
     expect(booking.actualDurationMinutes, 120);
     expect(booking.chemicals.length, 1);
     expect(booking.segments.length, 1);
+  });
+
+  test('SafeNetworkImage and ScheduleHelpers handle relative paths and booking state rules', () {
+    final resolved = SafeNetworkImage.resolveUrl('/uploads/avatars/u-1/a.jpg');
+    expect(resolved.startsWith('http://127.0.0.1:'), isTrue);
+    expect(resolved.endsWith('/uploads/avatars/u-1/a.jpg'), isTrue);
+    expect(
+      SafeNetworkImage.resolveAvatarProvider('/uploads/avatars/u-1/a.jpg'),
+      isNotNull,
+    );
+    expect(SafeNetworkImage.resolveAvatarProvider('   '), isNull);
+
+    final checkedInBooking = BookingResponseDTO.fromJson({
+      'bookingId': 'b-checked',
+      'photographerId': 'u-1',
+      'providerId': 'pr-1',
+      'spaceId': 'dr-1',
+      'bookingDate': '2026-12-01',
+      'startTime': '09:00:00',
+      'endTime': '11:00:00',
+      'totalAmount': 250000,
+      'status': 'CONFIRMED',
+      'sessionStatus': 'IN_PROGRESS',
+      'checkInAt': '2026-12-01T09:05:00Z',
+      'photographerName': 'P1',
+      'providerName': 'Lab',
+      'spaceName': 'Analog Corner',
+      'createdAt': '2026-11-30T00:00:00Z',
+      'equipment': [],
+      'segments': [
+        {
+          'scheduleId': 'sc-dr',
+          'availabilityId': 'av-dr',
+          'resourceType': 'DARKROOM',
+          'resourceId': 'dr-1',
+          'resourceName': 'Analog Corner',
+          'status': 'IN_PROGRESS',
+        }
+      ],
+    });
+    expect(ScheduleHelpers.canCancelBooking(checkedInBooking), isFalse);
+    expect(ScheduleHelpers.resolveSpaceType(checkedInBooking, const {}), 'DARKROOM');
+  });
+
+  test('AiApiService clamps theme to 200 chars and extracts server error message', () async {
+    final longTheme = 'A' * 260;
+    final res = await AiApiService().getPhotographyGuide(
+      theme: longTheme,
+      location: 'Saigon',
+      availableLight: 'Natural',
+      equipment: '35mm SLR',
+      experienceLevel: 'Beginner',
+    );
+    expect(res['success'], isFalse);
+    expect(res['message'], 'Gemini free-tier request limit has been reached.');
   });
 }
