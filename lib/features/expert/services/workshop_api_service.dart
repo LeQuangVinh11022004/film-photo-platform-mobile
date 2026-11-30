@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../models/workshop_api_models.dart';
 
@@ -84,6 +85,7 @@ class WorkshopApiService {
       );
       if (response.statusCode == 201 || response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         return {
           'success': true,
           'workshop': WorkshopResponseDTO.fromJson(json),
@@ -115,6 +117,7 @@ class WorkshopApiService {
       );
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         return {
           'success': true,
           'workshop': WorkshopResponseDTO.fromJson(json),
@@ -149,6 +152,7 @@ class WorkshopApiService {
       );
       if (response.statusCode == 200) {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         return {
           'success': true,
           'workshop': WorkshopResponseDTO.fromJson(json),
@@ -270,6 +274,7 @@ class WorkshopApiService {
         '/api/photographer/workshops/$workshopId/registrations',
       );
       if (response.statusCode == 201 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         return {'success': true, 'status': 'REGISTERED'};
       }
       return {
@@ -295,6 +300,7 @@ class WorkshopApiService {
         '/api/photographer/workshops/$workshopId/registrations',
       );
       if (response.statusCode == 204 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         return {'success': true};
       }
       return {

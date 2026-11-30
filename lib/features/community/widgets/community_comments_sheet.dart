@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../models/blog_post.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
@@ -417,22 +418,27 @@ class _CommentItemTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: isReply ? 16 : 20,
-            backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-            backgroundImage: comment.authorAvatarUrl.trim().isNotEmpty
-                ? NetworkImage(comment.authorAvatarUrl.trim())
-                : null,
-            child: comment.authorAvatarUrl.trim().isEmpty
-                ? Text(
-                    initial,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: isReply ? 12 : 14,
-                      color: AppColors.primary,
-                    ),
-                  )
-                : null,
+          Builder(
+            builder: (_) {
+              final avatarProvider = SafeNetworkImage.resolveAvatarProvider(
+                comment.authorAvatarUrl,
+              );
+              return CircleAvatar(
+                radius: isReply ? 16 : 20,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                backgroundImage: avatarProvider,
+                child: avatarProvider == null
+                    ? Text(
+                        initial,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: isReply ? 12 : 14,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : null,
+              );
+            },
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -40,13 +40,29 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
   bool _isLoadingReviews = false;
   bool _reviewsError = false;
 
+  Set<String> get _reviewedBookingIds => _apiReviews
+      .map((r) => r.bookingId.trim().toLowerCase())
+      .where((id) => id.isNotEmpty)
+      .toSet();
+
+  BookingResponseDTO? get _unreviewedEligibleBooking {
+    final reviewed = _reviewedBookingIds;
+    for (final b in _mySpaceBookings) {
+      if (!reviewed.contains(b.bookingId.trim().toLowerCase())) {
+        return b;
+      }
+    }
+    return null;
+  }
+
   bool get _hasCurrentUserReviewed {
     final currentUserId =
         AuthService().currentUser?.userId.trim().toLowerCase() ?? '';
     if (currentUserId.isEmpty) return false;
-    return _apiReviews.any(
+    final hasAnyReviewByMe = _apiReviews.any(
       (r) => r.customerUserId.trim().toLowerCase() == currentUserId,
     );
+    return hasAnyReviewByMe && _unreviewedEligibleBooking == null;
   }
 
   String get _resolvedSpaceType {
@@ -141,12 +157,17 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
           results[2] as PagedResponseDTO<PhotographerEquipmentResponseDTO>?;
       final chemicals = results[3] as List<DarkroomChemicalResponseDTO>;
 
-      final matchingBookings = (bookingsPage?.items ?? [])
-          .where((b) =>
-              b.spaceId.toLowerCase() == spaceId.toLowerCase() &&
-              (b.status.toUpperCase() == 'CONFIRMED' ||
-                  b.status.toUpperCase() == 'COMPLETED'))
-          .toList();
+      final matchingBookings = (bookingsPage?.items ?? []).where((b) {
+        final status = b.status.toUpperCase();
+        if (status != 'CONFIRMED' && status != 'COMPLETED') return false;
+        if (b.spaceId.toLowerCase() == spaceId.toLowerCase()) return true;
+        return b.segments.any(
+          (seg) =>
+              seg.resourceId.toLowerCase() == spaceId.toLowerCase() &&
+              seg.status.toUpperCase() != 'CANCELLED' &&
+              seg.status.toUpperCase() != 'NO_SHOW',
+        );
+      }).toList();
 
       setState(() {
         _reviewPage = page;
@@ -265,8 +286,7 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
       return;
     }
 
-    final BookingResponseDTO? confirmedBooking =
-        _mySpaceBookings.isNotEmpty ? _mySpaceBookings.first : null;
+    final BookingResponseDTO? confirmedBooking = _unreviewedEligibleBooking;
 
     if (confirmedBooking == null && _resolvedSpaceId.length >= 32) {
       toastification.show(

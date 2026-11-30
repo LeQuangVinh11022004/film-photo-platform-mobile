@@ -107,7 +107,8 @@ class SafeNetworkImage extends StatelessWidget {
     return null;
   }
 
-  String _resolveNetworkUrl(String raw) {
+  /// Chuẩn hóa URL ảnh từ Backend (hỗ trợ cả đường dẫn tương đối `/uploads/...`)
+  static String resolveUrl(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
 
@@ -129,6 +130,37 @@ class SafeNetworkImage extends StatelessWidget {
     final path = trimmed.startsWith('/') ? trimmed : '/$trimmed';
     return '$base$path';
   }
+
+  /// Trả về `ImageProvider` an toàn cho `CircleAvatar` (hỗ trợ http/https, `/uploads/...`, base64, local file).
+  static ImageProvider? resolveAvatarProvider(String? raw) {
+    final trimmed = (raw ?? '').trim();
+    if (trimmed.isEmpty) return null;
+
+    if (trimmed.startsWith('data:image/')) {
+      final commaIdx = trimmed.indexOf(',');
+      if (commaIdx != -1 && commaIdx + 1 < trimmed.length) {
+        try {
+          return MemoryImage(base64Decode(trimmed.substring(commaIdx + 1)));
+        } catch (_) {
+          return null;
+        }
+      }
+      return null;
+    }
+
+    final localPath = extractLocalFilePath(trimmed);
+    if (localPath != null && localPath.isNotEmpty) {
+      return FileImage(File(localPath));
+    }
+
+    final resolved = resolveUrl(trimmed);
+    if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
+      return NetworkImage(resolved);
+    }
+    return null;
+  }
+
+  String _resolveNetworkUrl(String raw) => resolveUrl(raw);
 
   @override
   Widget build(BuildContext context) {

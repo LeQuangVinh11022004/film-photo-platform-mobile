@@ -166,7 +166,21 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                   text: 'XÁC NHẬN ĐẶT LỊCH THEO GÓI',
                   isLoading: isSubmitting,
                   onPressed: () async {
+                    DateTime? parseSlotTime(String date, String time) {
+                      final day = DateTime.tryParse(
+                        date.length >= 10 ? date.substring(0, 10) : date,
+                      );
+                      final parts = time.split(':');
+                      if (day == null || parts.length < 2) return null;
+                      final h = int.tryParse(parts[0]);
+                      final m = int.tryParse(parts[1]);
+                      if (h == null || m == null) return null;
+                      return DateTime(day.year, day.month, day.day, h, m);
+                    }
+
                     final segments = <PackageBookingSegmentRequestDTO>[];
+                    DateTime? prevEnd;
+                    int? prevStep;
                     for (final step in stepNumbers) {
                       final availId = selectedAvailabilityByStep[step];
                       if (availId == null || availId.isEmpty) {
@@ -183,6 +197,41 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           showProgressBar: false,
                         );
                         return;
+                      }
+                      final slotList = stepSlots[step] ?? const [];
+                      final matchedSlot = slotList
+                          .where((s) => s.availabilityId == availId)
+                          .firstOrNull;
+                      if (matchedSlot != null) {
+                        final curStart = parseSlotTime(
+                          matchedSlot.date,
+                          matchedSlot.startTime,
+                        );
+                        final curEnd = parseSlotTime(
+                          matchedSlot.date,
+                          matchedSlot.endTime,
+                        );
+                        if (prevEnd != null &&
+                            curStart != null &&
+                            curStart.isBefore(prevEnd)) {
+                          toastification.show(
+                            context: ctx,
+                            type: ToastificationType.warning,
+                            style: ToastificationStyle.flatColored,
+                            title: const Text('Thứ tự khung giờ chưa hợp lệ'),
+                            description: Text(
+                              'Bước $step phải bắt đầu sau khi Bước $prevStep kết thúc.',
+                            ),
+                            alignment: Alignment.topCenter,
+                            autoCloseDuration: const Duration(seconds: 4),
+                            showProgressBar: false,
+                          );
+                          return;
+                        }
+                        if (curEnd != null) {
+                          prevEnd = curEnd;
+                          prevStep = step;
+                        }
                       }
                       segments.add(
                         PackageBookingSegmentRequestDTO(

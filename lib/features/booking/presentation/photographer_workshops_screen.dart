@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../expert/models/workshop_api_models.dart';
 import '../../expert/services/workshop_api_service.dart';
@@ -327,6 +328,33 @@ class _PhotographerWorkshopsScreenState
   Widget _buildWorkshopCard(WorkshopResponseDTO w) {
     final isBusy = _busyWorkshopIds.contains(w.workshopId);
     final isFull = w.remainingSpots != null && w.remainingSpots! <= 0;
+    final upperStatus = w.status.trim().toUpperCase();
+    final canModify =
+        upperStatus == 'SCHEDULED' &&
+        w.startsAt.toUtc().isAfter(DateTime.now().toUtc());
+    final regStatus = (w.myRegistrationStatus ?? '').trim().toUpperCase();
+    final avatarProvider = SafeNetworkImage.resolveAvatarProvider(
+      w.expertAvatarUrl,
+    );
+
+    String badgeText;
+    Color badgeColor;
+    if (w.isRegistered) {
+      badgeText = 'Đã đăng ký';
+      badgeColor = Colors.green;
+    } else if (regStatus == 'CANCELLED') {
+      badgeText = 'Đã hủy đăng ký';
+      badgeColor = Colors.orange;
+    } else if (upperStatus == 'CANCELLED') {
+      badgeText = 'Đã hủy';
+      badgeColor = Colors.redAccent;
+    } else if (upperStatus == 'COMPLETED') {
+      badgeText = 'Đã hoàn thành';
+      badgeColor = Colors.blueGrey;
+    } else {
+      badgeText = 'Sắp diễn ra';
+      badgeColor = AppColors.primary;
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -344,12 +372,12 @@ class _PhotographerWorkshopsScreenState
               CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.14),
-                backgroundImage: w.expertAvatarUrl.trim().isNotEmpty
-                    ? NetworkImage(w.expertAvatarUrl.trim())
-                    : null,
-                child: w.expertAvatarUrl.trim().isEmpty
+                backgroundImage: avatarProvider,
+                child: avatarProvider == null
                     ? Text(
-                        w.expertName.isNotEmpty ? w.expertName[0].toUpperCase() : 'E',
+                        w.expertName.isNotEmpty
+                            ? w.expertName[0].toUpperCase()
+                            : 'E',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
@@ -383,17 +411,15 @@ class _PhotographerWorkshopsScreenState
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: w.isRegistered
-                      ? Colors.green.withValues(alpha: 0.14)
-                      : AppColors.primary.withValues(alpha: 0.12),
+                  color: badgeColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  w.isRegistered ? 'Đã đăng ký' : w.status,
+                  badgeText,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: w.isRegistered ? Colors.green : AppColors.primary,
+                    color: badgeColor,
                   ),
                 ),
               ),
@@ -469,10 +495,17 @@ class _PhotographerWorkshopsScreenState
             width: double.infinity,
             child: w.isRegistered
                 ? OutlinedButton(
-                    onPressed: isBusy ? null : () => _toggleRegistration(w),
+                    onPressed:
+                        (isBusy || !canModify)
+                            ? null
+                            : () => _toggleRegistration(w),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.redAccent,
-                      side: const BorderSide(color: Colors.redAccent),
+                      side: BorderSide(
+                        color: canModify
+                            ? Colors.redAccent
+                            : context.borderColor,
+                      ),
                       minimumSize: const Size(double.infinity, 44),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -484,15 +517,20 @@ class _PhotographerWorkshopsScreenState
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text(
-                            'Hủy Đăng Ký',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                        : Text(
+                            canModify
+                                ? 'Hủy Đăng Ký'
+                                : (upperStatus == 'COMPLETED'
+                                      ? 'Đã tham gia'
+                                      : 'Đã chốt danh sách'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                   )
                 : ElevatedButton(
-                    onPressed: (isBusy || isFull)
-                        ? null
-                        : () => _toggleRegistration(w),
+                    onPressed:
+                        (isBusy || isFull || !canModify)
+                            ? null
+                            : () => _toggleRegistration(w),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -511,7 +549,11 @@ class _PhotographerWorkshopsScreenState
                             ),
                           )
                         : Text(
-                            isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia',
+                            !canModify
+                                ? (upperStatus == 'CANCELLED'
+                                      ? 'Workshop đã hủy'
+                                      : 'Đã đóng đăng ký')
+                                : (isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia'),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                   ),

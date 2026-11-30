@@ -55,16 +55,36 @@ class AiApiService {
     required String equipment,
     required String experienceLevel,
   }) async {
+    final normalizedTheme = theme.trim();
+    if (normalizedTheme.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Vui lòng nhập chủ đề chụp ảnh.',
+      };
+    }
+    final safeTheme = normalizedTheme.length > 200
+        ? normalizedTheme.substring(0, 200)
+        : normalizedTheme;
+
     try {
       final response = await _apiClient.post(
         '/api/ai/photography-guide',
         body: {
-          'theme': theme,
-          'location': location,
-          'availableLight': availableLight,
-          'equipment': equipment,
-          'experienceLevel': experienceLevel,
+          'theme': safeTheme,
+          'location': location.trim().length > 200
+              ? location.trim().substring(0, 200)
+              : location.trim(),
+          'availableLight': availableLight.trim().length > 500
+              ? availableLight.trim().substring(0, 500)
+              : availableLight.trim(),
+          'equipment': equipment.trim().length > 1000
+              ? equipment.trim().substring(0, 1000)
+              : equipment.trim(),
+          'experienceLevel': experienceLevel.trim().length > 50
+              ? experienceLevel.trim().substring(0, 50)
+              : experienceLevel.trim(),
         },
+        timeout: const Duration(seconds: 45),
       );
 
       if (response.statusCode == 200) {
@@ -81,16 +101,30 @@ class AiApiService {
           'guide': guide,
         };
       } else {
+        String serverMsg =
+            'Không thể lấy hướng dẫn từ AI (Mã lỗi: ${response.statusCode}).';
+        if (response.body.isNotEmpty) {
+          try {
+            final errJson = jsonDecode(response.body);
+            if (errJson is Map<String, dynamic>) {
+              final candidate =
+                  errJson['message'] ?? errJson['detail'] ?? errJson['title'];
+              if (candidate != null && candidate.toString().trim().isNotEmpty) {
+                serverMsg = candidate.toString().trim();
+              }
+            }
+          } catch (_) {}
+        }
         return {
           'success': false,
-          'message': 'Failed to get guide. Status Code: ${response.statusCode}',
+          'message': serverMsg,
         };
       }
     } catch (e) {
       if (kDebugMode) print('AiApiService getPhotographyGuide error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối máy chủ.',
+        'message': 'Lỗi kết nối máy chủ hoặc yêu cầu AI quá thời gian chờ.',
       };
     }
   }

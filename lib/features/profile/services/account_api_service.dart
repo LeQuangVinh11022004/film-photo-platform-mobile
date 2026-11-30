@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../auth/services/auth_service.dart';
 
 class AccountProfileResponseDTO {
   final String userId;
@@ -55,7 +56,13 @@ class AccountApiService {
       if (response.statusCode == 200 && response.body.isNotEmpty) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
-          return AccountProfileResponseDTO.fromJson(decoded);
+          final profile = AccountProfileResponseDTO.fromJson(decoded);
+          await AuthService().syncCurrentUserProfile(
+            fullName: profile.fullName,
+            email: profile.email,
+            avatarUrl: profile.avatarUrl,
+          );
+          return profile;
         }
       }
       if (kDebugMode) {
@@ -102,6 +109,11 @@ class AccountApiService {
 
       if (response.statusCode == 200 && json.isNotEmpty) {
         final profile = AccountProfileResponseDTO.fromJson(json);
+        await AuthService().syncCurrentUserProfile(
+          fullName: profile.fullName,
+          email: profile.email,
+          avatarUrl: profile.avatarUrl,
+        );
         AppDataSyncService().notifyChanged(const {
           DataSyncTopic.profile,
           DataSyncTopic.community,
@@ -128,6 +140,7 @@ class AccountApiService {
     try {
       final response = await _apiClient.delete('/api/account/me/avatar');
       if (response.statusCode == 204 || response.statusCode == 200) {
+        await AuthService().syncCurrentUserProfile(avatarUrl: '');
         AppDataSyncService().notifyChanged(const {
           DataSyncTopic.profile,
           DataSyncTopic.community,

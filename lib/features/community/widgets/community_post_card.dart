@@ -73,9 +73,29 @@ class CommunityPostCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundImage: NetworkImage(post.authorAvatar),
+                Builder(
+                  builder: (_) {
+                    final avatarProvider =
+                        SafeNetworkImage.resolveAvatarProvider(post.authorAvatar);
+                    final initial = post.authorName.trim().isNotEmpty
+                        ? post.authorName.trim()[0].toUpperCase()
+                        : 'F';
+                    return CircleAvatar(
+                      radius: 22,
+                      backgroundColor:
+                          AppColors.primary.withValues(alpha: 0.14),
+                      backgroundImage: avatarProvider,
+                      child: avatarProvider == null
+                          ? Text(
+                              initial,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : null,
+                    );
+                  },
                 ),
                 const SizedBox(width: 12),
                 Expanded(

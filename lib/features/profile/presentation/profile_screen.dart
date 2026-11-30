@@ -139,7 +139,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final results = await Future.wait([
         BookingApiService().getMyBookings(page: 1, pageSize: 50),
-        BookingApiService().getPackageSubscriptions(),
+        BookingApiService().getPackageSubscriptions().catchError((Object e) {
+          debugPrint('Không thể tải gói đã đăng ký trên hồ sơ: $e');
+          return <PhotographerPackageSubscriptionResponseDTO>[];
+        }),
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         BookingApiService().getStudios(),
         BookingApiService().getDarkrooms(),

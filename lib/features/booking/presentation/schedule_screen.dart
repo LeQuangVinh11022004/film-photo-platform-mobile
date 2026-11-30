@@ -4,7 +4,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../auth/services/auth_service.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
@@ -380,11 +379,9 @@ class ScheduleScreenState extends State<ScheduleScreen> {
 
   /// POST /api/photographer/bookings/{bookingId}/review
   Future<void> _showReviewBookingModal(BookingResponseDTO booking) async {
-    final currentUserId =
-        AuthService().currentUser?.userId.trim().toLowerCase() ?? '';
     final spaceType = ScheduleHelpers.resolveSpaceType(booking, _spaceTypeMap);
 
-    if (currentUserId.isNotEmpty && booking.spaceId.length >= 32) {
+    if (booking.spaceId.length >= 32) {
       final existingPage = spaceType == 'DARKROOM'
           ? await _reviewApiService.getDarkroomReviews(
               darkroomId: booking.spaceId,
@@ -398,16 +395,18 @@ class ScheduleScreenState extends State<ScheduleScreen> {
             );
       if (!mounted) return;
       final alreadyReviewed = (existingPage?.items ?? []).any(
-        (r) => r.customerUserId.trim().toLowerCase() == currentUserId,
+        (r) =>
+            r.bookingId.trim().toLowerCase() ==
+            booking.bookingId.trim().toLowerCase(),
       );
       if (alreadyReviewed) {
         toastification.show(
           context: context,
           type: ToastificationType.info,
           style: ToastificationStyle.flatColored,
-          title: const Text('Bạn đã đánh giá rồi'),
+          title: const Text('Đơn này đã được đánh giá'),
           description: Text(
-            'Mỗi tài khoản chỉ được gửi 1 đánh giá cho "${booking.spaceName}".',
+            'Bạn đã gửi đánh giá cho đơn đặt chỗ tại "${booking.spaceName}" rồi.',
           ),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 3),

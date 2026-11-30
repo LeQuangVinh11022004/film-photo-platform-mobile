@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/image_utils.dart';
 import '../../models/expert_workshop.dart';
 import '../../models/workshop_api_models.dart';
 import '../../services/workshop_api_service.dart';
@@ -180,18 +181,17 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                                   Divider(color: context.borderColor),
                               itemBuilder: (_, i) {
                                 final r = regs[i];
+                                final avatarProvider =
+                                    SafeNetworkImage.resolveAvatarProvider(
+                                      r.photographerAvatarUrl,
+                                    );
                                 return ListTile(
                                   contentPadding: EdgeInsets.zero,
                                   leading: CircleAvatar(
                                     backgroundColor:
                                         AppColors.primary.withValues(alpha: 0.14),
-                                    backgroundImage:
-                                        r.photographerAvatarUrl.trim().isNotEmpty
-                                            ? NetworkImage(
-                                                r.photographerAvatarUrl.trim(),
-                                              )
-                                            : null,
-                                    child: r.photographerAvatarUrl.trim().isEmpty
+                                    backgroundImage: avatarProvider,
+                                    child: avatarProvider == null
                                         ? Text(
                                             r.photographerName.isNotEmpty
                                                 ? r.photographerName[0]
@@ -236,22 +236,32 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => WorkshopDetailSheet(item: item),
+      builder: (_) => WorkshopDetailSheet(
+        item: item,
+        rawStartsAt: raw?.startsAt,
+        rawEndsAt: raw?.endsAt,
+      ),
     );
     if (!mounted || action == null) return;
     if (action == 'edit') {
       await _edit(item: item);
-    } else if (action == 'delete' && raw != null) {
+    } else if ((action == 'delete' || action == 'complete') && raw != null) {
+      final targetStatus = action == 'complete' ? 'COMPLETED' : 'CANCELLED';
       final res = await _workshopApi.updateWorkshopStatus(
         workshopId: raw.workshopId,
-        status: 'CANCELLED',
+        status: targetStatus,
       );
       if (!mounted) return;
       if (res['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã hủy workshop!'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text(
+              action == 'complete'
+                  ? 'Đã đánh dấu hoàn thành workshop!'
+                  : 'Đã hủy workshop!',
+            ),
+            backgroundColor:
+                action == 'complete' ? Colors.green : Colors.orange,
           ),
         );
         await _loadWorkshops();
@@ -259,7 +269,8 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['message']?.toString() ?? 'Không thể hủy workshop.',
+              res['message']?.toString() ??
+                  'Không thể cập nhật trạng thái workshop.',
             ),
             backgroundColor: Colors.redAccent,
           ),

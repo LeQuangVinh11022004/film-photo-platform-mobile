@@ -8,6 +8,7 @@ enum DataSyncTopic {
   community,
   packages,
   profile,
+  workshops,
 }
 
 /// Event bus nhẹ giúp các màn hình chỉ tải lại dữ liệu trong nền (silent refresh)
