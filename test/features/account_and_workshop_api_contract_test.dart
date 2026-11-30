@@ -380,6 +380,25 @@ void main() {
     );
     expect(SafeNetworkImage.resolveAvatarProvider('   '), isNull);
 
+    // Ảnh chọn từ thiết bị có thể là file:// URI hoặc đường dẫn thật.
+    // Cả hai phải được chuyển về cùng một đường dẫn để XFile/File đọc được.
+    const pickedUri = 'file:///data/user/0/app/cache/scaled_1000000865.jpg';
+    final pickedUriPath = Uri.parse(pickedUri).toFilePath();
+    expect(
+      SafeNetworkImage.extractLocalFilePath(pickedUri),
+      pickedUriPath,
+    );
+    expect(
+      SafeNetworkImage.extractLocalFilePath(
+        '/data/user/0/app/cache/scaled_1000000865.jpg',
+      ),
+      '/data/user/0/app/cache/scaled_1000000865.jpg',
+    );
+    expect(
+      SafeNetworkImage.resolveAvatarProvider(pickedUri),
+      isNotNull,
+    );
+
     final checkedInBooking = BookingResponseDTO.fromJson({
       'bookingId': 'b-checked',
       'photographerId': 'u-1',

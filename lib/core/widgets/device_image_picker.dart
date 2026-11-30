@@ -1,10 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../utils/image_utils.dart';
 
 class DeviceImagePicker {
   /// Mở thư viện ảnh trên thiết bị bằng image_picker.
-  /// Trả về chuỗi `file:///...` để Backend ImageUrlResolver không ghép nhầm domain https:// vào đường dẫn file cục bộ.
+  /// Trả về **đường dẫn file thật** (`/data/...`, `/private/...`, `C:\...`) để caller có thể
+  /// dùng trực tiếp với `File(path)` / `XFile(path)`.
+  ///
+  /// Lưu ý: không trả về `file://` URI ở đây. `XFile('file://...')` sẽ gọi `readAsBytes()`
+  /// với đúng chuỗi đó và ném `PathNotFoundException`.
   static Future<String?> pickImageFromDevice(
     BuildContext context, {
     required String title,
@@ -21,13 +26,10 @@ class DeviceImagePicker {
 
       if (image != null && image.path.trim().isNotEmpty) {
         final rawPath = image.path.trim();
-        final file = File(rawPath);
-        if (file.existsSync()) {
-          // Chuyển thành file:// URI để khi gửi lên Backend:
-          // ImageUrlResolver.Resolve() thấy không bắt đầu bằng '/' nên giữ nguyên đường dẫn file cục bộ
-          return Uri.file(file.path).toString();
-        }
-        return rawPath;
+        final localPath = SafeNetworkImage.extractLocalFilePath(rawPath) ?? rawPath;
+        final file = File(localPath);
+        if (file.existsSync()) return file.path;
+        return localPath;
       }
     } catch (e) {
       if (context.mounted) {

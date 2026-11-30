@@ -362,6 +362,14 @@ class _CommunityPostFormSheetContentState
                             width: double.infinity,
                             height: 160,
                             fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: double.infinity,
+                              height: 160,
+                              color: context.inputColor,
+                              child: const Center(
+                                child: Icon(Icons.broken_image_outlined),
+                              ),
+                            ),
                           )
                         : SafeNetworkImage(
                             url: _selectedImageUrl!,
