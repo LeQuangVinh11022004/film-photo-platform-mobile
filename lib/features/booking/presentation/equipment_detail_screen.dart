@@ -170,10 +170,12 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
     final primaryImage =
         (_equipmentDetail?.imageUrl?.trim().isNotEmpty ?? false)
             ? _equipmentDetail!.imageUrl!.trim()
-            : _item.imageUrl;
+            : _item.imageUrl.trim();
     final allImages = <String>[
       primaryImage,
-      ..._item.previewImages.where((img) => img != primaryImage),
+      ..._item.previewImages
+          .map((img) => img.trim())
+          .where((img) => img.isNotEmpty && img != primaryImage),
     ];
 
     final effectiveDescription =

@@ -8,42 +8,60 @@ import '../../../core/utils/image_utils.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
 
+typedef MultiImagePickerCallback = Future<List<XFile>> Function();
+
 Future<String?> showCommunityPostFormSheet({
   required BuildContext context,
   required CommunityPostApiService apiService,
   CommunityPostResponseDTO? existing,
+  MultiImagePickerCallback? pickMultiImages,
 }) {
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: context.cardColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (_) => _CommunityPostFormSheetContent(
-      apiService: apiService,
-      existing: existing,
+  return Navigator.of(context).push<String>(
+    MaterialPageRoute<String>(
+      fullscreenDialog: true,
+      builder: (_) => _CommunityPostFormScreen(
+        apiService: apiService,
+        existing: existing,
+        pickMultiImages: pickMultiImages,
+      ),
     ),
   );
 }
 
-class _CommunityPostFormSheetContent extends StatefulWidget {
+class _DraftPostImage {
+  XFile? file;
+  String? uploadedUrl;
+  final TextEditingController captionController;
+
+  _DraftPostImage({
+    this.file,
+    this.uploadedUrl,
+    String initialCaption = '',
+  }) : captionController = TextEditingController(text: initialCaption);
+
+  void dispose() {
+    captionController.dispose();
+  }
+}
+
+class _CommunityPostFormScreen extends StatefulWidget {
   final CommunityPostApiService apiService;
   final CommunityPostResponseDTO? existing;
+  final MultiImagePickerCallback? pickMultiImages;
 
-  const _CommunityPostFormSheetContent({
+  const _CommunityPostFormScreen({
     required this.apiService,
     this.existing,
+    this.pickMultiImages,
   });
 
   @override
-  State<_CommunityPostFormSheetContent> createState() =>
-      _CommunityPostFormSheetContentState();
+  State<_CommunityPostFormScreen> createState() =>
+      _CommunityPostFormScreenState();
 }
 
-class _CommunityPostFormSheetContentState
-    extends State<_CommunityPostFormSheetContent> {
+class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
+  static const int _maxImages = 10;
   static const List<String> _defaultCategories = [
     'Kỹ thuật chụp Film',
     'Tráng rọi Phòng tối',
@@ -54,13 +72,12 @@ class _CommunityPostFormSheetContentState
 
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
-  late final TextEditingController _imageCaptionController;
   late final List<String> _categories;
   late String _selectedCategory;
 
-  String? _selectedImageUrl;
-  XFile? _selectedImageFile;
+  final List<_DraftPostImage> _selectedImages = [];
   bool _isSubmitting = false;
+  String? _submittingStatus;
 
   bool get _isEditing => widget.existing != null;
 
@@ -70,11 +87,6 @@ class _CommunityPostFormSheetContentState
     final existing = widget.existing;
     _titleController = TextEditingController(text: existing?.title ?? '');
     _contentController = TextEditingController(text: existing?.content ?? '');
-    _imageCaptionController = TextEditingController(
-      text: (existing != null && existing.images.isNotEmpty)
-          ? (existing.images.first.caption ?? '')
-          : '',
-    );
 
     _categories = List<String>.from(_defaultCategories);
     _selectedCategory =
@@ -85,32 +97,83 @@ class _CommunityPostFormSheetContentState
       _categories.add(_selectedCategory);
     }
 
-    _selectedImageUrl = (existing != null && existing.images.isNotEmpty)
-        ? existing.images.first.imageUrl
-        : null;
+    if (existing != null && existing.images.isNotEmpty) {
+      final sorted = List<CommunityPostImageResponseDTO>.from(existing.images)
+        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+      for (final img in sorted) {
+        if (img.imageUrl.trim().isNotEmpty) {
+          _selectedImages.add(
+            _DraftPostImage(
+              uploadedUrl: img.imageUrl.trim(),
+              initialCaption: img.caption ?? '',
+            ),
+          );
+        }
+      }
+    }
   }
 
   @override
   void dispose() {
     _titleController.dispose();
     _contentController.dispose();
-    _imageCaptionController.dispose();
+    for (final img in _selectedImages) {
+      img.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
-    try {
-      final image = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-        maxWidth: 2000,
-        maxHeight: 2000,
+  Future<void> _pickImages() async {
+    final remaining = _maxImages - _selectedImages.length;
+    if (remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bạn chỉ có thể đính kèm tối đa $_maxImages ảnh.'),
+          backgroundColor: Colors.orange,
+        ),
       );
-      if (image != null && mounted) {
-        setState(() {
-          _selectedImageFile = image;
-          _selectedImageUrl = null;
-        });
+      return;
+    }
+
+    try {
+      final pickedFiles = widget.pickMultiImages != null
+          ? await widget.pickMultiImages!()
+          : await ImagePicker().pickMultiImage(
+              imageQuality: 85,
+              maxWidth: 2000,
+              maxHeight: 2000,
+            );
+
+      if (!mounted || pickedFiles.isEmpty) return;
+
+      final existingPaths = _selectedImages
+          .where((e) => e.file != null)
+          .map((e) => e.file!.path)
+          .toSet();
+
+      final newFiles = pickedFiles
+          .where((f) => f.path.trim().isNotEmpty && !existingPaths.contains(f.path))
+          .toList();
+
+      if (newFiles.isEmpty) return;
+
+      final toAdd = newFiles.take(remaining).toList();
+      final skippedCount = newFiles.length - toAdd.length;
+
+      setState(() {
+        for (final file in toAdd) {
+          _selectedImages.add(_DraftPostImage(file: file));
+        }
+      });
+
+      if (skippedCount > 0 && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Đã thêm ${toAdd.length} ảnh (tối đa $_maxImages ảnh/bài đăng).',
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -121,6 +184,31 @@ class _CommunityPostFormSheetContentState
         ),
       );
     }
+  }
+
+  void _removeImageAt(int index) {
+    if (index < 0 || index >= _selectedImages.length) return;
+    setState(() {
+      final removed = _selectedImages.removeAt(index);
+      removed.dispose();
+    });
+  }
+
+  void _clearAllImages() {
+    setState(() {
+      for (final img in _selectedImages) {
+        img.dispose();
+      }
+      _selectedImages.clear();
+    });
+  }
+
+  void _moveImage(int oldIndex, int newIndex) {
+    if (newIndex < 0 || newIndex >= _selectedImages.length) return;
+    setState(() {
+      final item = _selectedImages.removeAt(oldIndex);
+      _selectedImages.insert(newIndex, item);
+    });
   }
 
   Future<void> _submit() async {
@@ -136,60 +224,76 @@ class _CommunityPostFormSheetContentState
       return;
     }
 
-    if ((_selectedImageFile != null || _selectedImageUrl != null) &&
-        _imageCaptionController.text.trim().length > 500) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Chú thích ảnh tối đa 500 ký tự.'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-      return;
+    for (var i = 0; i < _selectedImages.length; i++) {
+      if (_selectedImages[i].captionController.text.trim().length > 500) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chú thích ảnh #${i + 1} tối đa 500 ký tự.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _submittingStatus = null;
+    });
 
-    if (_selectedImageFile != null) {
-      final uploadResult =
-          await widget.apiService.uploadPostImage(_selectedImageFile!);
+    final pendingUploadIndices = <int>[
+      for (var i = 0; i < _selectedImages.length; i++)
+        if (_selectedImages[i].file != null) i,
+    ];
+
+    for (var step = 0; step < pendingUploadIndices.length; step++) {
+      final idx = pendingUploadIndices[step];
+      final draft = _selectedImages[idx];
+      if (!mounted) return;
+      setState(() {
+        _submittingStatus =
+            'Đang tải ảnh ${step + 1}/${pendingUploadIndices.length}...';
+      });
+
+      final uploadResult = await widget.apiService.uploadPostImage(draft.file!);
       if (!mounted) return;
       if (uploadResult['success'] != true) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _submittingStatus = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              uploadResult['message']?.toString() ?? 'Không thể tải ảnh lên.',
+              uploadResult['message']?.toString() ??
+                  'Không thể tải ảnh #${idx + 1} lên.',
             ),
             backgroundColor: Colors.redAccent,
           ),
         );
         return;
       }
-      _selectedImageUrl = uploadResult['imageUrl'] as String;
-      _selectedImageFile = null;
+      draft.uploadedUrl = (uploadResult['imageUrl'] as String).trim();
+      draft.file = null;
     }
 
+    if (!mounted) return;
+    setState(() {
+      _submittingStatus = _isEditing ? 'Đang lưu bài đăng...' : 'Đang đăng bài...';
+    });
+
     final List<CommunityPostImageWriteRequestDTO> imageDtos = [];
-    if (_selectedImageUrl != null && _selectedImageUrl!.trim().isNotEmpty) {
+    for (var i = 0; i < _selectedImages.length; i++) {
+      final draft = _selectedImages[i];
+      final url = draft.uploadedUrl?.trim() ?? '';
+      if (url.isEmpty) continue;
+      final captionText = draft.captionController.text.trim();
       imageDtos.add(
         CommunityPostImageWriteRequestDTO(
-          imageUrl: _selectedImageUrl!.trim(),
-          caption: _imageCaptionController.text.trim().isNotEmpty
-              ? _imageCaptionController.text.trim()
-              : title,
-          displayOrder: 0,
+          imageUrl: url,
+          caption: captionText.isNotEmpty ? captionText : title,
+          displayOrder: imageDtos.length,
         ),
-      );
-    }
-    if (widget.existing != null) {
-      imageDtos.addAll(
-        widget.existing!.images.skip(1).map(
-              (image) => CommunityPostImageWriteRequestDTO(
-                imageUrl: image.imageUrl,
-                caption: image.caption,
-                displayOrder: image.displayOrder,
-              ),
-            ),
       );
     }
 
@@ -212,7 +316,10 @@ class _CommunityPostFormSheetContentState
     if (res['success'] == true) {
       Navigator.pop(context, title);
     } else {
-      setState(() => _isSubmitting = false);
+      setState(() {
+        _isSubmitting = false;
+        _submittingStatus = null;
+      });
       toastification.show(
         context: context,
         type: ToastificationType.error,
@@ -230,228 +337,401 @@ class _CommunityPostFormSheetContentState
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = math.max(
-      MediaQuery.viewInsetsOf(context).bottom,
-      MediaQuery.viewPaddingOf(context).bottom,
-    );
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final systemBottomInset = keyboardVisible
+        ? 0.0
+        : math.max(
+            MediaQuery.paddingOf(context).bottom,
+            MediaQuery.viewPaddingOf(context).bottom,
+          );
 
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: bottomInset,
-        left: 24,
-        right: 24,
-        top: 24,
+    return Scaffold(
+      backgroundColor: context.bgColor,
+      resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        backgroundColor: context.cardColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.close_rounded, color: context.textColor),
+          tooltip: 'Đóng',
+          onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+        ),
+        title: Text(
+          _isEditing
+              ? 'Chỉnh Sửa Bài Đăng Cộng Đồng'
+              : 'Đăng Bài Chia Sẻ Cộng Đồng',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: context.textColor,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: context.borderColor),
+        ),
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: context.borderColor,
-                  borderRadius: BorderRadius.circular(2),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _selectedCategory,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'Danh mục bài đăng',
+                  filled: true,
+                  fillColor: context.cardColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
+                ),
+                items: _categories
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(
+                          c,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _isSubmitting
+                    ? null
+                    : (val) {
+                        if (val != null) {
+                          setState(() => _selectedCategory = val);
+                        }
+                      },
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _titleController,
+                enabled: !_isSubmitting,
+                maxLength: 255,
+                decoration: InputDecoration(
+                  labelText: 'Tiêu đề bài đăng',
+                  counterText: '',
+                  filled: true,
+                  fillColor: context.cardColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _isEditing
-                  ? 'Chỉnh Sửa Bài Đăng Cộng Đồng'
-                  : 'Đăng Bài Chia Sẻ Cộng Đồng',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: context.textColor,
-              ),
-            ),
-            const SizedBox(height: 20),
-            DropdownButtonFormField<String>(
-              initialValue: _selectedCategory,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Danh mục bài đăng',
-                filled: true,
-                fillColor: context.inputColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
+              const SizedBox(height: 16),
+              TextField(
+                controller: _contentController,
+                enabled: !_isSubmitting,
+                minLines: 6,
+                maxLines: 12,
+                decoration: InputDecoration(
+                  labelText: 'Nội dung chia sẻ cùng cộng đồng...',
+                  alignLabelWithHint: true,
+                  filled: true,
+                  fillColor: context.cardColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: context.borderColor),
+                  ),
                 ),
               ),
-              items: _categories
-                  .map(
-                    (c) => DropdownMenuItem(
-                      value: c,
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Ảnh đính kèm (${_selectedImages.length}/$_maxImages)',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: context.textColor,
+                    ),
+                  ),
+                  if (_selectedImages.isNotEmpty)
+                    TextButton(
+                      onPressed: _isSubmitting ? null : _clearAllImages,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.redAccent,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Xóa tất cả',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: _isSubmitting || _selectedImages.length >= _maxImages
+                    ? null
+                    : _pickImages,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.6),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.photo_library_outlined),
+                    const SizedBox(width: 8),
+                    Flexible(
                       child: Text(
-                        c,
+                        _selectedImages.isEmpty
+                            ? 'Chọn nhiều ảnh từ thư viện'
+                            : 'Thêm ảnh từ thư viện (${_maxImages - _selectedImages.length} còn lại)',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  )
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) {
-                  setState(() => _selectedCategory = val);
-                }
-              },
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Tiêu đề bài đăng',
-                filled: true,
-                fillColor: context.inputColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _contentController,
-              maxLines: 5,
-              decoration: InputDecoration(
-                labelText: 'Nội dung chia sẻ cùng cộng đồng...',
-                filled: true,
-                fillColor: context.inputColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton(
-              onPressed: _isSubmitting ? null : _pickImage,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.photo_library_outlined),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      _selectedImageFile == null
-                          ? 'Chọn ảnh từ thư viện'
-                          : 'Chọn ảnh khác',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_selectedImageFile != null || _selectedImageUrl != null) ...[
-              const SizedBox(height: 12),
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: _selectedImageFile != null
-                        ? Image.file(
-                            File(_selectedImageFile!.path),
-                            width: double.infinity,
-                            height: 160,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Container(
-                              width: double.infinity,
-                              height: 160,
-                              color: context.inputColor,
-                              child: const Center(
-                                child: Icon(Icons.broken_image_outlined),
-                              ),
-                            ),
-                          )
-                        : SafeNetworkImage(
-                            url: _selectedImageUrl!,
-                            width: double.infinity,
-                            height: 160,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: Colors.black54,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(
-                          Icons.close,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        onPressed: _isSubmitting
-                            ? null
-                            : () {
-                                setState(() {
-                                  _selectedImageFile = null;
-                                  _selectedImageUrl = null;
-                                });
-                              },
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _imageCaptionController,
-                decoration: InputDecoration(
-                  labelText: 'Chú thích ảnh (tùy chọn)',
-                  filled: true,
-                  fillColor: context.inputColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
+              if (_selectedImages.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                ...List.generate(_selectedImages.length, (index) {
+                  final draft = _selectedImages[index];
+                  return _buildImageItemCard(context, draft, index);
+                }),
+              ],
             ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                onPressed: _isSubmitting ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: _isSubmitting
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
+          ),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 14 + systemBottomInset),
+        decoration: BoxDecoration(
+          color: context.cardColor,
+          border: Border(top: BorderSide(color: context.borderColor)),
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: ElevatedButton(
+            onPressed: _isSubmitting ? null : _submit,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: _isSubmitting
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(
+                        width: 20,
+                        height: 20,
                         child: CircularProgressIndicator(
                           color: Colors.white,
                           strokeWidth: 2,
                         ),
-                      )
-                    : Text(
-                        _isEditing ? 'Lưu Thay Đổi' : 'Đăng Bài Ngay',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      ),
+                      if (_submittingStatus != null) ...[
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(
+                            _submittingStatus!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
                         ),
+                      ],
+                    ],
+                  )
+                : Text(
+                    _isEditing ? 'Lưu Thay Đổi' : 'Đăng Bài Ngay',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageItemCard(
+    BuildContext context,
+    _DraftPostImage draft,
+    int index,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Stack(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: draft.file != null
+                    ? Image.file(
+                        File(draft.file!.path),
+                        width: double.infinity,
+                        height: 170,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: double.infinity,
+                          height: 170,
+                          color: context.inputColor,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 36,
+                            color: context.textSecColor,
+                          ),
+                        ),
+                      )
+                    : SafeNetworkImage(
+                        url: draft.uploadedUrl ?? '',
+                        width: double.infinity,
+                        height: 170,
+                        borderRadius: BorderRadius.circular(12),
                       ),
               ),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    'Ảnh #${index + 1}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (index > 0)
+                      _buildImageOverlayAction(
+                        icon: Icons.arrow_upward_rounded,
+                        tooltip: 'Đưa ảnh lên trước',
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _moveImage(index, index - 1),
+                      ),
+                    if (index < _selectedImages.length - 1) ...[
+                      const SizedBox(width: 6),
+                      _buildImageOverlayAction(
+                        icon: Icons.arrow_downward_rounded,
+                        tooltip: 'Đưa ảnh xuống sau',
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => _moveImage(index, index + 1),
+                      ),
+                    ],
+                    const SizedBox(width: 6),
+                    _buildImageOverlayAction(
+                      icon: Icons.close_rounded,
+                      tooltip: 'Xóa ảnh',
+                      onPressed:
+                          _isSubmitting ? null : () => _removeImageAt(index),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: draft.captionController,
+            enabled: !_isSubmitting,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: 'Chú thích ảnh #${index + 1} (tùy chọn)',
+              counterText: '',
+              filled: true,
+              fillColor: context.inputColor,
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
             ),
-            const SizedBox(height: 24),
-          ],
-        ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImageOverlayAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+  }) {
+    return CircleAvatar(
+      radius: 16,
+      backgroundColor: Colors.black.withValues(alpha: 0.6),
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        tooltip: tooltip,
+        icon: Icon(icon, size: 16, color: Colors.white),
+        onPressed: onPressed,
       ),
     );
   }

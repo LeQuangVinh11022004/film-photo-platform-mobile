@@ -47,7 +47,7 @@ class CommunityPostApiService {
         if (decoded is Map<String, dynamic>) json = decoded;
       }
 
-      if (response.statusCode == 201 &&
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
           json['imageUrl'] is String &&
           (json['imageUrl'] as String).trim().isNotEmpty) {
         return {'success': true, 'imageUrl': (json['imageUrl'] as String).trim()};
@@ -178,7 +178,9 @@ class CommunityPostApiService {
       }
       return {
         'success': false,
-        'message': json['message'] ??
+        'message': json['message']?.toString() ??
+            json['detail']?.toString() ??
+            json['title']?.toString() ??
             'Không thể đăng bài viết cộng đồng (Mã lỗi: ${response.statusCode})',
       };
     } catch (e) {
@@ -228,7 +230,9 @@ class CommunityPostApiService {
       }
       return {
         'success': false,
-        'message': json['message'] ??
+        'message': json['message']?.toString() ??
+            json['detail']?.toString() ??
+            json['title']?.toString() ??
             'Không thể cập nhật bài đăng (Mã lỗi: ${response.statusCode})',
       };
     } catch (e) {
