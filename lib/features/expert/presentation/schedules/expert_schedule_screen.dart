@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../models/expert_workshop.dart';
+import '../../models/workshop_api_models.dart';
+import '../../services/workshop_api_service.dart';
 import 'widgets/workshop_card.dart';
 import 'widgets/workshop_form_sheet.dart';
 
@@ -12,43 +15,19 @@ class ExpertScheduleScreen extends StatefulWidget {
 }
 
 class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
+  final WorkshopApiService _workshopApi = WorkshopApiService();
   late DateTime _monday, _selected;
-  late List<ExpertWorkshop> _items;
+  List<ExpertWorkshop> _items = [];
+  Map<String, WorkshopResponseDTO> _rawById = {};
+  bool _isLoading = true;
+
   @override
   void initState() {
     super.initState();
     final now = DateTime.now();
     _monday = _startOfWeek(now);
     _selected = DateTime(now.year, now.month, now.day);
-    _items = [
-      _demo(
-        '1',
-        'Workshop: Chụp chân dung bằng film',
-        1,
-        '09:00',
-        '11:30',
-        'The Film Lab, Quận 3',
-        'Workshop',
-      ),
-      _demo(
-        '2',
-        'Tư vấn chọn máy film cho người mới',
-        3,
-        '14:00',
-        '15:00',
-        'Google Meet',
-        'Tư vấn',
-      ),
-      _demo(
-        '3',
-        'Thực hành ánh sáng trong studio',
-        5,
-        '13:30',
-        '16:00',
-        'Darkroom Studio, Bình Thạnh',
-        'Workshop',
-      ),
-    ];
+    _loadWorkshops();
   }
 
   DateTime _startOfWeek(DateTime d) {
@@ -56,25 +35,41 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
     return x.subtract(Duration(days: x.weekday - 1));
   }
 
-  ExpertWorkshop _demo(
-    String id,
-    String title,
-    int day,
-    String start,
-    String end,
-    String place,
-    String category,
-  ) => ExpertWorkshop(
-    id: id,
-    title: title,
-    description: 'Buổi chia sẻ thực hành về nhiếp ảnh film. Chuẩn bị máy ảnh và film nếu có.',
-    date: _monday.add(Duration(days: day)),
-    startTime: start,
-    endTime: end,
-    location: place,
-    capacity: 12,
-    category: category,
-  );
+  ExpertWorkshop _mapDtoToWorkshop(WorkshopResponseDTO dto) {
+    final startLocal = dto.startsAt.toLocal();
+    final endLocal = dto.endsAt.toLocal();
+    return ExpertWorkshop(
+      id: dto.workshopId,
+      title: dto.title,
+      description: dto.description,
+      date: DateTime(startLocal.year, startLocal.month, startLocal.day),
+      startTime: DateFormat('HH:mm').format(startLocal),
+      endTime: DateFormat('HH:mm').format(endLocal),
+      location: dto.location,
+      capacity: dto.capacity ?? 0,
+      category: dto.status,
+    );
+  }
+
+  DateTime _combineDateAndTime(DateTime date, String hhmm) {
+    final parts = hhmm.split(':');
+    final h = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 9) : 9;
+    final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    return DateTime(date.year, date.month, date.day, h, m);
+  }
+
+  Future<void> _loadWorkshops() async {
+    if (mounted) setState(() => _isLoading = true);
+    final page = await _workshopApi.getExpertWorkshops(page: 1, pageSize: 100);
+    if (!mounted) return;
+    final list = page?.items ?? [];
+    setState(() {
+      _rawById = {for (final w in list) w.workshopId: w};
+      _items = list.map(_mapDtoToWorkshop).toList();
+      _isLoading = false;
+    });
+  }
+
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
   List<ExpertWorkshop> get _forSelected =>
@@ -82,6 +77,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
         ..sort((a, b) => a.startTime.compareTo(b.startTime));
   String _date(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+
   Future<void> _edit({ExpertWorkshop? item}) async {
     final result = await showModalBottomSheet<ExpertWorkshop>(
       context: context,
@@ -91,33 +87,186 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       builder: (_) => WorkshopFormSheet(initial: item, date: _selected),
     );
     if (result == null || !mounted) return;
-    setState(() {
-      final i = _items.indexWhere((e) => e.id == result.id);
-      if (i < 0) {
-        _items.add(result);
-      } else {
-        _items[i] = result;
-      }
-      _selected = DateTime(
-        result.date.year,
-        result.date.month,
-        result.date.day,
+
+    final req = WorkshopWriteRequestDTO(
+      title: result.title,
+      description: result.description,
+      startsAt: _combineDateAndTime(result.date, result.startTime),
+      endsAt: _combineDateAndTime(result.date, result.endTime),
+      location: result.location,
+      capacity: result.capacity > 0 ? result.capacity : null,
+    );
+
+    final isExisting = item != null && _rawById.containsKey(item.id);
+    final res = isExisting
+        ? await _workshopApi.updateWorkshop(workshopId: item.id, request: req)
+        : await _workshopApi.createWorkshop(req);
+
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isExisting ? 'Đã cập nhật workshop!' : 'Đã tạo workshop mới!',
+          ),
+          backgroundColor: Colors.green,
+        ),
       );
-      _monday = _startOfWeek(result.date);
-    });
+      setState(() {
+        _selected = DateTime(
+          result.date.year,
+          result.date.month,
+          result.date.day,
+        );
+        _monday = _startOfWeek(result.date);
+      });
+      await _loadWorkshops();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['message']?.toString() ?? 'Không thể lưu workshop.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  Future<void> _showRegistrationsModal(WorkshopResponseDTO ws) async {
+    final regs = await _workshopApi.getWorkshopRegistrations(ws.workshopId);
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.65,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Danh sách đăng ký (${regs?.length ?? 0})',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: context.textColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  ws.title,
+                  style: TextStyle(fontSize: 13, color: context.textSecColor),
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: regs == null
+                      ? const Center(
+                          child: Text('Không thể tải danh sách đăng ký.'),
+                        )
+                      : regs.isEmpty
+                          ? const Center(
+                              child: Text('Chưa có nhiếp ảnh gia nào đăng ký.'),
+                            )
+                          : ListView.separated(
+                              itemCount: regs.length,
+                              separatorBuilder: (_, _) =>
+                                  Divider(color: context.borderColor),
+                              itemBuilder: (_, i) {
+                                final r = regs[i];
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: CircleAvatar(
+                                    backgroundColor:
+                                        AppColors.primary.withValues(alpha: 0.14),
+                                    backgroundImage:
+                                        r.photographerAvatarUrl.trim().isNotEmpty
+                                            ? NetworkImage(
+                                                r.photographerAvatarUrl.trim(),
+                                              )
+                                            : null,
+                                    child: r.photographerAvatarUrl.trim().isEmpty
+                                        ? Text(
+                                            r.photographerName.isNotEmpty
+                                                ? r.photographerName[0]
+                                                    .toUpperCase()
+                                                : 'P',
+                                            style: const TextStyle(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                  title: Text(
+                                    r.photographerName,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: context.textColor,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '@${r.photographerUsername} • ${r.status}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.textSecColor,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _details(ExpertWorkshop item) async {
+    final raw = _rawById[item.id];
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => WorkshopDetailSheet(item: item),
     );
-    if (!mounted) return;
-    if (action == 'edit') _edit(item: item);
-    if (action == 'delete') {
-      setState(() => _items.removeWhere((e) => e.id == item.id));
+    if (!mounted || action == null) return;
+    if (action == 'edit') {
+      await _edit(item: item);
+    } else if (action == 'delete' && raw != null) {
+      final res = await _workshopApi.updateWorkshopStatus(
+        workshopId: raw.workshopId,
+        status: 'CANCELLED',
+      );
+      if (!mounted) return;
+      if (res['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Đã hủy workshop!'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        await _loadWorkshops();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res['message']?.toString() ?? 'Không thể hủy workshop.',
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } else if (action == 'registrations' && raw != null) {
+      await _showRegistrationsModal(raw);
     }
   }
 
@@ -140,10 +289,17 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
         bottom: false,
         child: Stack(
           children: [
-            ListView(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 150),
-              children: [
-                Text(
+            RefreshIndicator(
+              onRefresh: _loadWorkshops,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 150),
+                children: [
+                  if (_isLoading)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: LinearProgressIndicator(minHeight: 3),
+                    ),
+                  Text(
                   'Lịch trình',
                   style: TextStyle(
                     color: context.textColor,
@@ -380,6 +536,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                   );
                 }),
               ],
+            ),
             ),
             Positioned(
               right: 20,

@@ -51,6 +51,7 @@ class CommunityPostResponseDTO {
   final String userId;
   final String authorName;
   final String authorRole;
+  final String authorAvatarUrl;
   final String title;
   final String content;
   final String? category;
@@ -67,6 +68,7 @@ class CommunityPostResponseDTO {
     required this.userId,
     required this.authorName,
     required this.authorRole,
+    this.authorAvatarUrl = '',
     required this.title,
     required this.content,
     this.category,
@@ -85,6 +87,7 @@ class CommunityPostResponseDTO {
       userId: json['userId']?.toString() ?? '',
       authorName: json['authorName']?.toString() ?? 'Thành viên Cộng đồng',
       authorRole: json['authorRole']?.toString() ?? 'PHOTOGRAPHER',
+      authorAvatarUrl: json['authorAvatarUrl']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       content: json['content']?.toString() ?? '',
       category: json['category']?.toString(),
@@ -127,15 +130,19 @@ class CommunityPostResponseDTO {
 
     final String? mainImg = images.isNotEmpty ? images.first.imageUrl : null;
 
+    final resolvedAvatar = authorAvatarUrl.trim().isNotEmpty
+        ? authorAvatarUrl.trim()
+        : (isExpert
+            ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
+            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80');
+
     return BlogPost(
       id: postId,
       authorUserId: userId,
       authorName:
           authorName.trim().isNotEmpty ? authorName.trim() : 'Thành viên Film',
       authorRole: roleDisplay,
-      authorAvatar: isExpert
-          ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-          : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+      authorAvatar: resolvedAvatar,
       timeAgo: formatTimeAgo(updatedAt ?? createdAt),
       title: title,
       content: content,
@@ -185,6 +192,7 @@ class CommunityCommentResponseDTO {
   final String userId;
   final String authorName;
   final String authorRole;
+  final String authorAvatarUrl;
   final String? parentCommentId;
   final String content;
   final DateTime createdAt;
@@ -196,6 +204,7 @@ class CommunityCommentResponseDTO {
     required this.userId,
     required this.authorName,
     required this.authorRole,
+    this.authorAvatarUrl = '',
     this.parentCommentId,
     required this.content,
     required this.createdAt,
@@ -209,6 +218,7 @@ class CommunityCommentResponseDTO {
       userId: json['userId']?.toString() ?? '',
       authorName: json['authorName']?.toString() ?? 'Thành viên',
       authorRole: json['authorRole']?.toString() ?? 'PHOTOGRAPHER',
+      authorAvatarUrl: json['authorAvatarUrl']?.toString() ?? '',
       parentCommentId: json['parentCommentId']?.toString(),
       content: json['content']?.toString() ?? '',
       createdAt: json['createdAt'] != null

@@ -12,6 +12,7 @@ import '../features/booking/presentation/booking_checkin_screen.dart';
 import '../features/booking/presentation/item_detail_screen.dart';
 import '../features/booking/presentation/item_list_screen.dart';
 import '../features/booking/presentation/payment_screen.dart';
+import '../features/booking/presentation/photographer_workshops_screen.dart';
 import '../features/booking/presentation/service_packages_screen.dart';
 import '../features/booking/presentation/studio_comparison_screen.dart';
 import '../features/home/presentation/main_navigation_screen.dart';
@@ -74,6 +75,7 @@ class FilmPhotographyApp extends StatelessWidget {
             '/detail': (context) => const ItemDetailScreen(),
             '/item-list': (context) => const ItemListScreen(),
             '/service-packages': (context) => const ServicePackagesScreen(),
+            '/workshops': (context) => const PhotographerWorkshopsScreen(),
             '/studio-comparison': (context) => const StudioComparisonScreen(),
             '/booking-checkin': (context) => const BookingCheckinScreen(),
             '/payment': (context) => const PaymentScreen(),

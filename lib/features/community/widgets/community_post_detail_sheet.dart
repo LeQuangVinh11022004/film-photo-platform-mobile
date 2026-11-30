@@ -122,11 +122,34 @@ Future<void> showCommunityPostDetailSheet({
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const CircleAvatar(
-                    radius: 16,
-                    backgroundImage: NetworkImage(
-                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-                    ),
+                  Builder(
+                    builder: (_) {
+                      final avatarUrl =
+                          (loadedCommunityPost?.authorAvatarUrl ??
+                                  post?.authorAvatar ??
+                                  '')
+                              .trim();
+                      final hasAvatar = avatarUrl.isNotEmpty;
+                      final initial = displayAuthor.trim().isNotEmpty
+                          ? displayAuthor.trim()[0].toUpperCase()
+                          : '?';
+                      return CircleAvatar(
+                        radius: 16,
+                        backgroundColor:
+                            AppColors.primary.withValues(alpha: 0.14),
+                        backgroundImage:
+                            hasAvatar ? NetworkImage(avatarUrl) : null,
+                        child: !hasAvatar
+                            ? Text(
+                                initial,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : null,
+                      );
+                    },
                   ),
                   const SizedBox(width: 10),
                   Expanded(

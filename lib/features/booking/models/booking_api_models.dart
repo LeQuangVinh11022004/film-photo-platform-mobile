@@ -17,12 +17,19 @@ class BookingResponseDTO {
   final String depositStatus;
   final String status;
   final String sessionStatus;
+  final DateTime? checkInAt;
+  final DateTime? checkOutAt;
+  final DateTime? actualStartAt;
+  final DateTime? actualEndAt;
+  final int? actualDurationMinutes;
   final String qrCode;
   final String photographerName;
   final String providerName;
   final String spaceName;
+  final String? equipmentName;
   final String? packageName;
   final DateTime createdAt;
+  final List<BookingSegmentResponseDTO> segments;
   final List<BookingEquipmentResponseDTO> equipment;
   final List<BookingChemicalResponseDTO> chemicals;
 
@@ -41,12 +48,19 @@ class BookingResponseDTO {
     this.depositStatus = '',
     required this.status,
     this.sessionStatus = '',
+    this.checkInAt,
+    this.checkOutAt,
+    this.actualStartAt,
+    this.actualEndAt,
+    this.actualDurationMinutes,
     required this.qrCode,
     required this.photographerName,
     required this.providerName,
     required this.spaceName,
+    this.equipmentName,
     this.packageName,
     required this.createdAt,
+    this.segments = const [],
     required this.equipment,
     this.chemicals = const [],
   });
@@ -67,14 +81,34 @@ class BookingResponseDTO {
       depositStatus: json['depositStatus']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       sessionStatus: json['sessionStatus']?.toString() ?? '',
+      checkInAt: json['checkInAt'] != null
+          ? DateTime.tryParse(json['checkInAt'].toString())
+          : null,
+      checkOutAt: json['checkOutAt'] != null
+          ? DateTime.tryParse(json['checkOutAt'].toString())
+          : null,
+      actualStartAt: json['actualStartAt'] != null
+          ? DateTime.tryParse(json['actualStartAt'].toString())
+          : null,
+      actualEndAt: json['actualEndAt'] != null
+          ? DateTime.tryParse(json['actualEndAt'].toString())
+          : null,
+      actualDurationMinutes:
+          (json['actualDurationMinutes'] as num?)?.toInt(),
       qrCode: json['qrCode']?.toString() ?? '',
       photographerName: json['photographerName']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
       spaceName: json['spaceName']?.toString() ?? '',
+      equipmentName: json['equipmentName']?.toString(),
       packageName: json['packageName']?.toString(),
       createdAt: json['createdAt'] != null
           ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
           : DateTime.now(),
+      segments: (json['segments'] as List<dynamic>?)
+              ?.map((e) =>
+                  BookingSegmentResponseDTO.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
       equipment: (json['equipment'] as List<dynamic>?)
           ?.map((e) =>
           BookingEquipmentResponseDTO.fromJson(e as Map<String, dynamic>))
@@ -84,6 +118,66 @@ class BookingResponseDTO {
           ?.map((e) =>
           BookingChemicalResponseDTO.fromJson(e as Map<String, dynamic>))
           .toList() ??
+          [],
+    );
+  }
+}
+
+class BookingSegmentResponseDTO {
+  final String scheduleId;
+  final String availabilityId;
+  final String resourceType;
+  final String resourceId;
+  final String resourceName;
+  final DateTime? startAt;
+  final DateTime? endAt;
+  final String status;
+  final DateTime? checkInAt;
+  final DateTime? checkOutAt;
+  final int? actualDurationMinutes;
+  final List<BookingEquipmentResponseDTO> equipment;
+
+  const BookingSegmentResponseDTO({
+    required this.scheduleId,
+    required this.availabilityId,
+    required this.resourceType,
+    required this.resourceId,
+    required this.resourceName,
+    this.startAt,
+    this.endAt,
+    required this.status,
+    this.checkInAt,
+    this.checkOutAt,
+    this.actualDurationMinutes,
+    this.equipment = const [],
+  });
+
+  factory BookingSegmentResponseDTO.fromJson(Map<String, dynamic> json) {
+    return BookingSegmentResponseDTO(
+      scheduleId: json['scheduleId']?.toString() ?? '',
+      availabilityId: json['availabilityId']?.toString() ?? '',
+      resourceType: json['resourceType']?.toString() ?? '',
+      resourceId: json['resourceId']?.toString() ?? '',
+      resourceName: json['resourceName']?.toString() ?? '',
+      startAt: json['startAt'] != null
+          ? DateTime.tryParse(json['startAt'].toString())
+          : null,
+      endAt: json['endAt'] != null
+          ? DateTime.tryParse(json['endAt'].toString())
+          : null,
+      status: json['status']?.toString() ?? '',
+      checkInAt: json['checkInAt'] != null
+          ? DateTime.tryParse(json['checkInAt'].toString())
+          : null,
+      checkOutAt: json['checkOutAt'] != null
+          ? DateTime.tryParse(json['checkOutAt'].toString())
+          : null,
+      actualDurationMinutes:
+          (json['actualDurationMinutes'] as num?)?.toInt(),
+      equipment: (json['equipment'] as List<dynamic>?)
+              ?.map((e) => BookingEquipmentResponseDTO.fromJson(
+                  e as Map<String, dynamic>))
+              .toList() ??
           [],
     );
   }

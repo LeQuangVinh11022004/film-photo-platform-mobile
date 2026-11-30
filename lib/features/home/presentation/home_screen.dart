@@ -55,6 +55,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'badge': 'PROMO',
     },
     {
+      'title': 'Workshop Chuyên Gia',
+      'subtitle': 'Đăng ký lớp thực hành tráng rọi & chụp film cùng Expert',
+      'icon': Icons.school_rounded,
+      'gradient': AppColors.goldGradient,
+      'route': '/workshops',
+      'badge': 'WORKSHOP',
+    },
+    {
       'title': 'So Sánh Studio & Lab',
       'subtitle': 'Đối chiếu thông số phòng, thiết bị & mức giá',
       'icon': Icons.compare_arrows_rounded,
