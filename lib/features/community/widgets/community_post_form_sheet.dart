@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_upload_converter.dart';
 import '../../../core/utils/image_utils.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
@@ -252,10 +253,36 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
       if (!mounted) return;
       setState(() {
         _submittingStatus =
+            'Đang kiểm tra định dạng ảnh ${step + 1}/${pendingUploadIndices.length}...';
+      });
+
+      final PreparedUploadImage preparedImage;
+      try {
+        preparedImage = await ImageUploadConverter.prepareForUpload(draft.file!);
+      } on FormatException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _submittingStatus = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ảnh #${idx + 1}: ${e.message}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _submittingStatus =
             'Đang tải ảnh ${step + 1}/${pendingUploadIndices.length}...';
       });
 
-      final uploadResult = await widget.apiService.uploadPostImage(draft.file!);
+      final uploadResult = await widget.apiService.uploadPostImage(
+        preparedImage.toXFile(),
+      );
       if (!mounted) return;
       if (uploadResult['success'] != true) {
         setState(() {
@@ -520,6 +547,14 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Hỗ trợ JPG, PNG, WEBP (ảnh định dạng khác sẽ tự động chuyển đổi sang PNG trước khi tải lên).',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: context.textSecColor,
                 ),
               ),
               if (_selectedImages.isNotEmpty) ...[
