@@ -4,6 +4,7 @@ import '../../../core/services/app_data_sync_service.dart';
 import '../services/account_api_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../../../core/widgets/device_image_picker.dart';
 import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
@@ -288,7 +289,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (!mounted || pickedPath == null || pickedPath.isEmpty) return;
 
-    final uploadRes = await AccountApiService().uploadAvatar(XFile(pickedPath));
+    // image_picker có thể trả về file:// URI (hoặc dữ liệu cũ được lưu dưới dạng URI).
+    // XFile chỉ nhận đường dẫn file thật, nếu không convert sẽ ném PathNotFoundException.
+    final localPath = SafeNetworkImage.extractLocalFilePath(pickedPath);
+    if (localPath == null || localPath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không tìm thấy ảnh đã chọn. Vui lòng chọn lại.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final uploadRes = await AccountApiService().uploadAvatar(XFile(localPath));
     if (!mounted) return;
 
     if (uploadRes['success'] == true) {
@@ -297,7 +311,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (profile != null && profile.avatarUrl.trim().isNotEmpty) {
           _avatarUrl = profile.avatarUrl.trim();
         } else {
-          _avatarUrl = pickedPath;
+          _avatarUrl = localPath;
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(

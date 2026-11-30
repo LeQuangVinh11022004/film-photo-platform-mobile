@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../models/review_api_models.dart';
 
 class SpaceDetailReviewsSection extends StatelessWidget {
@@ -190,10 +191,31 @@ class SpaceDetailReviewsSection extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          CircleAvatar(
-                            radius: 20,
-                            backgroundImage:
-                                NetworkImage(rev['avatar'] as String),
+                          Builder(
+                            builder: (_) {
+                              final avatarProvider =
+                                  SafeNetworkImage.resolveAvatarProvider(
+                                rev['avatar']?.toString(),
+                              );
+                              final reviewerName = rev['name']?.toString() ?? '';
+                              return CircleAvatar(
+                                radius: 20,
+                                backgroundColor:
+                                    AppColors.primary.withValues(alpha: 0.14),
+                                backgroundImage: avatarProvider,
+                                child: avatarProvider == null
+                                    ? Text(
+                                        reviewerName.isEmpty
+                                            ? 'U'
+                                            : reviewerName[0].toUpperCase(),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.primary,
+                                        ),
+                                      )
+                                    : null,
+                              );
+                            },
                           ),
                           const SizedBox(width: 12),
                           Expanded(
