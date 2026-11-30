@@ -190,11 +190,49 @@ class CommunityPostCard extends StatelessWidget {
             if (post.imageUrl != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16.0),
-                child: SafeNetworkImage(
-                  url: post.imageUrl!,
-                  width: double.infinity,
-                  height: 220,
-                  borderRadius: BorderRadius.circular(16),
+                child: Stack(
+                  children: [
+                    SafeNetworkImage(
+                      url: post.imageUrl!,
+                      width: double.infinity,
+                      height: 220,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    if (post.images.length > 1)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.collections_outlined,
+                                color: Colors.white,
+                                size: 14,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${post.images.length} ảnh',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             Divider(height: 1, color: context.inputColor),

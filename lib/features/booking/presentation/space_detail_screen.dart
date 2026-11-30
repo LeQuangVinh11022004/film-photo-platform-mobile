@@ -345,7 +345,13 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
       );
     }
 
-    final List<String> allImages = [_item.imageUrl, ..._item.previewImages];
+    final primaryImage = _item.imageUrl.trim();
+    final List<String> allImages = [
+      primaryImage,
+      ..._item.previewImages
+          .map((img) => img.trim())
+          .where((img) => img.isNotEmpty && img != primaryImage),
+    ];
     final bottomInset = math.max(
       MediaQuery.paddingOf(context).bottom,
       MediaQuery.viewPaddingOf(context).bottom,

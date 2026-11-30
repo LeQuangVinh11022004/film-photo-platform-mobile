@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/widgets/fullscreen_image_viewer.dart';
 import '../models/blog_post.dart';
 import '../models/community_post_api_models.dart';
 import 'community_post_card.dart';
@@ -29,10 +30,21 @@ Future<void> showCommunityPostDetailSheet({
         )
       : (post?.timeAgo ?? 'Vừa xong');
 
-  final List<String> displayImages =
+  final sortedCommunityImages =
       loadedCommunityPost != null && loadedCommunityPost.images.isNotEmpty
-          ? loadedCommunityPost.images.map((e) => e.imageUrl).toList()
-          : (post?.imageUrl != null ? [post!.imageUrl!] : []);
+          ? (List<CommunityPostImageResponseDTO>.from(loadedCommunityPost.images)
+            ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder)))
+          : const <CommunityPostImageResponseDTO>[];
+
+  final List<String> displayImages = sortedCommunityImages.isNotEmpty
+      ? sortedCommunityImages.map((e) => e.imageUrl).toList()
+      : (post?.imageUrl != null && post!.imageUrl!.trim().isNotEmpty
+          ? [post.imageUrl!.trim()]
+          : []);
+
+  final List<String?> displayCaptions = sortedCommunityImages.isNotEmpty
+      ? sortedCommunityImages.map((e) => e.caption).toList()
+      : List<String?>.filled(displayImages.length, null);
 
   return showModalBottomSheet(
     context: context,
@@ -168,17 +180,90 @@ Future<void> showCommunityPostDetailSheet({
               ),
               const Divider(height: 28),
               if (displayImages.isNotEmpty) ...[
-                ...displayImages.map(
-                  (imgUrl) => Padding(
+                ...displayImages.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final imgUrl = entry.value;
+                  final caption = index < displayCaptions.length
+                      ? displayCaptions[index]?.trim()
+                      : null;
+                  final showCaption = caption != null &&
+                      caption.isNotEmpty &&
+                      caption != displayTitle.trim();
+
+                  return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
-                    child: SafeNetworkImage(
-                      url: imgUrl,
-                      width: double.infinity,
-                      height: 210,
-                      borderRadius: BorderRadius.circular(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => showFullscreenImageViewer(
+                            context: ctx,
+                            images: displayImages,
+                            captions: displayCaptions,
+                            initialIndex: index,
+                          ),
+                          child: Stack(
+                            children: [
+                              SafeNetworkImage(
+                                url: imgUrl,
+                                width: double.infinity,
+                                height: 210,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              Positioned(
+                                right: 10,
+                                bottom: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.56),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.fullscreen_rounded,
+                                        size: 15,
+                                        color: Colors.white,
+                                      ),
+                                      if (displayImages.length > 1) ...[
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          '${index + 1}/${displayImages.length}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (showCaption) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            caption,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontStyle: FontStyle.italic,
+                              color: context.textSecColor,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                ),
+                  );
+                }),
                 const SizedBox(height: 6),
               ],
               Text(
