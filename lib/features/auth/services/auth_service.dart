@@ -11,36 +11,184 @@ class AuthService {
   factory AuthService() => _instance;
   AuthService._internal();
 
+  static const String tokenStorageKey = 'auth_token';
+  static const String tokenExpiresAtStorageKey = 'auth_token_expires_at_utc';
+  static const String currentUserStorageKey = 'current_user';
+
   final ApiClient _apiClient = ApiClient();
   UserDTO? currentUser;
 
-  /// Thử tự động đăng nhập khi mở ứng dụng từ Token lưu trong SharedPreferences
-  Future<bool> tryAutoLogin() async {
+  /// Giải mã thời điểm hết hạn (UTC) từ claim `exp` của JWT token.
+  DateTime? extractJwtExpiryUtc(String token) {
+    try {
+      final parts = token.trim().split('.');
+      if (parts.length != 3) return null;
+
+      final normalizedPayload = base64Url.normalize(parts[1]);
+      final payloadBytes = base64Url.decode(normalizedPayload);
+      final payloadJson = jsonDecode(utf8.decode(payloadBytes));
+      if (payloadJson is! Map<String, dynamic>) return null;
+
+      final exp = payloadJson['exp'];
+      num? expSeconds;
+      if (exp is num) {
+        expSeconds = exp;
+      } else if (exp is String) {
+        expSeconds = num.tryParse(exp);
+      }
+      if (expSeconds == null || expSeconds <= 0) return null;
+
+      return DateTime.fromMillisecondsSinceEpoch(
+        (expSeconds * 1000).round(),
+        isUtc: true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Parse chuỗi thời gian UTC an toàn (kể cả khi backend không kèm hậu tố 'Z').
+  DateTime? parseUtcDateTime(String? raw) {
+    final value = raw?.trim();
+    if (value == null || value.isEmpty) return null;
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null) return null;
+
+    final hasExplicitTimezone =
+        value.endsWith('Z') ||
+        value.endsWith('z') ||
+        RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(value);
+    if (hasExplicitTimezone) {
+      return parsed.toUtc();
+    }
+    return DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+      parsed.millisecond,
+      parsed.microsecond,
+    );
+  }
+
+  /// Kiểm tra token có hết hạn hoặc không hợp lệ hay không.
+  bool isTokenExpired(
+    String token, {
+    DateTime? expiresAtUtc,
+    DateTime? nowUtc,
+  }) {
+    final trimmed = token.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('mock_jwt_token_')) {
+      return true;
+    }
+
+    final jwtExpiryUtc = extractJwtExpiryUtc(trimmed);
+    final storedExpiryUtc = expiresAtUtc?.toUtc();
+
+    DateTime? effectiveExpiryUtc;
+    if (jwtExpiryUtc != null && storedExpiryUtc != null) {
+      effectiveExpiryUtc = jwtExpiryUtc.isBefore(storedExpiryUtc)
+          ? jwtExpiryUtc
+          : storedExpiryUtc;
+    } else {
+      effectiveExpiryUtc = jwtExpiryUtc ?? storedExpiryUtc;
+    }
+
+    // Không xác định được thời gian hết hạn hợp lệ -> coi như hết hạn/không hợp lệ
+    if (effectiveExpiryUtc == null) {
+      return true;
+    }
+
+    final currentUtc = (nowUtc ?? DateTime.now()).toUtc();
+    return !currentUtc.isBefore(effectiveExpiryUtc);
+  }
+
+  /// Xác định route màn hình Home tương ứng với vai trò người dùng.
+  String? homeRouteForRole(String? rawRole) {
+    final role = (rawRole ?? '').trim().toUpperCase();
+    if (role == 'EXPERT' ||
+        role.contains('EXPERT') ||
+        role.contains('CHUYÊN GIA')) {
+      return '/expert-workspace';
+    }
+    if (role == 'PHOTOGRAPHER') {
+      return '/home';
+    }
+    return null;
+  }
+
+  /// Thử tự động đăng nhập khi mở ứng dụng từ Token lưu trong SharedPreferences.
+  /// Nếu token đã hết hạn hoặc dữ liệu phiên không hợp lệ sẽ xoá sạch token cũ.
+  Future<bool> tryAutoLogin({DateTime? nowUtc}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-      final userJsonStr = prefs.getString('current_user');
+      final token = prefs.getString(tokenStorageKey)?.trim();
+      final userJsonStr = prefs.getString(currentUserStorageKey);
+      final expiresAtRaw = prefs.getString(tokenExpiresAtStorageKey);
 
-      if (token != null && token.startsWith('mock_jwt_token_')) {
+      final hasAnyStoredSession =
+          (token != null && token.isNotEmpty) ||
+          (userJsonStr != null && userJsonStr.isNotEmpty) ||
+          (expiresAtRaw != null && expiresAtRaw.isNotEmpty);
+
+      if (!hasAnyStoredSession) {
+        _apiClient.clearToken();
+        currentUser = null;
+        return false;
+      }
+
+      final storedExpiresAtUtc = parseUtcDateTime(expiresAtRaw);
+
+      if (token == null ||
+          token.isEmpty ||
+          userJsonStr == null ||
+          userJsonStr.isEmpty ||
+          isTokenExpired(
+            token,
+            expiresAtUtc: storedExpiresAtUtc,
+            nowUtc: nowUtc,
+          )) {
         await logout();
         return false;
       }
 
-      if (token != null && token.isNotEmpty && userJsonStr != null && userJsonStr.isNotEmpty) {
-        final Map<String, dynamic> userMap = jsonDecode(userJsonStr);
-        currentUser = UserDTO.fromJson(userMap);
-        final role = currentUser!.role.trim().toUpperCase();
-        if (role != 'PHOTOGRAPHER' && role != 'EXPERT') {
-          await logout();
-          return false;
-        }
-        _apiClient.setToken(token);
-        return true;
+      final decoded = jsonDecode(userJsonStr);
+      if (decoded is! Map<String, dynamic>) {
+        await logout();
+        return false;
       }
+
+      final user = UserDTO.fromJson(decoded);
+      if (homeRouteForRole(user.role) == null) {
+        await logout();
+        return false;
+      }
+
+      currentUser = user;
+      _apiClient.setToken(token);
+      return true;
     } catch (e) {
       if (kDebugMode) print('Auto login error: $e');
+      await logout();
+      return false;
     }
-    return false;
+  }
+
+  /// Xác định màn hình khởi chạy:
+  /// - Token còn hạn -> vào thẳng Home screen theo role (`/home` hoặc `/expert-workspace`)
+  /// - Không có token / token hết hạn -> xoá token cũ và về `/login`
+  Future<String> resolveStartupRoute({DateTime? nowUtc}) async {
+    final isLoggedIn = await tryAutoLogin(nowUtc: nowUtc);
+    if (isLoggedIn) {
+      final targetRoute = homeRouteForRole(currentUser?.role);
+      if (targetRoute != null) {
+        return targetRoute;
+      }
+      await logout();
+    }
+    return '/login';
   }
 
   /// Gọi API thực tế: POST /api/auth/login
@@ -66,8 +214,7 @@ class AuthService {
               message: 'Máy chủ không trả về thông tin đăng nhập hợp lệ.',
             );
           }
-          final role = (loginResponse.user?.role ?? '').trim().toUpperCase();
-          if (role != 'PHOTOGRAPHER' && role != 'EXPERT') {
+          if (homeRouteForRole(loginResponse.user?.role) == null) {
             await logout();
             return LoginResponse(
               success: false,
@@ -76,25 +223,35 @@ class AuthService {
             );
           }
           // Lưu token vào ApiClient & SharedPreferences
-          _apiClient.setToken(loginResponse.token);
+          final token = loginResponse.token!.trim();
+          _apiClient.setToken(token);
           currentUser = loginResponse.user;
 
           final prefs = await SharedPreferences.getInstance();
-          if (loginResponse.token != null) {
-            await prefs.setString('auth_token', loginResponse.token!);
-          }
-          if (loginResponse.user != null) {
+          await prefs.setString(tokenStorageKey, token);
+          await prefs.setString(
+            currentUserStorageKey,
+            jsonEncode(loginResponse.user!.toJson()),
+          );
+
+          final rawExpiresAt = json['expiresAtUtc']?.toString();
+          final expiryToStore =
+              parseUtcDateTime(rawExpiresAt) ?? extractJwtExpiryUtc(token);
+          if (expiryToStore != null) {
             await prefs.setString(
-              'current_user',
-              jsonEncode(loginResponse.user!.toJson()),
+              tokenExpiresAtStorageKey,
+              expiryToStore.toIso8601String(),
             );
+          } else {
+            await prefs.remove(tokenExpiresAtStorageKey);
           }
         }
         return loginResponse;
       } else {
         return LoginResponse(
           success: false,
-          message: json['message'] ?? 'Tên đăng nhập hoặc mật khẩu không chính xác.',
+          message:
+              json['message'] ?? 'Tên đăng nhập hoặc mật khẩu không chính xác.',
         );
       }
     } catch (e) {
@@ -114,7 +271,12 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    final requestDto = RegisterRequest(fullName: name, username: username, email: email, password: password);
+    final requestDto = RegisterRequest(
+      fullName: name,
+      username: username,
+      email: email,
+      password: password,
+    );
 
     try {
       final response = await _apiClient.post(
@@ -140,7 +302,9 @@ class AuthService {
         final json = jsonDecode(response.body) as Map<String, dynamic>;
         return RegisterResponse(
           success: false,
-          message: json['message'] ?? 'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
+          message:
+              json['message'] ??
+              'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
         );
       }
     } catch (e) {
@@ -159,10 +323,10 @@ class AuthService {
     currentUser = null;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_token');
-      await prefs.remove('current_user');
+      await prefs.remove(tokenStorageKey);
+      await prefs.remove(tokenExpiresAtStorageKey);
+      await prefs.remove(currentUserStorageKey);
     } catch (_) {}
   }
-
 }
 

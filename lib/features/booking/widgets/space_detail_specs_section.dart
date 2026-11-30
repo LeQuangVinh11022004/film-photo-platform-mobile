@@ -3,10 +3,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_item.dart';
 
-class ItemDetailSpecsSection extends StatelessWidget {
+class SpaceDetailSpecsSection extends StatelessWidget {
   final BookingItem item;
 
-  const ItemDetailSpecsSection({
+  const SpaceDetailSpecsSection({
     super.key,
     required this.item,
   });

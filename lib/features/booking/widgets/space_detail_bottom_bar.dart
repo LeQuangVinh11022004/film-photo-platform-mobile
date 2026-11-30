@@ -3,14 +3,18 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 
-class ItemDetailBottomBar extends StatelessWidget {
+class SpaceDetailBottomBar extends StatelessWidget {
   final double pricePerHour;
   final VoidCallback onBookPressed;
+  final String priceLabel;
+  final String buttonText;
 
-  const ItemDetailBottomBar({
+  const SpaceDetailBottomBar({
     super.key,
     required this.pricePerHour,
     required this.onBookPressed,
+    this.priceLabel = 'Giá chỉ từ',
+    this.buttonText = 'Đặt Ngay',
   });
 
   String _formatPrice(double price) {
@@ -48,12 +52,12 @@ class ItemDetailBottomBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Giá chỉ từ',
+                  priceLabel,
                   style: TextStyle(fontSize: 12, color: context.textSecColor),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${_formatPrice(pricePerHour)}đ',
+                  pricePerHour > 0 ? '${_formatPrice(pricePerHour)}đ' : 'Liên hệ',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
@@ -69,7 +73,7 @@ class ItemDetailBottomBar extends StatelessWidget {
             child: SizedBox(
               height: 54,
               child: PrimaryButton(
-                text: 'Đặt Ngay',
+                text: buttonText,
                 onPressed: onBookPressed,
               ),
             ),

@@ -3,7 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/review_api_models.dart';
 
-class ItemDetailReviewsSection extends StatelessWidget {
+class SpaceDetailReviewsSection extends StatelessWidget {
   final String description;
   final String usagePolicies;
   final SpaceReviewPageResponseDTO? reviewPage;
@@ -13,7 +13,7 @@ class ItemDetailReviewsSection extends StatelessWidget {
   final bool hasCurrentUserReviewed;
   final VoidCallback onWriteReviewTap;
 
-  const ItemDetailReviewsSection({
+  const SpaceDetailReviewsSection({
     super.key,
     required this.description,
     required this.usagePolicies,

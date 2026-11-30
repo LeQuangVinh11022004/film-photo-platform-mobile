@@ -4,12 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
 import '../core/theme/app_theme.dart';
 import '../features/ai_tools/presentation/ai_assistant_screen.dart';
+import '../features/auth/presentation/auth_startup_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/reset_password_screen.dart';
+import '../features/auth/services/auth_service.dart';
 import '../features/booking/presentation/booking_checkin_screen.dart';
-import '../features/booking/presentation/item_detail_screen.dart';
+import '../features/booking/presentation/equipment_detail_screen.dart';
+import '../features/booking/presentation/space_detail_screen.dart';
 import '../features/booking/presentation/item_list_screen.dart';
 import '../features/booking/presentation/payment_screen.dart';
 import '../features/booking/presentation/photographer_workshops_screen.dart';
@@ -34,7 +37,7 @@ class MyHttpOverrides extends HttpOverrides {
   }
 }
 
-void main() {
+Future<void> main() async {
   HttpOverrides.global = MyHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -47,11 +50,14 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(const FilmPhotographyApp());
+  final initialRoute = await AuthService().resolveStartupRoute();
+  runApp(FilmPhotographyApp(initialRoute: initialRoute));
 }
 
 class FilmPhotographyApp extends StatelessWidget {
-  const FilmPhotographyApp({super.key});
+  final String? initialRoute;
+
+  const FilmPhotographyApp({super.key, this.initialRoute});
 
   @override
   Widget build(BuildContext context) {
@@ -65,30 +71,32 @@ class FilmPhotographyApp extends StatelessWidget {
             themeMode: currentMode,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            initialRoute: '/login',
-          routes: {
-            '/login': (context) => const LoginScreen(),
-            '/register': (context) => const RegisterScreen(),
-            '/forgot-password': (context) => const ForgotPasswordScreen(),
-            '/reset-password': (context) => const ResetPasswordScreen(),
-            '/home': (context) => const MainNavigationScreen(),
-            '/detail': (context) => const ItemDetailScreen(),
-            '/item-list': (context) => const ItemListScreen(),
-            '/service-packages': (context) => const ServicePackagesScreen(),
-            '/workshops': (context) => const PhotographerWorkshopsScreen(),
-            '/studio-comparison': (context) => const StudioComparisonScreen(),
-            '/booking-checkin': (context) => const BookingCheckinScreen(),
-            '/payment': (context) => const PaymentScreen(),
-            '/ai-assistant': (context) => const AIAssistantScreen(),
-            '/digital-collections': (context) => const DigitalCollectionsScreen(),
-            '/notifications': (context) => const NotificationsScreen(),
+            initialRoute: initialRoute ?? '/',
+            routes: {
+              '/': (context) => const AuthStartupScreen(),
+              '/login': (context) => const LoginScreen(),
+              '/register': (context) => const RegisterScreen(),
+              '/forgot-password': (context) => const ForgotPasswordScreen(),
+              '/reset-password': (context) => const ResetPasswordScreen(),
+              '/home': (context) => const MainNavigationScreen(),
+              '/detail': (context) => const SpaceDetailScreen(),
+              '/equipment-detail': (context) => const EquipmentDetailScreen(),
+              '/item-list': (context) => const ItemListScreen(),
+              '/service-packages': (context) => const ServicePackagesScreen(),
+              '/workshops': (context) => const PhotographerWorkshopsScreen(),
+              '/studio-comparison': (context) => const StudioComparisonScreen(),
+              '/booking-checkin': (context) => const BookingCheckinScreen(),
+              '/payment': (context) => const PaymentScreen(),
+              '/ai-assistant': (context) => const AIAssistantScreen(),
+              '/digital-collections': (context) => const DigitalCollectionsScreen(),
+              '/notifications': (context) => const NotificationsScreen(),
 
-            '/expert-workspace': (context) => const ExpertNavigationScreen(),
-            '/expert-application': (context) => const ExpertApplicationScreen(),
-          },
-        ),
-      );
-      }
+              '/expert-workspace': (context) => const ExpertNavigationScreen(),
+              '/expert-application': (context) => const ExpertApplicationScreen(),
+            },
+          ),
+        );
+      },
     );
   }
 }

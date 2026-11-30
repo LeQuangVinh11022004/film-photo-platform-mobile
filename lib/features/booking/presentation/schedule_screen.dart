@@ -15,7 +15,7 @@ import '../widgets/schedule_booking_detail_sheet.dart';
 import '../widgets/schedule_calendar_card.dart';
 import '../widgets/schedule_formatters.dart';
 import '../widgets/schedule_review_sheet.dart';
-import 'item_detail_screen.dart';
+import 'space_detail_screen.dart';
 import 'payment_screen.dart';
 
 void _cancelLog(String message) {
@@ -446,7 +446,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         context,
         MaterialPageRoute(
           settings: RouteSettings(arguments: spaceItem),
-          builder: (_) => const ItemDetailScreen(),
+          builder: (_) => const SpaceDetailScreen(),
         ),
       );
     }

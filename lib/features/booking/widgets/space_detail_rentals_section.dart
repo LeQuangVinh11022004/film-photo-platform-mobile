@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../models/booking_api_models.dart';
 
-class ItemDetailRentalsSection extends StatelessWidget {
+class SpaceDetailRentalsSection extends StatelessWidget {
   final String resolvedSpaceType;
   final List<PhotographerEquipmentResponseDTO> spaceEquipment;
   final List<DarkroomChemicalResponseDTO> darkroomChemicals;
+  final ValueChanged<PhotographerEquipmentResponseDTO>? onEquipmentTap;
 
-  const ItemDetailRentalsSection({
+  const SpaceDetailRentalsSection({
     super.key,
     required this.resolvedSpaceType,
     required this.spaceEquipment,
     required this.darkroomChemicals,
+    this.onEquipmentTap,
   });
 
   String _formatAmount(int amount) {
@@ -51,64 +54,103 @@ class ItemDetailRentalsSection extends StatelessWidget {
           ).animate().fadeIn(delay: 340.ms),
           const SizedBox(height: 12),
           ...spaceEquipment.map((eq) {
-            final price = (eq.priceForSelectedSlot ?? eq.rentalPrice ?? 0).round();
+            final price =
+                (eq.priceForSelectedSlot ?? eq.rentalPrice ?? 0).round();
             final priceFormatted = _formatAmount(price);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+            final hasImage =
+                eq.imageUrl != null && eq.imageUrl!.trim().isNotEmpty;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
                 color: context.cardColor,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: context.borderColor),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
+                child: InkWell(
+                  onTap: onEquipmentTap != null
+                      ? () => onEquipmentTap!(eq)
+                      : null,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: context.borderColor),
                     ),
-                    child: const Icon(
-                      Icons.camera_alt_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          eq.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: context.textColor,
+                        if (hasImage)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SafeNetworkImage(
+                              url: eq.imageUrl!.trim(),
+                              width: 44,
+                              height: 44,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                          ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                eq.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: context.textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? " • ${eq.variant}" : ""} • SL: ${eq.quantityTotal}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.textSecColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? " • ${eq.variant}" : ""} • SL: ${eq.quantityTotal}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.textSecColor,
-                          ),
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (price > 0)
+                              Text(
+                                '+$priceFormattedđ/h',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            if (onEquipmentTap != null) ...[
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: context.textSecColor,
+                              ),
+                            ],
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  if (price > 0)
-                    Text(
-                      '+$priceFormattedđ/h',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                ],
+                ),
               ),
             );
           }),

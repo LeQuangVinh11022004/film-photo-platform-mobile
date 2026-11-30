@@ -443,7 +443,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       item: item,
                                       onTap: () => Navigator.pushNamed(
                                         context,
-                                        '/detail',
+                                        item.detailRoute,
                                         arguments: item,
                                       ),
                                       onFavoriteChanged: () => setState(() {}),
@@ -521,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             item: item,
                             onTap: () => Navigator.pushNamed(
                               context,
-                              '/detail',
+                              item.detailRoute,
                               arguments: item,
                             ),
                           );

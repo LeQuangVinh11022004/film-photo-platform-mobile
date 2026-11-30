@@ -124,6 +124,12 @@ class BookingItem {
     }
   }
 
+  /// Route màn hình chi tiết tương ứng theo loại item:
+  /// - Studio / Darkroom -> `/detail` (SpaceDetailScreen)
+  /// - Equipment -> `/equipment-detail` (EquipmentDetailScreen)
+  String get detailRoute =>
+      category == BookingCategory.equipment ? '/equipment-detail' : '/detail';
+
   /// Factory parse trực tiếp từ JSON API (GET /api/photographer/studios hoặc darkrooms)
   factory BookingItem.fromJson(Map<String, dynamic> json) {
     final typeStr = (json['resourceType'] ?? '').toString().toLowerCase();
