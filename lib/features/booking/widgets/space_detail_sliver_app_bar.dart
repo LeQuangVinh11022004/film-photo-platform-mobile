@@ -4,9 +4,10 @@ import 'package:toastification/toastification.dart';
 import '../../../core/services/favorite_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/widgets/fullscreen_image_viewer.dart';
 import '../models/booking_item.dart';
 
-class SpaceDetailSliverAppBar extends StatelessWidget {
+class SpaceDetailSliverAppBar extends StatefulWidget {
   final BookingItem item;
   final List<String> allImages;
   final int currentImageIndex;
@@ -23,7 +24,40 @@ class SpaceDetailSliverAppBar extends StatelessWidget {
   });
 
   @override
+  State<SpaceDetailSliverAppBar> createState() =>
+      _SpaceDetailSliverAppBarState();
+}
+
+class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
+  final CarouselSliderController _carouselController =
+      CarouselSliderController();
+
+  Future<void> _openFullscreenGallery(int initialIndex) async {
+    if (widget.allImages.isEmpty) return;
+    final safeInitial = initialIndex.clamp(0, widget.allImages.length - 1);
+    final selectedIndex = await showFullscreenImageViewer(
+      context: context,
+      images: widget.allImages,
+      initialIndex: safeInitial,
+    );
+
+    if (!mounted || selectedIndex == null) return;
+    if (selectedIndex >= 0 &&
+        selectedIndex < widget.allImages.length &&
+        selectedIndex != widget.currentImageIndex) {
+      widget.onImageIndexChanged(selectedIndex);
+      if (widget.allImages.length > 1) {
+        _carouselController.jumpToPage(selectedIndex);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final safeCurrentIndex = widget.allImages.isEmpty
+        ? 0
+        : widget.currentImageIndex.clamp(0, widget.allImages.length - 1);
+
     return SliverAppBar(
       expandedHeight: 370,
       pinned: true,
@@ -54,7 +88,7 @@ class SpaceDetailSliverAppBar extends StatelessWidget {
               icon: ValueListenableBuilder<List<BookingItem>>(
                 valueListenable: FavoriteService().favorites,
                 builder: (context, _, _) {
-                  final isFav = FavoriteService().isFavorite(item.id);
+                  final isFav = FavoriteService().isFavorite(widget.item.id);
                   return Icon(
                     isFav
                         ? Icons.favorite_rounded
@@ -64,8 +98,8 @@ class SpaceDetailSliverAppBar extends StatelessWidget {
                 },
               ),
               onPressed: () {
-                final nowFav = FavoriteService().toggle(item);
-                onFavoriteToggled(nowFav);
+                final nowFav = FavoriteService().toggle(widget.item);
+                widget.onFavoriteToggled(nowFav);
                 toastification.show(
                   context: context,
                   type: nowFav
@@ -93,21 +127,30 @@ class SpaceDetailSliverAppBar extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             CarouselSlider(
+              carouselController: _carouselController,
               options: CarouselOptions(
                 height: double.infinity,
                 viewportFraction: 1.0,
-                enableInfiniteScroll: true,
-                onPageChanged: (index, reason) => onImageIndexChanged(index),
+                initialPage: safeCurrentIndex,
+                enableInfiniteScroll: widget.allImages.length > 1,
+                onPageChanged: (index, reason) =>
+                    widget.onImageIndexChanged(index),
               ),
-              items: allImages.map((img) {
-                return Hero(
-                  tag: img == item.imageUrl
-                      ? 'image_${item.id}'
-                      : 'img_${img.hashCode}',
-                  child: SafeNetworkImage(
-                    url: img,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
+              items: widget.allImages.asMap().entries.map((entry) {
+                final index = entry.key;
+                final img = entry.value;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openFullscreenGallery(index),
+                  child: Hero(
+                    tag: img == widget.item.imageUrl
+                        ? 'image_${widget.item.id}'
+                        : 'img_${img.hashCode}_$index',
+                    child: SafeNetworkImage(
+                      url: img,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 );
               }).toList(),
@@ -118,43 +161,89 @@ class SpaceDetailSliverAppBar extends StatelessWidget {
               left: 0,
               right: 0,
               height: 96,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.55),
-                      Colors.transparent,
-                    ],
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.55),
+                        Colors.transparent,
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
             // Pagination dots positioned clear of the overlapping sheet curve
-            Positioned(
-              bottom: 40,
-              left: 0,
-              right: 0,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: allImages.asMap().entries.map((entry) {
-                  final bool isActive = currentImageIndex == entry.key;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    width: isActive ? 24.0 : 8.0,
-                    height: 8.0,
-                    margin: const EdgeInsets.symmetric(horizontal: 4.0),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: isActive
-                          ? AppColors.primary
-                          : Colors.white.withValues(alpha: 0.65),
-                    ),
-                  );
-                }).toList(),
+            if (widget.allImages.length > 1)
+              Positioned(
+                bottom: 44,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: widget.allImages.asMap().entries.map((entry) {
+                      final bool isActive = safeCurrentIndex == entry.key;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        width: isActive ? 24.0 : 8.0,
+                        height: 8.0,
+                        margin: const EdgeInsets.symmetric(horizontal: 4.0),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(4),
+                          color: isActive
+                              ? AppColors.primary
+                              : Colors.white.withValues(alpha: 0.65),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
-            ),
+            // Fullscreen expand pill
+            if (widget.allImages.isNotEmpty)
+              Positioned(
+                bottom: 38,
+                right: 16,
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.52),
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => _openFullscreenGallery(safeCurrentIndex),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.fullscreen_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                          if (widget.allImages.length > 1) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '${safeCurrentIndex + 1}/${widget.allImages.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
