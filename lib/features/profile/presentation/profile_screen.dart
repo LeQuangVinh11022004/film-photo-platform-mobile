@@ -47,8 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, BookingItem> _loadedSpacesById = {};
   String _bio =
       'Nhiếp ảnh gia chuyên nghiệp đam mê chất phim Analog 35mm & Medium Format.';
-  String _avatarUrl =
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
+  String _avatarUrl = '';
 
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -103,8 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  static const String _defaultAvatarUrl =
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
+  static const String _defaultAvatarUrl = '';
 
   Future<void> _loadProfileApiStats() async {
     try {
@@ -477,9 +475,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: context.bgColor,
       appBar: AppBar(title: const Text('Trang Cá Nhân')),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 125),
           child: Column(
             children: [
               ProfileHeaderCard(
@@ -500,13 +499,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onReviewsTap: _showMyReviewsModal,
               ),
               const SizedBox(height: 24),
-              ProfileExpertCtaCard(
-                isExpertRole: _isExpertRole,
-                onOpenWorkspace: () =>
-                    Navigator.pushNamed(context, '/expert-workspace'),
-                onOpenApplication: () =>
-                    Navigator.pushNamed(context, '/expert-application'),
-              ),
+              if (!_isExpertRole)
+                ProfileExpertCtaCard(
+                  isExpertRole: _isExpertRole,
+                  onOpenWorkspace: () =>
+                      Navigator.pushNamed(context, '/expert-workspace'),
+                  onOpenApplication: () =>
+                      Navigator.pushNamed(context, '/expert-application'),
+                ),
               ProfileSettingsMenu(
                 isExpertRole: _isExpertRole,
                 onEditProfile: _showEditProfileModal,

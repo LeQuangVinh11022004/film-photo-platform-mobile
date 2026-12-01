@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
@@ -13,16 +14,19 @@ class PhotographerWorkshopsScreen extends StatefulWidget {
 
   @override
   State<PhotographerWorkshopsScreen> createState() =>
-      _PhotographerWorkshopsScreenState();
+      PhotographerWorkshopsScreenState();
 }
 
-class _PhotographerWorkshopsScreenState
+class PhotographerWorkshopsScreenState
     extends State<PhotographerWorkshopsScreen>
     with SingleTickerProviderStateMixin {
   static const int _pageSize = 5;
 
   late final TabController _tabController;
   final WorkshopApiService _workshopApi = WorkshopApiService();
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [DataSyncTopic.workshops];
 
   bool _isLoadingUpcoming = true;
   bool _isLoadingMine = true;
@@ -43,14 +47,29 @@ class _PhotographerWorkshopsScreenState
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSync);
     _loadUpcoming();
     _loadMine();
   }
 
   @override
   void dispose() {
+    _syncService.removeListener(_onDataSync);
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _onDataSync() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      refreshWorkshops();
+    }
+  }
+
+  Future<void> refreshWorkshops() async {
+    await Future.wait([_loadUpcoming(), _loadMine()]);
   }
 
   Future<void> _loadUpcoming({int? page}) async {
@@ -202,7 +221,7 @@ class _PhotographerWorkshopsScreenState
         onRefresh: () => _loadUpcoming(page: 1),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + bottomInset),
+          padding: EdgeInsets.fromLTRB(32, 32, 32, 110 + bottomInset),
           children: [
             const SizedBox(height: 80),
             const Icon(Icons.school_outlined, size: 60, color: AppColors.textHint),
@@ -226,7 +245,7 @@ class _PhotographerWorkshopsScreenState
       color: AppColors.primary,
       onRefresh: () => _loadUpcoming(),
       child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 110 + bottomInset),
         itemCount: _upcoming.length + 1,
         itemBuilder: (context, index) {
           if (index == _upcoming.length) {
@@ -270,7 +289,7 @@ class _PhotographerWorkshopsScreenState
         onRefresh: () => _loadMine(page: 1),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(32, 32, 32, 32 + bottomInset),
+          padding: EdgeInsets.fromLTRB(32, 32, 32, 110 + bottomInset),
           children: [
             const SizedBox(height: 80),
             const Icon(Icons.event_note_outlined, size: 60, color: AppColors.textHint),
@@ -294,7 +313,7 @@ class _PhotographerWorkshopsScreenState
       color: AppColors.primary,
       onRefresh: () => _loadMine(),
       child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 110 + bottomInset),
         itemCount: _myRegistrations.length + 1,
         itemBuilder: (context, index) {
           if (index == _myRegistrations.length) {
