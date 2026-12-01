@@ -145,8 +145,7 @@ class ScheduleCalendarCard extends StatelessWidget {
                 final isPast = cellDate.isBefore(today);
 
                 final hasBooking = bookings.any((b) {
-                  final parsed =
-                      ScheduleHelpers.parseBookingDate(b.bookingDate);
+                  final parsed = ScheduleHelpers.bookingLocalDate(b);
                   return ScheduleHelpers.isSameDay(parsed, cellDate);
                 });
 

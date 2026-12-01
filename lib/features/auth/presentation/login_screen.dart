@@ -17,7 +17,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
 
@@ -35,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     final LoginResponse res = await _authService.login(
-      _usernameController.text.trim(),
+      _emailController.text.trim(),
       _passwordController.text,
     );
 
@@ -175,12 +175,22 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 36),
 
-                  // Username Input
+                  // Email Input
                   CustomTextField(
-                    controller: _usernameController,
-                    hintText: 'Nhập tên đăng nhập',
-                    prefixIcon: Icons.person_outline,
-                    validator: validateUsername,
+                    controller: _emailController,
+                    hintText: 'Nhập địa chỉ Email',
+                    prefixIcon: Icons.email_outlined,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Vui lòng nhập Email';
+                      }
+                      if (!RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,10}$')
+                          .hasMatch(value.trim())) {
+                        return 'Email không hợp lệ';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 18),
 

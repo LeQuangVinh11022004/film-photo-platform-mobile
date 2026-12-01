@@ -9,16 +9,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('login uses username instead of email', (tester) async {
+  testWidgets('login uses email instead of username', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
-    expect(find.text('Nhập tên đăng nhập'), findsOneWidget);
-    expect(find.text('Nhập địa chỉ Email'), findsNothing);
-    await tester.enterText(find.byType(TextFormField).first, 'film@example.test');
+    expect(find.text('Nhập địa chỉ Email'), findsOneWidget);
+    expect(find.text('Nhập tên đăng nhập'), findsNothing);
+    await tester.enterText(find.byType(TextFormField).first, 'film_user');
     await tester.ensureVisible(find.text('Đăng nhập'));
     await tester.tap(find.text('Đăng nhập'));
     await tester.pump();
-    expect(find.textContaining('Tên đăng nhập phải có 3-50 ký tự'), findsOneWidget);
+    expect(find.text('Email không hợp lệ'), findsOneWidget);
   });
 
   testWidgets('registration asks for a username', (tester) async {

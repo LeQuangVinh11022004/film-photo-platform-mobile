@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/utils/timezone_utils.dart';
 import 'booking_item.dart';
 
 class BookingResponseDTO {
@@ -81,18 +82,12 @@ class BookingResponseDTO {
       depositStatus: json['depositStatus']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       sessionStatus: json['sessionStatus']?.toString() ?? '',
-      checkInAt: json['checkInAt'] != null
-          ? DateTime.tryParse(json['checkInAt'].toString())
-          : null,
-      checkOutAt: json['checkOutAt'] != null
-          ? DateTime.tryParse(json['checkOutAt'].toString())
-          : null,
-      actualStartAt: json['actualStartAt'] != null
-          ? DateTime.tryParse(json['actualStartAt'].toString())
-          : null,
-      actualEndAt: json['actualEndAt'] != null
-          ? DateTime.tryParse(json['actualEndAt'].toString())
-          : null,
+      checkInAt: TimezoneUtils.parseUtcIsoDate(json['checkInAt']?.toString()),
+      checkOutAt: TimezoneUtils.parseUtcIsoDate(json['checkOutAt']?.toString()),
+      actualStartAt:
+          TimezoneUtils.parseUtcIsoDate(json['actualStartAt']?.toString()),
+      actualEndAt:
+          TimezoneUtils.parseUtcIsoDate(json['actualEndAt']?.toString()),
       actualDurationMinutes:
           (json['actualDurationMinutes'] as num?)?.toInt(),
       qrCode: json['qrCode']?.toString() ?? '',
@@ -101,9 +96,9 @@ class BookingResponseDTO {
       spaceName: json['spaceName']?.toString() ?? '',
       equipmentName: json['equipmentName']?.toString(),
       packageName: json['packageName']?.toString(),
-      createdAt: json['createdAt'] != null
-          ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
       segments: (json['segments'] as List<dynamic>?)
               ?.map((e) =>
                   BookingSegmentResponseDTO.fromJson(e as Map<String, dynamic>))
@@ -121,6 +116,33 @@ class BookingResponseDTO {
           [],
     );
   }
+
+  /// Khung giờ theo múi giờ local của người dùng (quy đổi từ UTC của BE).
+  ({DateTime start, DateTime end})? get localTimeRange {
+    final fromSlot = TimezoneUtils.utcSlotToLocalRange(
+      bookingDate,
+      startTime,
+      endTime,
+    );
+    if (fromSlot != null) return fromSlot;
+    if (segments.isNotEmpty) {
+      final first = segments.first;
+      final last = segments.last;
+      if (first.startAt != null && last.endAt != null) {
+        return (
+          start: first.startAt!.toLocal(),
+          end: last.endAt!.toLocal(),
+        );
+      }
+    }
+    return null;
+  }
+
+  DateTime? get localStartAt => localTimeRange?.start;
+  DateTime? get localEndAt => localTimeRange?.end;
+
+  ({String date, String startTime, String endTime}) get localSlot =>
+      TimezoneUtils.utcSlotToLocal(bookingDate, startTime, endTime);
 }
 
 class BookingSegmentResponseDTO {
@@ -159,19 +181,11 @@ class BookingSegmentResponseDTO {
       resourceType: json['resourceType']?.toString() ?? '',
       resourceId: json['resourceId']?.toString() ?? '',
       resourceName: json['resourceName']?.toString() ?? '',
-      startAt: json['startAt'] != null
-          ? DateTime.tryParse(json['startAt'].toString())
-          : null,
-      endAt: json['endAt'] != null
-          ? DateTime.tryParse(json['endAt'].toString())
-          : null,
+      startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()),
+      endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()),
       status: json['status']?.toString() ?? '',
-      checkInAt: json['checkInAt'] != null
-          ? DateTime.tryParse(json['checkInAt'].toString())
-          : null,
-      checkOutAt: json['checkOutAt'] != null
-          ? DateTime.tryParse(json['checkOutAt'].toString())
-          : null,
+      checkInAt: TimezoneUtils.parseUtcIsoDate(json['checkInAt']?.toString()),
+      checkOutAt: TimezoneUtils.parseUtcIsoDate(json['checkOutAt']?.toString()),
       actualDurationMinutes:
           (json['actualDurationMinutes'] as num?)?.toInt(),
       equipment: (json['equipment'] as List<dynamic>?)
@@ -407,12 +421,8 @@ class PhotographerEquipmentAvailabilityResponseDTO {
     return PhotographerEquipmentAvailabilityResponseDTO(
       availabilityId: json['availabilityId']?.toString() ?? '',
       equipmentId: json['equipmentId']?.toString() ?? '',
-      startAt: json['startAt'] != null
-          ? DateTime.tryParse(json['startAt'].toString())
-          : null,
-      endAt: json['endAt'] != null
-          ? DateTime.tryParse(json['endAt'].toString())
-          : null,
+      startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()),
+      endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()),
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
     );
   }
@@ -600,25 +610,22 @@ class PhotographerPackageSubscriptionResponseDTO {
       purchaseOrderId: json['purchaseOrderId']?.toString() ?? '',
       packageName: json['packageName']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
-      startsAt: json['startsAt'] != null
-          ? (DateTime.tryParse(json['startsAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
-      endsAt: json['endsAt'] != null
-          ? (DateTime.tryParse(json['endsAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      startsAt:
+          TimezoneUtils.parseUtcIsoDate(json['startsAt']?.toString()) ??
+              DateTime.now().toUtc(),
+      endsAt: TimezoneUtils.parseUtcIsoDate(json['endsAt']?.toString()) ??
+          DateTime.now().toUtc(),
       usesPerMonth: (json['usesPerMonth'] as num?)?.toInt() ?? 0,
       usedThisPeriod: (json['usedThisPeriod'] as num?)?.toInt() ?? 0,
       reservedThisPeriod: (json['reservedThisPeriod'] as num?)?.toInt() ?? 0,
       remainingUsesThisPeriod:
           (json['remainingUsesThisPeriod'] as num?)?.toInt() ?? 0,
-      usagePeriodStart: json['usagePeriodStart'] != null
-          ? (DateTime.tryParse(json['usagePeriodStart'].toString()) ??
-              DateTime.now())
-          : DateTime.now(),
-      usagePeriodEnd: json['usagePeriodEnd'] != null
-          ? (DateTime.tryParse(json['usagePeriodEnd'].toString()) ??
-              DateTime.now())
-          : DateTime.now(),
+      usagePeriodStart:
+          TimezoneUtils.parseUtcIsoDate(json['usagePeriodStart']?.toString()) ??
+              DateTime.now().toUtc(),
+      usagePeriodEnd:
+          TimezoneUtils.parseUtcIsoDate(json['usagePeriodEnd']?.toString()) ??
+              DateTime.now().toUtc(),
       status: json['status']?.toString() ?? '',
       items: (json['items'] as List<dynamic>?)
               ?.map((e) => PhotographerServicePackageItemResponseDTO.fromJson(
@@ -692,6 +699,17 @@ class ProviderSpaceAvailabilityResponseDTO {
       price: (json['price'] as num?)?.toDouble(),
     );
   }
+
+  /// Khoảng thời gian gốc theo UTC từ BE (`date` + `startTime`/`endTime`).
+  ({DateTime start, DateTime end})? get utcTimeRange =>
+      TimezoneUtils.utcSlotToUtcRange(date, startTime, endTime);
+
+  /// Khoảng thời gian quy đổi sang múi giờ local để hiển thị UI.
+  ({DateTime start, DateTime end})? get localTimeRange =>
+      TimezoneUtils.utcSlotToLocalRange(date, startTime, endTime);
+
+  ({String date, String startTime, String endTime}) get localSlot =>
+      TimezoneUtils.utcSlotToLocal(date, startTime, endTime);
 }
 
 class PagedResponseDTO<T> {
@@ -944,9 +962,8 @@ class ResourceAvailableSlotDTO {
   factory ResourceAvailableSlotDTO.fromJson(Map<String, dynamic> json) {
     return ResourceAvailableSlotDTO(
       availabilityId: json['availabilityId']?.toString() ?? '',
-      startAt:
-      json['startAt'] != null ? DateTime.tryParse(json['startAt'].toString()) : null,
-      endAt: json['endAt'] != null ? DateTime.tryParse(json['endAt'].toString()) : null,
+      startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()),
+      endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()),
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
     );
   }

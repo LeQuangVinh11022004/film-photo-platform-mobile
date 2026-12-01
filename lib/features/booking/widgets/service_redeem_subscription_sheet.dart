@@ -140,10 +140,16 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                               ),
                             ),
                             items: slots.map((s) {
+                              final local = s.localTimeRange;
+                              final label = local != null
+                                  ? '${local.start.day.toString().padLeft(2, '0')}/${local.start.month.toString().padLeft(2, '0')}/${local.start.year} • '
+                                      '${local.start.hour.toString().padLeft(2, '0')}:${local.start.minute.toString().padLeft(2, '0')} - '
+                                      '${local.end.hour.toString().padLeft(2, '0')}:${local.end.minute.toString().padLeft(2, '0')}'
+                                  : '${s.date} • ${s.startTime} - ${s.endTime}';
                               return DropdownMenuItem<String>(
                                 value: s.availabilityId,
                                 child: Text(
-                                  '${s.date} • ${s.startTime} - ${s.endTime}',
+                                  label,
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: context.textColor,
@@ -166,18 +172,6 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                   text: 'XÁC NHẬN ĐẶT LỊCH THEO GÓI',
                   isLoading: isSubmitting,
                   onPressed: () async {
-                    DateTime? parseSlotTime(String date, String time) {
-                      final day = DateTime.tryParse(
-                        date.length >= 10 ? date.substring(0, 10) : date,
-                      );
-                      final parts = time.split(':');
-                      if (day == null || parts.length < 2) return null;
-                      final h = int.tryParse(parts[0]);
-                      final m = int.tryParse(parts[1]);
-                      if (h == null || m == null) return null;
-                      return DateTime(day.year, day.month, day.day, h, m);
-                    }
-
                     final segments = <PackageBookingSegmentRequestDTO>[];
                     DateTime? prevEnd;
                     int? prevStep;
@@ -203,17 +197,10 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           .where((s) => s.availabilityId == availId)
                           .firstOrNull;
                       if (matchedSlot != null) {
-                        final curStart = parseSlotTime(
-                          matchedSlot.date,
-                          matchedSlot.startTime,
-                        );
-                        final curEnd = parseSlotTime(
-                          matchedSlot.date,
-                          matchedSlot.endTime,
-                        );
+                        final curRange = matchedSlot.utcTimeRange;
                         if (prevEnd != null &&
-                            curStart != null &&
-                            curStart.isBefore(prevEnd)) {
+                            curRange != null &&
+                            curRange.start.isBefore(prevEnd)) {
                           toastification.show(
                             context: ctx,
                             type: ToastificationType.warning,
@@ -228,8 +215,8 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           );
                           return;
                         }
-                        if (curEnd != null) {
-                          prevEnd = curEnd;
+                        if (curRange != null) {
+                          prevEnd = curRange.end;
                           prevStep = step;
                         }
                       }

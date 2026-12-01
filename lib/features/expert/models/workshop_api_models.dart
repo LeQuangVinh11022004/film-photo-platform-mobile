@@ -1,3 +1,5 @@
+import '../../../core/utils/timezone_utils.dart';
+
 class WorkshopResponseDTO {
   final String workshopId;
   final String expertUserId;
@@ -46,24 +48,21 @@ class WorkshopResponseDTO {
       expertAvatarUrl: json['expertAvatarUrl']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
-      startsAt: json['startsAt'] != null
-          ? (DateTime.tryParse(json['startsAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
-      endsAt: json['endsAt'] != null
-          ? (DateTime.tryParse(json['endsAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      startsAt:
+          TimezoneUtils.parseUtcIsoDate(json['startsAt']?.toString()) ??
+              DateTime.now().toUtc(),
+      endsAt: TimezoneUtils.parseUtcIsoDate(json['endsAt']?.toString()) ??
+          DateTime.now().toUtc(),
       location: json['location']?.toString() ?? '',
       capacity: (json['capacity'] as num?)?.toInt(),
       registeredCount: (json['registeredCount'] as num?)?.toInt() ?? 0,
       remainingSpots: (json['remainingSpots'] as num?)?.toInt(),
       status: json['status']?.toString() ?? 'SCHEDULED',
       myRegistrationStatus: json['myRegistrationStatus']?.toString(),
-      createdAt: json['createdAt'] != null
-          ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString())
-          : null,
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
+      updatedAt: TimezoneUtils.parseUtcIsoDate(json['updatedAt']?.toString()),
     );
   }
 }

@@ -192,8 +192,8 @@ class AuthService {
   }
 
   /// Gọi API thực tế: POST /api/auth/login
-  Future<LoginResponse> login(String username, String password) async {
-    final requestDto = LoginRequest(username: username, password: password);
+  Future<LoginResponse> login(String email, String password) async {
+    final requestDto = LoginRequest(email: email, password: password);
 
     try {
       final response = await _apiClient.post(
@@ -251,7 +251,7 @@ class AuthService {
         return LoginResponse(
           success: false,
           message:
-              json['message'] ?? 'Tên đăng nhập hoặc mật khẩu không chính xác.',
+              json['message'] ?? 'Email hoặc mật khẩu không chính xác.',
         );
       }
     } catch (e) {

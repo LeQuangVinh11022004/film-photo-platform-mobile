@@ -128,7 +128,7 @@ void main() {
   test('login failure does not create an offline session', () async {
     await AuthService().logout();
     failLogin = true;
-    final response = await AuthService().login('film_user', 'wrongpass');
+    final response = await AuthService().login('film@example.test', 'wrongpass');
     expect(response.success, isFalse);
     expect(AuthService().currentUser, isNull);
     expect(ApiClient().authToken, isNull);
@@ -148,7 +148,7 @@ void main() {
   test('unsupported roles cannot start or restore a mobile session', () async {
     await AuthService().logout();
     loginRole = 'ADMIN';
-    final response = await AuthService().login('film_user', 'password');
+    final response = await AuthService().login('film@example.test', 'password');
     expect(response.success, isFalse);
     expect(ApiClient().authToken, isNull);
     SharedPreferences.setMockInitialValues({
@@ -159,11 +159,11 @@ void main() {
     expect(AuthService().currentUser, isNull);
   });
 
-  test('login and registration send username and preserve returned username',
+  test('login sends email and registration sends username while preserving returned username',
       () async {
-    final login = await AuthService().login('film_user', 'password');
+    final login = await AuthService().login('film@example.test', 'password');
     expect(login.success, isTrue);
-    expect(requests.single.body, {'username': 'film_user', 'password': 'password'});
+    expect(requests.single.body, {'email': 'film@example.test', 'password': 'password'});
     expect(login.user?.username, 'film_user');
     expect(UserDTO.fromJson(login.user!.toJson()).username, 'film_user');
 

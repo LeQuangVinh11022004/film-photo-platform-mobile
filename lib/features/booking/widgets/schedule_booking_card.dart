@@ -83,7 +83,7 @@ class ScheduleBookingCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           showDate
-                              ? '${ScheduleHelpers.formatDateDisplay(booking.bookingDate)} • ${ScheduleHelpers.formatTimeSlot(booking)}'
+                              ? '${ScheduleHelpers.formatBookingDateDisplay(booking)} • ${ScheduleHelpers.formatTimeSlot(booking)}'
                               : ScheduleHelpers.formatTimeSlot(booking),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
