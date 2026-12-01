@@ -1,3 +1,5 @@
+import '../../../core/utils/timezone_utils.dart';
+
 String? validateUsername(String? value) {
   final username = value?.trim() ?? '';
   if (!RegExp(r'^[A-Za-z0-9._-]{3,50}$').hasMatch(username)) {
@@ -7,13 +9,13 @@ String? validateUsername(String? value) {
 }
 
 class LoginRequest {
-  final String email;
+  final String username;
   final String password;
 
-  LoginRequest({required this.email, required this.password});
+  LoginRequest({required this.username, required this.password});
 
   Map<String, dynamic> toJson() => {
-        'email': email,
+        'username': username,
         'password': password,
       };
 }
@@ -44,16 +46,14 @@ class UserDTO {
   factory UserDTO.fromJson(Map<String, dynamic> json) {
     return UserDTO(
       userId: json['userId']?.toString() ?? '',
-      fullName: json['fullName'] ?? json['name'] ?? '',
-      username: json['username'] ?? '',
-      email: json['email'] ?? '',
-      role: json['role'] ?? '',
-      status: json['status'] ?? '',
+      fullName: json['fullName']?.toString() ?? json['name']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
       avatarUrl: json['avatarUrl']?.toString() ?? '',
-      providerApprovalStatus: json['providerApprovalStatus'],
-      createdAt: json['createdAt'] != null
-          ? DateTime.tryParse(json['createdAt'].toString())
-          : null,
+      providerApprovalStatus: json['providerApprovalStatus']?.toString(),
+      createdAt: TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()),
     );
   }
 
@@ -86,14 +86,16 @@ class LoginResponse {
   });
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) {
+    final rawUser = json['user'];
     return LoginResponse(
       success: json['success'] == true,
-      message: json['message'] ?? 'Đăng nhập thành công',
-      token: json['token'],
-      expiresAtUtc: json['expiresAtUtc'] != null
-          ? DateTime.tryParse(json['expiresAtUtc'].toString())
+      message: json['message']?.toString() ?? 'Đăng nhập thành công',
+      token: json['token']?.toString(),
+      expiresAtUtc:
+          TimezoneUtils.parseUtcIsoDate(json['expiresAtUtc']?.toString()),
+      user: rawUser is Map<String, dynamic>
+          ? UserDTO.fromJson(rawUser)
           : null,
-      user: json['user'] != null ? UserDTO.fromJson(json['user']) : null,
     );
   }
 }

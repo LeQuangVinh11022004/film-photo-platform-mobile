@@ -150,7 +150,10 @@ Future<void> showProfileSavedListSheet({
                               borderRadius: BorderRadius.circular(16),
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(16),
-                                onTap: () => onOpenItemDetail(item),
+                                onTap: () {
+                                  Navigator.pop(sheetContext);
+                                  onOpenItemDetail(item);
+                                },
                                 child: Row(
                                   children: [
                                     ClipRRect(

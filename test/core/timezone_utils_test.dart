@@ -153,5 +153,60 @@ void main() {
         await server.close(force: true);
       }
     });
+
+    test('rejects sentinel 0001-01-01 dates and supports multi-segment dates',
+        () {
+      expect(
+        TimezoneUtils.utcSlotToLocalRange('0001-01-01', '00:00:00', '00:00:00'),
+        isNull,
+      );
+      expect(ScheduleHelpers.parseBookingDate('0001-01-01'), isNull);
+
+      final multiBooking = BookingResponseDTO.fromJson({
+        'bookingId': 'b-pkg',
+        'photographerId': 'u-1',
+        'providerId': 'pr-1',
+        'spaceId': 'sp-1',
+        'bookingDate': '0001-01-01',
+        'startTime': '00:00:00',
+        'endTime': '00:00:00',
+        'totalAmount': 0,
+        'depositAmount': 0,
+        'depositStatus': 'NOT_REQUIRED',
+        'status': 'CONFIRMED',
+        'sessionStatus': 'NOT_STARTED',
+        'photographerName': 'P',
+        'providerName': 'Studio',
+        'spaceName': 'Combo',
+        'createdAt': '2026-12-01T08:00:00Z',
+        'equipment': [],
+        'segments': [
+          {
+            'scheduleId': 's-1',
+            'availabilityId': 'a-1',
+            'resourceType': 'STUDIO',
+            'resourceId': 'sp-1',
+            'resourceName': 'Studio 1',
+            'startAt': '2026-12-05T02:00:00Z',
+            'endAt': '2026-12-05T04:00:00Z',
+            'status': 'CONFIRMED',
+          },
+          {
+            'scheduleId': 's-2',
+            'availabilityId': 'a-2',
+            'resourceType': 'DARKROOM',
+            'resourceId': 'dr-1',
+            'resourceName': 'Darkroom 1',
+            'startAt': '2026-12-07T06:00:00Z',
+            'endAt': '2026-12-07T08:00:00Z',
+            'status': 'CONFIRMED',
+          },
+        ],
+      });
+
+      final localDates = ScheduleHelpers.bookingLocalDates(multiBooking);
+      expect(localDates.length, 2);
+      expect(ScheduleHelpers.statusLabel('IN_PROGRESS'), 'Đang diễn ra');
+    });
   });
 }

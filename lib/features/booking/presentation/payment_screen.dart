@@ -76,14 +76,14 @@ class _PaymentScreenState extends State<PaymentScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    _amount = widget.totalAmount ?? 700000.0;
+    _amount = widget.totalAmount ?? 0.0;
     _itemName = widget.customItemName ??
         widget.item?.name ??
-        'Vintage Film Studio Saigon';
+        'Đơn đặt chỗ không gian nhiếp ảnh';
     _bookingId = widget.bookingId ?? '';
     _packageId = widget.packageId ?? '';
     _isPackagePurchase = _packageId.isNotEmpty && _bookingId.isEmpty;
-    _timeSlot = widget.timeSlot ?? '3 giờ (09:00 - 12:00)';
+    _timeSlot = widget.timeSlot ?? 'Theo lịch đã chọn';
     _dateString = widget.bookingDate != null
         ? DateFormat('dd/MM/yyyy').format(widget.bookingDate!)
         : DateFormat('dd/MM/yyyy')
@@ -217,10 +217,43 @@ class _PaymentScreenState extends State<PaymentScreen>
     );
 
     if (!mounted) return;
-    setState(() => _isProcessing = false);
 
-    _paymentLog('VNPay return status: ${result?.status ?? "unknown"}');
-    await _checkBookingFallback(showPendingToastIfNotPaid: true);
+    _paymentLog('VNPay return status: ${result?.status ?? "dismissed"}');
+
+    if (result?.status == 'ExternalBrowser') {
+      await _openWithExternalLauncher(paymentUri);
+      return;
+    }
+
+    if (result?.status.toLowerCase() == 'failed') {
+      setState(() => _isProcessing = false);
+      _showErrorToast(result!.message);
+      return;
+    }
+
+    if (result == null) {
+      setState(() => _isProcessing = false);
+      await _checkBookingFallback(showPendingToastIfNotPaid: false);
+      return;
+    }
+
+    try {
+      // VNPay IPN chạy bất đồng bộ nên poll tối đa 5 lần (mỗi lần 1.2s) khi cổng báo thành công
+      for (int attempt = 0; attempt < 5; attempt++) {
+        await _checkBookingFallback(
+          showPendingToastIfNotPaid: attempt == 4,
+          fallbackTransactionId: result.transactionId,
+        );
+        if (!mounted || _hasHandledConfirmation) break;
+        if (attempt < 4) {
+          await Future.delayed(const Duration(milliseconds: 1200));
+        }
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
   }
 
   Future<void> _openWithExternalLauncher(Uri paymentUri) async {
@@ -258,6 +291,7 @@ class _PaymentScreenState extends State<PaymentScreen>
 
   Future<void> _checkBookingFallback({
     bool showPendingToastIfNotPaid = false,
+    String? fallbackTransactionId,
   }) async {
     if (_hasHandledConfirmation) return;
 
@@ -310,7 +344,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           isConfirmed: true,
           status: depositStatus.isNotEmpty ? depositStatus : bookingStatus,
           message: 'Thanh toán đặt cọc đã được xác nhận.',
-          transactionId: null,
+          transactionId: fallbackTransactionId,
         ),
       );
     } else if (showPendingToastIfNotPaid) {

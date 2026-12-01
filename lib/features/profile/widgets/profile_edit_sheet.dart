@@ -173,8 +173,17 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
             const SizedBox(height: 32),
             ElevatedButton(
               onPressed: () {
+                final trimmedName = _nameController.text.trim();
+                if (trimmedName.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Họ và tên không được để trống.'),
+                    ),
+                  );
+                  return;
+                }
                 widget.onSave(
-                  _nameController.text.trim(),
+                  trimmedName,
                   _phoneController.text.trim(),
                   _bioController.text.trim(),
                 );
@@ -188,10 +197,10 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
                 elevation: 0,
               ),
-              child: Text(
+              child: const Text(
                 'Lưu Thay Đổi',
                 style: TextStyle(
-                  color: context.cardColor,
+                  color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                 ),

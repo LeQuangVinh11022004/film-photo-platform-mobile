@@ -1,3 +1,4 @@
+import '../../../core/utils/timezone_utils.dart';
 import 'blog_post.dart';
 
 class CommunityPostImageResponseDTO {
@@ -92,18 +93,16 @@ class CommunityPostResponseDTO {
       content: json['content']?.toString() ?? '',
       category: json['category']?.toString(),
       status: json['status']?.toString() ?? 'PUBLISHED',
-      createdAt: json['createdAt'] != null
-          ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString())
-          : null,
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
+      updatedAt: TimezoneUtils.parseUtcIsoDate(json['updatedAt']?.toString()),
       likeCount: (json['likeCount'] as num?)?.toInt() ?? 0,
       commentCount: (json['commentCount'] as num?)?.toInt() ?? 0,
       isLiked: json['isLiked'] == true,
       images: (json['images'] as List<dynamic>?)
-              ?.map((e) => CommunityPostImageResponseDTO.fromJson(
-                  e as Map<String, dynamic>))
+              ?.whereType<Map<String, dynamic>>()
+              .map(CommunityPostImageResponseDTO.fromJson)
               .toList() ??
           [],
     );
@@ -221,9 +220,9 @@ class CommunityCommentResponseDTO {
       authorAvatarUrl: json['authorAvatarUrl']?.toString() ?? '',
       parentCommentId: json['parentCommentId']?.toString(),
       content: json['content']?.toString() ?? '',
-      createdAt: json['createdAt'] != null
-          ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
       isMine: json['isMine'] == true,
     );
   }

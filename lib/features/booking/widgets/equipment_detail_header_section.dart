@@ -152,7 +152,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               if (resolvedPrice > 0) ...[
                 const SizedBox(width: 4),
                 const Text(
-                  '/ khung giờ',
+                  '/ giờ',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,

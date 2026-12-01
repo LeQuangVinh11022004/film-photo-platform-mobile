@@ -118,10 +118,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     return widget.item.pricePerHour * durationHours;
   }
 
+  String _addonKey(Map<String, dynamic> addon) {
+    final eqId = addon['equipmentId']?.toString() ?? '';
+    return eqId.isNotEmpty ? eqId : (addon['name']?.toString() ?? '');
+  }
+
   double _calculateAddonPrice([double durationHours = 1]) {
     double addonPrice = 0;
     for (var a in _availableAddons) {
-      if (_selectedAddons.contains(a['name'])) {
+      if (_selectedAddons.contains(_addonKey(a))) {
         final unitPrice = (a['price'] as num).toDouble();
         final isPerHour = a['isPerHour'] == true;
         addonPrice += isPerHour ? unitPrice * durationHours : unitPrice;
@@ -164,7 +169,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   List<String> _getSelectedEquipmentIds() {
     final ids = <String>[];
     for (final a in _availableAddons) {
-      if (_selectedAddons.contains(a['name'])) {
+      if (_selectedAddons.contains(_addonKey(a))) {
         final eqId = a['equipmentId']?.toString() ?? '';
         if (eqId.length >= 32 && !ids.contains(eqId)) {
           ids.add(eqId);
@@ -303,9 +308,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       setState(() {
         _liveAvailableSlots = converted;
       });
-      if (isInitial &&
-          widget.item.availableSlots.isEmpty &&
-          converted.isNotEmpty) {
+      if (isInitial && _timeSlots.isEmpty && converted.isNotEmpty) {
         _initSelectedDateFromSource(converted);
       }
 
@@ -345,9 +348,18 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         );
       }).toList();
 
-      if (activeMatching.isNotEmpty && mounted) {
+      if (mounted) {
         setState(() {
           _matchingSubscriptions = activeMatching;
+          if (_selectedSubscription != null) {
+            _selectedSubscription = activeMatching
+                .where(
+                  (s) =>
+                      s.subscriptionId ==
+                      _selectedSubscription!.subscriptionId,
+                )
+                .firstOrNull;
+          }
         });
       }
     } catch (e) {
@@ -400,14 +412,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       _liveEquipment = items;
       _availableAddons = mapped;
       _hasLoadedLiveEquipment = true;
-      final validNames = mapped.map((m) => m['name'] as String).toSet();
-      _selectedAddons.removeWhere((name) => !validNames.contains(name));
+      final validKeys = mapped.map(_addonKey).toSet();
+      _selectedAddons.removeWhere((k) => !validKeys.contains(k));
       if (widget.item.category == BookingCategory.equipment) {
         for (final m in mapped) {
+          final key = _addonKey(m);
           if (m['equipmentId']?.toString().toLowerCase() ==
                   widget.item.id.trim().toLowerCase() &&
-              !_selectedAddons.contains(m['name'])) {
-            _selectedAddons.add(m['name'] as String);
+              !_selectedAddons.contains(key)) {
+            _selectedAddons.add(key);
           }
         }
       }
@@ -437,13 +450,25 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (!mounted || generation != _equipmentRequestGeneration) return;
       if (equipPage != null) {
         _applyLiveEquipmentList(equipPage.items);
+        final startWindow = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+        );
+        final endWindow = startWindow.add(const Duration(days: 8));
         final counts = await Future.wait(equipPage.items.map((eq) async {
           final slots = await BookingApiService().getEquipmentAvailability(
             equipmentId: eq.equipmentId,
             fromDate: fromDate,
             toDate: toDate,
           );
-          return MapEntry(eq.equipmentId, slots.length);
+          final localFiltered = slots.where((s) {
+            final localStart = s.startAt?.toLocal();
+            if (localStart == null) return false;
+            return !localStart.isBefore(startWindow) &&
+                localStart.isBefore(endWindow);
+          }).length;
+          return MapEntry(eq.equipmentId, localFiltered);
         }));
         if (!mounted || generation != _equipmentRequestGeneration) return;
         setState(() => _equipmentAvailabilityCounts.addEntries(counts));

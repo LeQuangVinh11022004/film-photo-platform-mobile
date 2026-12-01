@@ -2,6 +2,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/services/favorite_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../expert/models/expert_application_state.dart';
+import '../../profile/models/photo_collection.dart';
 import '../models/auth_models.dart';
 
 /// Service xử lý Authentication sử dụng Generic ApiClient
@@ -192,8 +197,8 @@ class AuthService {
   }
 
   /// Gọi API thực tế: POST /api/auth/login
-  Future<LoginResponse> login(String email, String password) async {
-    final requestDto = LoginRequest(email: email, password: password);
+  Future<LoginResponse> login(String username, String password) async {
+    final requestDto = LoginRequest(username: username, password: password);
 
     try {
       final response = await _apiClient.post(
@@ -201,9 +206,15 @@ class AuthService {
         body: requestDto.toJson(),
       );
 
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final json = ApiClient.tryDecodeMap(response);
 
       if (response.statusCode == 200) {
+        if (json == null) {
+          return LoginResponse(
+            success: false,
+            message: 'Máy chủ không trả về dữ liệu đăng nhập hợp lệ.',
+          );
+        }
         final loginResponse = LoginResponse.fromJson(json);
         if (loginResponse.success) {
           if (loginResponse.user == null ||
@@ -250,8 +261,10 @@ class AuthService {
       } else {
         return LoginResponse(
           success: false,
-          message:
-              json['message'] ?? 'Email hoặc mật khẩu không chính xác.',
+          message: ApiClient.extractErrorMessage(
+            response,
+            fallback: 'Tên đăng nhập hoặc mật khẩu không chính xác.',
+          ),
         );
       }
     } catch (e) {
@@ -285,26 +298,28 @@ class AuthService {
       );
 
       if (response.statusCode == 201) {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
-        final user = UserDTO.fromJson(json);
+        final json = ApiClient.tryDecodeMap(response);
+        final user = json != null ? UserDTO.fromJson(json) : null;
         return RegisterResponse(
           success: true,
           message: 'Đăng ký tài khoản Photographer thành công!',
           user: user,
         );
       } else if (response.statusCode == 409) {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
         return RegisterResponse(
           success: false,
-          message: json['message'] ?? 'Email hoặc tên đăng nhập đã tồn tại.',
+          message: ApiClient.extractErrorMessage(
+            response,
+            fallback: 'Email hoặc tên đăng nhập đã tồn tại.',
+          ),
         );
       } else {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
         return RegisterResponse(
           success: false,
-          message:
-              json['message'] ??
-              'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
+          message: ApiClient.extractErrorMessage(
+            response,
+            fallback: 'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
+          ),
         );
       }
     } catch (e) {
@@ -350,10 +365,15 @@ class AuthService {
     } catch (_) {}
   }
 
-  /// Đăng xuất (Xóa token trong Generic API Client & SharedPreferences)
+  /// Đăng xuất (Xóa token, trạng thái phiên & dữ liệu tạm giữa các tài khoản)
   Future<void> logout() async {
     _apiClient.clearToken();
     currentUser = null;
+    FavoriteService().clear();
+    PhotoCollection.clear();
+    ExpertApplicationState.instance.reset();
+    AppDataSyncService().reset();
+    await NotificationService().clear();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(tokenStorageKey);

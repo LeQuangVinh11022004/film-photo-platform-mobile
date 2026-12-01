@@ -6,8 +6,16 @@ import '../../../models/expert_workshop.dart';
 class WorkshopFormSheet extends StatefulWidget {
   final ExpertWorkshop? initial;
   final DateTime date;
+  final int minCapacity;
+  final Future<String?> Function(ExpertWorkshop draft)? onSubmit;
 
-  const WorkshopFormSheet({super.key, this.initial, required this.date});
+  const WorkshopFormSheet({
+    super.key,
+    this.initial,
+    required this.date,
+    this.minCapacity = 0,
+    this.onSubmit,
+  });
 
   @override
   State<WorkshopFormSheet> createState() => _WorkshopFormSheetState();
@@ -29,6 +37,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
   late final TextEditingController _title, _description, _location, _capacity;
   late DateTime _date;
   late TimeOfDay _start, _end;
+  bool _isSaving = false;
 
   bool get _editing => widget.initial != null;
 
@@ -166,7 +175,8 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
     if (!_key.currentState!.validate()) return;
     if (_durationMinutes <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -189,22 +199,33 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       );
       return;
     }
-    Navigator.pop(
-      context,
-      ExpertWorkshop(
-        id:
-            widget.initial?.id ??
-            DateTime.now().microsecondsSinceEpoch.toString(),
-        title: _title.text.trim(),
-        description: _description.text.trim(),
-        date: DateTime(_date.year, _date.month, _date.day),
-        startTime: _time(_start),
-        endTime: _time(_end),
-        location: _location.text.trim(),
-        capacity: int.parse(_capacity.text.trim()),
-        category: widget.initial?.category ?? 'SCHEDULED',
-      ),
+    final draft = ExpertWorkshop(
+      id: widget.initial?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      date: DateTime(_date.year, _date.month, _date.day),
+      startTime: _time(_start),
+      endTime: _time(_end),
+      location: _location.text.trim(),
+      capacity: int.parse(_capacity.text.trim()),
+      category: widget.initial?.category ?? 'SCHEDULED',
     );
+    if (widget.onSubmit != null) {
+      setState(() => _isSaving = true);
+      final errorMessage = await widget.onSubmit!(draft);
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      if (errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+    }
+    Navigator.pop(context, draft);
   }
 
   Widget _fieldLabel(String text) => Padding(
@@ -526,9 +547,14 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                 ),
                                 validator: (v) {
                                   final n = int.tryParse((v ?? '').trim());
-                                  return n == null || n < 1
-                                      ? 'Nhập số lớn hơn 0.'
-                                      : null;
+                                  if (n == null || n < 1) {
+                                    return 'Nhập số lớn hơn 0.';
+                                  }
+                                  if (widget.minCapacity > 0 &&
+                                      n < widget.minCapacity) {
+                                    return 'Không nhỏ hơn ${widget.minCapacity} người đã đăng ký.';
+                                  }
+                                  return null;
                                 },
                               ),
                             ),
@@ -549,7 +575,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: _save,
+                            onPressed: _isSaving ? null : _save,
                             style: FilledButton.styleFrom(
                               backgroundColor: _accent,
                               foregroundColor: Colors.white,

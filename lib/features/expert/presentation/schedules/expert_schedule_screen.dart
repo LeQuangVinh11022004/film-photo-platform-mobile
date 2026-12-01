@@ -101,58 +101,56 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 
   Future<void> _edit({ExpertWorkshop? item}) async {
+    final existingRaw = item != null ? _rawById[item.id] : null;
+    final isExisting = existingRaw != null;
     final result = await showModalBottomSheet<ExpertWorkshop>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => WorkshopFormSheet(initial: item, date: _selected),
+      builder: (_) => WorkshopFormSheet(
+        initial: item,
+        date: _selected,
+        minCapacity: existingRaw?.registeredCount ?? 0,
+        onSubmit: (draft) async {
+          final req = WorkshopWriteRequestDTO(
+            title: draft.title,
+            description: draft.description,
+            startsAt: _combineDateAndTime(draft.date, draft.startTime),
+            endsAt: _combineDateAndTime(draft.date, draft.endTime),
+            location: draft.location,
+            capacity: draft.capacity > 0 ? draft.capacity : null,
+          );
+          final res = isExisting
+              ? await _workshopApi.updateWorkshop(
+                  workshopId: item!.id,
+                  request: req,
+                )
+              : await _workshopApi.createWorkshop(req);
+          if (res['success'] == true) return null;
+          return res['message']?.toString() ?? 'Không thể lưu workshop.';
+        },
+      ),
     );
     if (result == null || !mounted) return;
 
-    final req = WorkshopWriteRequestDTO(
-      title: result.title,
-      description: result.description,
-      startsAt: _combineDateAndTime(result.date, result.startTime),
-      endsAt: _combineDateAndTime(result.date, result.endTime),
-      location: result.location,
-      capacity: result.capacity > 0 ? result.capacity : null,
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isExisting ? 'Đã cập nhật workshop!' : 'Đã tạo workshop mới!',
+        ),
+        backgroundColor: Colors.green,
+      ),
     );
-
-    final isExisting = item != null && _rawById.containsKey(item.id);
-    final res = isExisting
-        ? await _workshopApi.updateWorkshop(workshopId: item.id, request: req)
-        : await _workshopApi.createWorkshop(req);
-
-    if (!mounted) return;
-    if (res['success'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isExisting ? 'Đã cập nhật workshop!' : 'Đã tạo workshop mới!',
-          ),
-          backgroundColor: Colors.green,
-        ),
+    setState(() {
+      _selected = DateTime(
+        result.date.year,
+        result.date.month,
+        result.date.day,
       );
-      setState(() {
-        _selected = DateTime(
-          result.date.year,
-          result.date.month,
-          result.date.day,
-        );
-        _monday = _startOfWeek(result.date);
-      });
-      await _loadWorkshops();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            res['message']?.toString() ?? 'Không thể lưu workshop.',
-          ),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-    }
+      _monday = _startOfWeek(result.date);
+    });
+    await _loadWorkshops();
   }
 
   Future<void> _showRegistrationsModal(WorkshopResponseDTO ws) async {

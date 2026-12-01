@@ -226,9 +226,20 @@ Future<void> showScheduleBookingDetailSheet({
             const SizedBox(height: 8),
             _DetailRow(
               label: 'Chặng dịch vụ gói:',
-              value: booking.segments
-                  .map((s) => '${s.resourceName} (${s.resourceType})')
-                  .join(' → '),
+              value: booking.segments.map((s) {
+                if (s.startAt != null && s.endAt != null) {
+                  final start = s.startAt!.toLocal();
+                  final end = s.endAt!.toLocal();
+                  final dateStr =
+                      '${start.day.toString().padLeft(2, '0')}/${start.month.toString().padLeft(2, '0')}';
+                  final startStr =
+                      '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}';
+                  final endStr =
+                      '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+                  return '${s.resourceName} ($dateStr $startStr-$endStr)';
+                }
+                return '${s.resourceName} (${s.resourceType})';
+              }).join('\n'),
             ),
           ],
           Divider(height: 24, color: context.inputColor),
@@ -286,8 +297,7 @@ Future<void> showScheduleBookingDetailSheet({
                 ),
                 const SizedBox(height: 12),
               ],
-              if (booking.status.toUpperCase() == 'CONFIRMED' ||
-                  booking.status.toUpperCase() == 'COMPLETED') ...[
+              if (ScheduleHelpers.canReviewBooking(booking)) ...[
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(

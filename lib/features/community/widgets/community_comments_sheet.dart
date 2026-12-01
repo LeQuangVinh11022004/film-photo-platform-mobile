@@ -372,9 +372,9 @@ class _CommunityCommentsSheetContentState
                                 strokeWidth: 2,
                               ),
                             )
-                          : Icon(
+                          : const Icon(
                               Icons.send_rounded,
-                              color: context.cardColor,
+                              color: Colors.white,
                               size: 20,
                             ),
                     ),

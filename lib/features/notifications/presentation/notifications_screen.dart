@@ -183,7 +183,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           notif.isRead = true;
         });
         if (notif.route != null) {
-          Navigator.pushNamed(context, notif.route!, arguments: notif.routeArgs);
+          if (notif.route == '/home' || notif.route == '/expert-workspace') {
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          } else {
+            Navigator.pushNamed(
+              context,
+              notif.route!,
+              arguments: notif.routeArgs,
+            );
+          }
         }
       },
       child: Container(

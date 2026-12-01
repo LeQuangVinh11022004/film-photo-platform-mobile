@@ -69,7 +69,9 @@ class ItemListCard extends StatelessWidget {
                         Icon(
                           item.category == BookingCategory.darkroom
                               ? Icons.science_outlined
-                              : Icons.photo_camera_rounded,
+                              : item.category == BookingCategory.equipment
+                                  ? Icons.precision_manufacturing_rounded
+                                  : Icons.photo_camera_rounded,
                           color: Colors.white,
                           size: 13,
                         ),
@@ -77,7 +79,9 @@ class ItemListCard extends StatelessWidget {
                         Text(
                           item.category == BookingCategory.darkroom
                               ? 'Phòng Tối'
-                              : 'Studio',
+                              : item.category == BookingCategory.equipment
+                                  ? 'Thiết Bị'
+                                  : 'Studio',
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

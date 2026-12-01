@@ -1,3 +1,5 @@
+import '../../../core/utils/timezone_utils.dart';
+
 class SpaceReviewResponseDTO {
   final String reviewId;
   final String bookingId;
@@ -34,9 +36,9 @@ class SpaceReviewResponseDTO {
       spaceId: json['spaceId']?.toString() ?? '',
       rating: (json['rating'] as num?)?.toInt() ?? 5,
       comment: json['comment']?.toString(),
-      createdAt: json['createdAt'] != null
-          ? (DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
     );
   }
 

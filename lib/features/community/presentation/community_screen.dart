@@ -60,6 +60,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _showFab = false;
   String _searchQuery = '';
+  final Set<String> _likingPostIds = {};
 
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -100,7 +101,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   String _postsSignature(List<BlogPost> list) => list
-      .map((p) => '${p.id}|${p.title}|${p.likes}|${p.commentsCount}|${p.status}')
+      .map((p) =>
+          '${p.id}|${p.title}|${p.content.hashCode}|${p.images.join(",")}|${p.likes}|${p.userReaction}|${p.commentsCount}|${p.status}')
       .join(';');
 
   bool get _isLocalFeedFilterActive =>
@@ -271,6 +273,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   /// PUT /api/community/posts/{postId}/like & DELETE /api/community/posts/{postId}/like
   Future<void> _handleLike(BlogPost post) async {
+    if (_likingPostIds.contains(post.id)) return;
+    _likingPostIds.add(post.id);
+
     final bool wasLiked = post.userReaction == 'like';
     setState(() {
       if (wasLiked) {
@@ -285,27 +290,31 @@ class _CommunityScreenState extends State<CommunityScreen> {
       }
     });
 
-    if (post.isCommunityPost && post.id.length >= 32) {
-      final bool ok = wasLiked
-          ? await _communityPostApiService.unlikePost(post.id)
-          : await _communityPostApiService.likePost(post.id);
+    try {
+      if (post.isCommunityPost && post.id.length >= 32) {
+        final bool ok = wasLiked
+            ? await _communityPostApiService.unlikePost(post.id)
+            : await _communityPostApiService.likePost(post.id);
 
-      if (!ok && mounted) {
-        setState(() {
-          if (wasLiked) {
-            post.userReaction = 'like';
-            post.likes++;
-          } else {
-            post.userReaction = null;
-            if (post.likes > 0) post.likes--;
-          }
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể cập nhật lượt thích.')),
-        );
-      } else {
-        _loadMyCommunityPosts();
+        if (!ok && mounted) {
+          setState(() {
+            if (wasLiked) {
+              post.userReaction = 'like';
+              post.likes++;
+            } else {
+              post.userReaction = null;
+              if (post.likes > 0) post.likes--;
+            }
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Không thể cập nhật lượt thích.')),
+          );
+        } else {
+          _loadMyCommunityPosts(silent: true);
+        }
       }
+    } finally {
+      _likingPostIds.remove(post.id);
     }
   }
 
@@ -323,19 +332,31 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final String targetId = communityPost?.postId ?? post?.id ?? '';
 
     if (targetId.length >= 32) {
+      BuildContext? dialogCtx;
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
+        builder: (ctx) {
+          dialogCtx = ctx;
+          return const PopScope(
+            canPop: false,
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        },
       );
 
-      loadedCommunityPost =
-          await _communityPostApiService.getPostDetail(targetId);
+      try {
+        loadedCommunityPost =
+            await _communityPostApiService.getPostDetail(targetId);
+      } finally {
+        if (dialogCtx != null && dialogCtx!.mounted) {
+          Navigator.of(dialogCtx!).pop();
+        }
+      }
 
       if (!mounted) return;
-      Navigator.pop(context);
       if (loadedCommunityPost == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Không thể tải chi tiết bài đăng.')),
@@ -513,9 +534,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
           children: [
             CommunityViewModeToggle(
               viewMode: _viewMode,
-              myPostsCount: _myCommunityPosts.length,
+              myPostsCount: _myPostsTotalCount > 0
+                  ? _myPostsTotalCount
+                  : _myCommunityPosts.length,
               onModeChanged: (mode) {
-                setState(() => _viewMode = mode);
+                setState(() {
+                  _viewMode = mode;
+                  if (mode != 0) _showFab = false;
+                });
                 if (mode == 1) {
                   _loadMyCommunityPosts();
                 }
@@ -574,7 +600,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           ],
         ),
       ),
-      floatingActionButton: _showFab
+      floatingActionButton: (_showFab && _viewMode == 0)
           ? Padding(
               padding: EdgeInsets.only(
                 bottom: math.max(
@@ -585,11 +611,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
               ),
               child: FloatingActionButton(
                 onPressed: () {
-                  _scrollController.animateTo(
-                    0,
-                    duration: const Duration(milliseconds: 500),
-                    curve: Curves.easeOut,
-                  );
+                  if (_scrollController.hasClients) {
+                    _scrollController.animateTo(
+                      0,
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOut,
+                    );
+                  }
                 },
                 backgroundColor: AppColors.primary,
                 shape: const CircleBorder(),

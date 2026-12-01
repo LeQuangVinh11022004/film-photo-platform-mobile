@@ -26,22 +26,41 @@ class ScheduleHelpers {
       final y = int.tryParse(parts[0]);
       final m = int.tryParse(parts[1]);
       final d = int.tryParse(parts[2]);
-      if (y != null && m != null && d != null) {
+      if (y != null && y >= 1900 && m != null && d != null) {
         return DateTime(y, m, d);
       }
+      if (y != null && y < 1900) return null;
     }
     final parsed = DateTime.tryParse(rawDate);
-    if (parsed == null) return null;
+    if (parsed == null || parsed.year < 1900) return null;
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
 
   /// Trả về ngày đặt theo múi giờ local (quy đổi từ bookingDate + startTime UTC của BE).
   static DateTime? bookingLocalDate(BookingResponseDTO booking) {
     final localStart = booking.localStartAt;
-    if (localStart != null) {
+    if (localStart != null && localStart.year >= 1900) {
       return DateTime(localStart.year, localStart.month, localStart.day);
     }
     return parseBookingDate(booking.bookingDate);
+  }
+
+  /// Trả về tất cả các ngày local của đơn đặt (bao gồm tất cả chặng của gói combo nhiều bước).
+  static List<DateTime> bookingLocalDates(BookingResponseDTO booking) {
+    final dates = <DateTime>[];
+    for (final seg in booking.segments) {
+      if (seg.status.toUpperCase() == 'CANCELLED') continue;
+      final start = seg.startAt?.toLocal();
+      if (start != null && start.year >= 1900) {
+        final day = DateTime(start.year, start.month, start.day);
+        if (!dates.any((d) => isSameDay(d, day))) {
+          dates.add(day);
+        }
+      }
+    }
+    if (dates.isNotEmpty) return dates;
+    final single = bookingLocalDate(booking);
+    return single != null ? [single] : const [];
   }
 
   static bool isSameDay(DateTime? a, DateTime b) {
@@ -114,6 +133,8 @@ class ScheduleHelpers {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
         return 'Đã xác nhận';
+      case 'IN_PROGRESS':
+        return 'Đang diễn ra';
       case 'AWAITING_DEPOSIT':
         return 'Chờ đặt cọc';
       case 'PENDING':
@@ -132,6 +153,8 @@ class ScheduleHelpers {
       case 'CONFIRMED':
       case 'COMPLETED':
         return Colors.green.shade50;
+      case 'IN_PROGRESS':
+        return Colors.blue.shade50;
       case 'CANCELLED':
         return Colors.red.shade50;
       case 'AWAITING_DEPOSIT':
@@ -146,6 +169,8 @@ class ScheduleHelpers {
       case 'CONFIRMED':
       case 'COMPLETED':
         return Colors.green.shade700;
+      case 'IN_PROGRESS':
+        return Colors.blue.shade700;
       case 'CANCELLED':
         return Colors.red.shade700;
       case 'AWAITING_DEPOSIT':
@@ -159,11 +184,43 @@ class ScheduleHelpers {
     final s = booking.status.toUpperCase();
     final session = booking.sessionStatus.toUpperCase();
     if (booking.checkInAt != null ||
+        s == 'IN_PROGRESS' ||
         session == 'IN_PROGRESS' ||
         session == 'COMPLETED') {
       return false;
     }
-    return s == 'AWAITING_DEPOSIT' || s == 'CONFIRMED';
+    if (s != 'AWAITING_DEPOSIT' && s != 'CONFIRMED') return false;
+    final localStart = booking.localStartAt;
+    if (localStart != null && !localStart.isAfter(DateTime.now())) {
+      return false;
+    }
+    return true;
+  }
+
+  static bool canReviewBooking(BookingResponseDTO booking) {
+    final s = booking.status.toUpperCase();
+    if (s != 'CONFIRMED' && s != 'COMPLETED') return false;
+    final dep = booking.depositStatus.toUpperCase();
+    if (dep.isNotEmpty && dep != 'SUCCESS' && dep != 'NOT_REQUIRED') {
+      return false;
+    }
+    if (s == 'COMPLETED' || booking.sessionStatus.toUpperCase() == 'COMPLETED') {
+      return true;
+    }
+    final nowUtc = DateTime.now().toUtc();
+    if (booking.segments.isNotEmpty) {
+      final activeSegments = booking.segments.where(
+        (seg) =>
+            seg.status.toUpperCase() != 'CANCELLED' &&
+            seg.status.toUpperCase() != 'NO_SHOW',
+      );
+      if (activeSegments.isEmpty) return false;
+      return activeSegments.every(
+        (seg) => seg.endAt != null && !seg.endAt!.toUtc().isAfter(nowUtc),
+      );
+    }
+    final localEnd = booking.localEndAt;
+    return localEnd != null && !localEnd.isAfter(DateTime.now());
   }
 
   static String resolveSpaceImage(

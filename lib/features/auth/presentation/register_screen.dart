@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -157,6 +158,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.trim().isEmpty) {
                         return 'Vui lòng nhập họ và tên';
                       }
+                      if (value.trim().length > 150) {
+                        return 'Họ và tên không được vượt quá 150 ký tự';
+                      }
                       return null;
                     },
                   ),
@@ -180,7 +184,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.trim().isEmpty) {
                         return 'Vui lòng nhập Email';
                       }
-                      if (!RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,10}$')
+                      if (!RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$')
                           .hasMatch(value.trim())) {
                         return 'Email không hợp lệ';
                       }
@@ -199,7 +203,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Vui lòng nhập mật khẩu';
                       }
-                      if (value.length < 8 || value.length > 72) {
+                      if (value.length < 8 ||
+                          value.length > 72 ||
+                          utf8.encode(value).length > 72) {
                         return 'Mật khẩu phải có từ 8 đến 72 ký tự';
                       }
                       return null;
