@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
@@ -196,6 +197,10 @@ class PhotographerWorkshopsScreenState
   }
 
   Widget _buildUpcomingTab() {
+    final bottomInset = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
     if (_isLoadingUpcoming) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -216,7 +221,7 @@ class PhotographerWorkshopsScreenState
         onRefresh: () => _loadUpcoming(page: 1),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.fromLTRB(32, 32, 32, 110 + bottomInset),
           children: [
             const SizedBox(height: 80),
             const Icon(Icons.school_outlined, size: 60, color: AppColors.textHint),
@@ -240,7 +245,7 @@ class PhotographerWorkshopsScreenState
       color: AppColors.primary,
       onRefresh: () => _loadUpcoming(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 125),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 110 + bottomInset),
         itemCount: _upcoming.length + 1,
         itemBuilder: (context, index) {
           if (index == _upcoming.length) {
@@ -260,6 +265,10 @@ class PhotographerWorkshopsScreenState
   }
 
   Widget _buildMineTab() {
+    final bottomInset = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
     if (_isLoadingMine) {
       return const Center(
         child: CircularProgressIndicator(color: AppColors.primary),
@@ -280,7 +289,7 @@ class PhotographerWorkshopsScreenState
         onRefresh: () => _loadMine(page: 1),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(32, 32, 32, 125),
+          padding: EdgeInsets.fromLTRB(32, 32, 32, 110 + bottomInset),
           children: [
             const SizedBox(height: 80),
             const Icon(Icons.event_note_outlined, size: 60, color: AppColors.textHint),
@@ -304,7 +313,7 @@ class PhotographerWorkshopsScreenState
       color: AppColors.primary,
       onRefresh: () => _loadMine(),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 125),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 110 + bottomInset),
         itemCount: _myRegistrations.length + 1,
         itemBuilder: (context, index) {
           if (index == _myRegistrations.length) {
