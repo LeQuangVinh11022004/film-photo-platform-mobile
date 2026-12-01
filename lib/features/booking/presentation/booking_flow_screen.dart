@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
@@ -59,42 +60,52 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
       final rawStart = slotMap['startAt'];
       if (rawStart is DateTime) {
-        startAt = rawStart;
+        startAt = rawStart.isUtc ? rawStart : rawStart.toUtc();
       } else if (rawStart is String) {
-        startAt = DateTime.tryParse(rawStart);
+        startAt = TimezoneUtils.parseUtcIsoDate(rawStart);
       }
 
       final rawEnd = slotMap['endAt'];
       if (rawEnd is DateTime) {
-        endAt = rawEnd;
+        endAt = rawEnd.isUtc ? rawEnd : rawEnd.toUtc();
       } else if (rawEnd is String) {
-        endAt = DateTime.tryParse(rawEnd);
+        endAt = TimezoneUtils.parseUtcIsoDate(rawEnd);
       }
 
       if (startAt != null && endAt != null) {
-        final utcStart = startAt.toUtc();
-        final utcEnd = endAt.toUtc();
+        final localStart = startAt.toLocal();
+        final localEnd = endAt.toLocal();
 
-        if (utcStart.year == _selectedDate.year &&
-            utcStart.month == _selectedDate.month &&
-            utcStart.day == _selectedDate.day) {
-          final startFormatted = DateFormat('HH:mm').format(utcStart);
-          final endFormatted = DateFormat('HH:mm').format(utcEnd);
-          final diffMinutes = utcEnd.difference(utcStart).inMinutes;
+        if (localStart.year == _selectedDate.year &&
+            localStart.month == _selectedDate.month &&
+            localStart.day == _selectedDate.day) {
+          final startFormatted = DateFormat('HH:mm').format(localStart);
+          final endFormatted = DateFormat('HH:mm').format(localEnd);
+          final diffMinutes = localEnd.difference(localStart).inMinutes;
           final hours = (diffMinutes / 60).round();
 
           formattedSlots.add({
             'slot': '$startFormatted - $endFormatted',
             'hours': hours > 0 ? hours : 1,
             'durationHours': diffMinutes / 60,
+            'durationLabel':
+                TimezoneUtils.formatDurationLabel(diffMinutes, compact: true),
+            'durationText': TimezoneUtils.formatDurationLabel(diffMinutes),
             'price': slotMap['price'],
             'availabilityId': availabilityId,
-            'startAt': utcStart,
-            'endAt': utcEnd,
+            'startAt': startAt.toUtc(),
+            'endAt': endAt.toUtc(),
           });
         }
       }
     }
+
+    formattedSlots.sort((a, b) {
+      final aStart = a['startAt'] as DateTime?;
+      final bStart = b['startAt'] as DateTime?;
+      if (aStart == null || bStart == null) return 0;
+      return aStart.compareTo(bStart);
+    });
 
     return formattedSlots;
   }
@@ -280,12 +291,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
       final converted = <Map<String, dynamic>>[];
       for (final s in apiSlots) {
-        final startIso = '${s.date}T${s.startTime}Z';
-        final endIso = '${s.date}T${s.endTime}Z';
+        final utcRange = s.utcTimeRange;
+        if (utcRange == null) continue;
         converted.add({
           'availabilityId': s.availabilityId,
-          'startAt': startIso,
-          'endAt': endIso,
+          'startAt': utcRange.start.toIso8601String(),
+          'endAt': utcRange.end.toIso8601String(),
           'price': s.price,
         });
       }
@@ -462,14 +473,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       final rawStart = firstSlot['startAt'];
       DateTime? startAt;
       if (rawStart is DateTime) {
-        startAt = rawStart;
+        startAt = rawStart.isUtc ? rawStart : rawStart.toUtc();
       } else if (rawStart is String) {
-        startAt = DateTime.tryParse(rawStart);
+        startAt = TimezoneUtils.parseUtcIsoDate(rawStart);
       }
       if (startAt != null) {
-        final utcStart = startAt.toUtc();
+        final localStart = startAt.toLocal();
         setState(() {
-          _selectedDate = DateTime(utcStart.year, utcStart.month, utcStart.day);
+          _selectedDate =
+              DateTime(localStart.year, localStart.month, localStart.day);
         });
       }
     }
@@ -716,7 +728,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             item: widget.item,
             totalAmount: amountToPay,
             bookingDate: _selectedDate,
-            timeSlot: '${slot['slot']} ($hours giờ)',
+            timeSlot:
+                '${slot['slot']} (${slot['durationText'] ?? '$hours giờ'})',
           ),
         ),
       );

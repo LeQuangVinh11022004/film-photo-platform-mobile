@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 
 class ScheduleHelpers {
@@ -34,12 +35,35 @@ class ScheduleHelpers {
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
 
+  /// Trả về ngày đặt theo múi giờ local (quy đổi từ bookingDate + startTime UTC của BE).
+  static DateTime? bookingLocalDate(BookingResponseDTO booking) {
+    final localStart = booking.localStartAt;
+    if (localStart != null) {
+      return DateTime(localStart.year, localStart.month, localStart.day);
+    }
+    return parseBookingDate(booking.bookingDate);
+  }
+
   static bool isSameDay(DateTime? a, DateTime b) {
     if (a == null) return false;
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   static String formatTimeSlot(BookingResponseDTO booking) {
+    final localRange = booking.localTimeRange;
+    if (localRange != null) {
+      final start =
+          '${localRange.start.hour.toString().padLeft(2, '0')}:${localRange.start.minute.toString().padLeft(2, '0')}';
+      final end =
+          '${localRange.end.hour.toString().padLeft(2, '0')}:${localRange.end.minute.toString().padLeft(2, '0')}';
+      final diffMinutes =
+          localRange.end.difference(localRange.start).inMinutes;
+      if (diffMinutes > 0) {
+        return '$start - $end (${TimezoneUtils.formatDurationLabel(diffMinutes)})';
+      }
+      return '$start - $end';
+    }
+
     String trimSec(String t) {
       final parts = t.split(':');
       if (parts.length >= 2) return '${parts[0]}:${parts[1]}';
@@ -59,13 +83,16 @@ class ScheduleHelpers {
 
       final diffMinutes = (endHour * 60 + endMin) - (startHour * 60 + startMin);
       if (diffMinutes > 0) {
-        final hoursStr = diffMinutes % 60 == 0
-            ? '${diffMinutes ~/ 60}'
-            : (diffMinutes / 60).toStringAsFixed(1);
-        return '$start - $end ($hoursStr giờ)';
+        return '$start - $end (${TimezoneUtils.formatDurationLabel(diffMinutes)})';
       }
     }
     return '$start - $end';
+  }
+
+  static String formatBookingDateDisplay(BookingResponseDTO booking) {
+    final dt = bookingLocalDate(booking);
+    if (dt == null) return booking.bookingDate;
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
   }
 
   static String formatDateDisplay(String rawDate) {

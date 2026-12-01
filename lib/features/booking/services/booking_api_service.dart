@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import 'review_api_service.dart';
@@ -94,8 +95,13 @@ class BookingApiService {
   }) async {
     try {
       String queryParams = '';
-      if (fromDate != null && toDate != null) {
-        queryParams = '?fromDate=$fromDate&toDate=$toDate';
+      final utcRange = TimezoneUtils.expandLocalDateRangeToUtcQuery(
+        fromDate,
+        toDate,
+      );
+      if (utcRange.fromDate != null && utcRange.toDate != null) {
+        queryParams =
+            '?fromDate=${utcRange.fromDate}&toDate=${utcRange.toDate}';
       }
 
       final response = await _apiClient.get('/api/photographer/studios$queryParams');
@@ -128,8 +134,13 @@ class BookingApiService {
   }) async {
     try {
       String queryParams = '';
-      if (fromDate != null && toDate != null) {
-        queryParams = '?fromDate=$fromDate&toDate=$toDate';
+      final utcRange = TimezoneUtils.expandLocalDateRangeToUtcQuery(
+        fromDate,
+        toDate,
+      );
+      if (utcRange.fromDate != null && utcRange.toDate != null) {
+        queryParams =
+            '?fromDate=${utcRange.fromDate}&toDate=${utcRange.toDate}';
       }
 
       final response = await _apiClient.get('/api/photographer/darkrooms$queryParams');
@@ -164,8 +175,13 @@ class BookingApiService {
   }) async {
     try {
       String queryParams = '';
-      if (fromDate != null && toDate != null) {
-        queryParams = '?fromDate=$fromDate&toDate=$toDate';
+      final utcRange = TimezoneUtils.expandLocalDateRangeToUtcQuery(
+        fromDate,
+        toDate,
+      );
+      if (utcRange.fromDate != null && utcRange.toDate != null) {
+        queryParams =
+            '?fromDate=${utcRange.fromDate}&toDate=${utcRange.toDate}';
       }
 
       final response = await _apiClient.get('/api/photographer/spaces/$spaceId/availability$queryParams');
@@ -397,8 +413,13 @@ class BookingApiService {
   }) async {
     try {
       String queryParams = '';
-      if (fromDate != null && toDate != null) {
-        queryParams = '?fromDate=$fromDate&toDate=$toDate';
+      final utcRange = TimezoneUtils.expandLocalDateRangeToUtcQuery(
+        fromDate,
+        toDate,
+      );
+      if (utcRange.fromDate != null && utcRange.toDate != null) {
+        queryParams =
+            '?fromDate=${utcRange.fromDate}&toDate=${utcRange.toDate}';
       }
 
       final response = await _apiClient.get(

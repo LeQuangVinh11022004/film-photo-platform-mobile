@@ -131,13 +131,13 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           _hasAutoSelectedInitialDate = true;
           final hasToday = loaded.any(
             (b) => ScheduleHelpers.isSameDay(
-              ScheduleHelpers.parseBookingDate(b.bookingDate),
+              ScheduleHelpers.bookingLocalDate(b),
               _selectedDate,
             ),
           );
           if (!hasToday) {
             final parsedDates = loaded
-                .map((b) => ScheduleHelpers.parseBookingDate(b.bookingDate))
+                .map(ScheduleHelpers.bookingLocalDate)
                 .whereType<DateTime>()
                 .toList()
               ..sort();
@@ -202,7 +202,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
 
   List<BookingResponseDTO> get _bookingsForSelectedDate {
     return _bookings.where((b) {
-      final parsed = ScheduleHelpers.parseBookingDate(b.bookingDate);
+      final parsed = ScheduleHelpers.bookingLocalDate(b);
       return ScheduleHelpers.isSameDay(parsed, _selectedDate);
     }).toList();
   }
@@ -355,7 +355,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                   ? booking.depositAmount
                   : booking.totalAmount,
               timeSlot: ScheduleHelpers.formatTimeSlot(booking),
-              bookingDate: ScheduleHelpers.parseBookingDate(booking.bookingDate),
+              bookingDate: ScheduleHelpers.bookingLocalDate(booking),
             ),
           ),
         ).then((_) => _fetchBookings());

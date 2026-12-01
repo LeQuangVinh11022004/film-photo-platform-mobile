@@ -171,7 +171,7 @@ class BookingFlowDateTimeStep extends StatelessWidget {
                           : [],
                     ),
                     child: Text(
-                      '${slot['slot']} (${slot['hours']}h)',
+                      '${slot['slot']} (${slot['durationLabel'] ?? '${slot['hours']}h'})',
                       style: TextStyle(
                         color: isSelected ? Colors.white : context.textColor,
                         fontWeight: FontWeight.bold,

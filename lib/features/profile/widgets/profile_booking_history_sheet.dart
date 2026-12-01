@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../booking/models/booking_api_models.dart';
+import '../../booking/widgets/schedule_formatters.dart';
 
 Future<void> showProfileBookingHistorySheet({
   required BuildContext context,
@@ -104,7 +105,7 @@ Future<void> showProfileBookingHistorySheet({
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      '${b.bookingDate} • ${b.startTime} - ${b.endTime}',
+                                      '${ScheduleHelpers.formatBookingDateDisplay(b)} • ${ScheduleHelpers.formatTimeSlot(b)}',
                                       style: TextStyle(
                                         fontSize: 13,
                                         color: context.textSecColor,

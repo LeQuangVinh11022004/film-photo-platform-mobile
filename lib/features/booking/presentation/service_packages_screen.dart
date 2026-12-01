@@ -167,39 +167,21 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
     );
   }
 
-  /// Slot phòng chỉ hợp lệ khi mỗi nhóm thiết bị của bước đều có lịch phủ trọn khung giờ đó.
+  /// Slot phòng chỉ hợp lệ khi mỗi nhóm thiết bị của bước đều có lịch phủ trọn khung giờ đó (so sánh theo UTC).
   bool _isRoomSlotCoveredByEquipment(
     ProviderSpaceAvailabilityResponseDTO slot,
     List<List<PhotographerEquipmentAvailabilityResponseDTO>> equipmentAvailability,
   ) {
-    final roomStart = _combineDateAndTime(slot.date, slot.startTime);
-    final roomEnd = _combineDateAndTime(slot.date, slot.endTime);
-    if (roomStart == null || roomEnd == null) return false;
+    final roomRange = slot.utcTimeRange;
+    if (roomRange == null) return false;
 
     return equipmentAvailability.every((availabilities) => availabilities.any((a) {
-          final start = a.startAt;
-          final end = a.endAt;
+          final start = a.startAt?.toUtc();
+          final end = a.endAt?.toUtc();
           if (start == null || end == null) return false;
-          return !_wallClock(start).isAfter(roomStart) &&
-              !_wallClock(end).isBefore(roomEnd);
+          return !start.isAfter(roomRange.start) &&
+              !end.isBefore(roomRange.end);
         }));
-  }
-
-  /// So sánh theo giờ hiển thị (bỏ múi giờ) vì backend trả DateOnly/TimeOnly cho phòng.
-  DateTime _wallClock(DateTime dt) =>
-      DateTime(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second);
-
-  DateTime? _combineDateAndTime(String date, String time) {
-    final day =
-        DateTime.tryParse(date.length >= 10 ? date.substring(0, 10) : date);
-    final parts = time.split(':');
-    if (day == null || parts.length < 2) return null;
-    final hour = int.tryParse(parts[0]);
-    final minute = int.tryParse(parts[1]);
-    final second =
-        parts.length > 2 ? int.tryParse(parts[2].split('.').first) ?? 0 : 0;
-    if (hour == null || minute == null) return null;
-    return DateTime(day.year, day.month, day.day, hour, minute, second);
   }
 
   Future<void> _showRedeemSubscriptionSheet(
@@ -264,10 +246,9 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       final durationFilteredSlots = (roomItem.includedDurationMinutes != null &&
               roomItem.includedDurationMinutes! > 0)
           ? roomSlots.where((slot) {
-              final s = _combineDateAndTime(slot.date, slot.startTime);
-              final e = _combineDateAndTime(slot.date, slot.endTime);
-              if (s == null || e == null) return false;
-              return e.difference(s).inMinutes ==
+              final range = slot.utcTimeRange;
+              if (range == null) return false;
+              return range.end.difference(range.start).inMinutes ==
                   roomItem.includedDurationMinutes!;
             }).toList()
           : roomSlots;
@@ -284,16 +265,15 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       stepSlots[step] = slots;
     }
 
-    // Tự động chọn mặc định các khung giờ theo thứ tự thời gian giữa các bước
+    // Tự động chọn mặc định các khung giờ theo thứ tự thời gian (UTC) giữa các bước
     DateTime? previousEnd;
     for (final step in stepNumbers) {
       final slots = stepSlots[step] ?? const [];
       ProviderSpaceAvailabilityResponseDTO? chosen;
       for (final candidate in slots) {
-        final cStart =
-            _combineDateAndTime(candidate.date, candidate.startTime);
+        final cRange = candidate.utcTimeRange;
         if (previousEnd == null ||
-            (cStart != null && !cStart.isBefore(previousEnd))) {
+            (cRange != null && !cRange.start.isBefore(previousEnd))) {
           chosen = candidate;
           break;
         }
@@ -301,8 +281,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       chosen ??= slots.isNotEmpty ? slots.first : null;
       selectedAvailabilityByStep[step] = chosen?.availabilityId;
       if (chosen != null) {
-        previousEnd = _combineDateAndTime(chosen.date, chosen.endTime) ??
-            previousEnd;
+        previousEnd = chosen.utcTimeRange?.end ?? previousEnd;
       }
     }
 

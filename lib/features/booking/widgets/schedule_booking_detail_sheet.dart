@@ -165,7 +165,7 @@ Future<void> showScheduleBookingDetailSheet({
           const SizedBox(height: 12),
           _DetailRow(
             label: 'Ngày đặt:',
-            value: ScheduleHelpers.formatDateDisplay(booking.bookingDate),
+            value: ScheduleHelpers.formatBookingDateDisplay(booking),
           ),
           _DetailRow(
             label: 'Khung giờ:',
