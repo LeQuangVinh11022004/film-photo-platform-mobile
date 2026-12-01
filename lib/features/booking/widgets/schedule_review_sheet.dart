@@ -57,7 +57,7 @@ Future<bool?> showScheduleReviewSheet({
               ),
               const SizedBox(height: 6),
               Text(
-                '${booking.spaceName} • ${ScheduleHelpers.formatDateDisplay(booking.bookingDate)}',
+                '${booking.spaceName} • ${ScheduleHelpers.formatBookingDateDisplay(booking)}',
                 style: TextStyle(
                   fontSize: 13,
                   color: context.textSecColor,

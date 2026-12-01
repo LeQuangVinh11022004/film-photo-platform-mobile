@@ -135,20 +135,34 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (selectedAddons.isNotEmpty) ...[
+                if (selectedSubscription == null && selectedAddons.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
                     'Thiết bị đi kèm:',
                     style: TextStyle(color: context.textSecColor),
                   ),
                   const SizedBox(height: 8),
-                  ...selectedAddons.map((name) {
-                    final addon =
-                        availableAddons.firstWhere((a) => a['name'] == name);
+                  ...selectedAddons.map((addonKey) {
+                    final addon = availableAddons
+                        .where((a) {
+                          final eqId = a['equipmentId']?.toString() ?? '';
+                          final key = eqId.isNotEmpty
+                              ? eqId
+                              : (a['name']?.toString() ?? '');
+                          return key == addonKey;
+                        })
+                        .firstOrNull;
+                    if (addon == null) return const SizedBox.shrink();
+                    final name = addon['name']?.toString() ?? addonKey;
+                    final variant = addon['variant']?.toString() ?? '';
+                    final displayName =
+                        variant.isNotEmpty ? '$name ($variant)' : name;
                     final unitPrice = (addon['price'] as num).toDouble();
                     final isPerHour = addon['isPerHour'] == true;
                     final lineTotal =
                         isPerHour ? unitPrice * durationHours : unitPrice;
+                    final durLabel =
+                        slot['durationLabel']?.toString() ?? '${hours}h';
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 4, left: 8),
                       child: Row(
@@ -156,7 +170,9 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              isPerHour ? '• $name (x${hours}h)' : '• $name',
+                              isPerHour
+                                  ? '• $displayName (x$durLabel)'
+                                  : '• $displayName',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: context.textSecColor,
@@ -177,7 +193,8 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                     );
                   }),
                 ],
-                if (selectedChemicalQuantities.values.any((q) => q > 0)) ...[
+                if (selectedSubscription == null &&
+                    selectedChemicalQuantities.values.any((q) => q > 0)) ...[
                   const SizedBox(height: 12),
                   Text(
                     'Hóa chất phòng tối:',
@@ -292,30 +309,60 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  selectedSubscription != null
-                      ? 'Sử dụng Gói Subscription'
-                      : 'Tổng thanh toán',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      selectedSubscription != null
+                          ? 'Sử dụng Gói Subscription'
+                          : 'Tổng giá trị đơn',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      selectedSubscription != null
+                          ? '0đ (-1 lượt)'
+                          : NumberFormat.currency(locale: 'vi', symbol: 'đ')
+                              .format(totalPrice),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  selectedSubscription != null
-                      ? '0đ (-1 lượt)'
-                      : NumberFormat.currency(locale: 'vi', symbol: 'đ')
-                          .format(totalPrice),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                if (selectedSubscription == null && totalPrice > 0) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Đặt cọc thanh toán trước (30%)',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        NumberFormat.currency(locale: 'vi', symbol: 'đ')
+                            .format(totalPrice * 0.30),
+                        style: const TextStyle(
+                          fontSize: 13.5,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                ],
               ],
             ),
           ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),

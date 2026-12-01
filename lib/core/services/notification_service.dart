@@ -9,6 +9,7 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
+  int _notifSequence = 0;
 
   Future<void> init() async {
     if (_isInitialized) return;
@@ -46,38 +47,49 @@ class NotificationService {
 
   /// Show REAL Native Android & iOS Notification
   Future<void> showNativeNotification({required String title, required String body}) async {
-    await init();
+    try {
+      await init();
 
-    // Ensure permission is granted before showing
-    await requestPermission();
+      // Ensure permission is granted before showing
+      await requestPermission();
 
-    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
-      'film_platform_booking_channel_v2',
-      'Lịch Đặt Chỗ Film Platform',
-      channelDescription: 'Thông báo hệ thống cho lịch đặt studio, phòng tối và thiết bị',
-      importance: Importance.max,
-      priority: Priority.high,
-      ticker: 'Lịch đặt chỗ mới',
-      playSound: true,
-      enableVibration: true,
-      visibility: NotificationVisibility.public,
-      styleInformation: BigTextStyleInformation(''),
-    );
+      final AndroidNotificationDetails androidDetails =
+          AndroidNotificationDetails(
+        'film_platform_booking_channel_v2',
+        'Lịch Đặt Chỗ Film Platform',
+        channelDescription:
+            'Thông báo hệ thống cho lịch đặt studio, phòng tối và thiết bị',
+        importance: Importance.max,
+        priority: Priority.high,
+        ticker: 'Lịch đặt chỗ mới',
+        playSound: true,
+        enableVibration: true,
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(body),
+      );
 
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
-      android: androidDetails,
-      iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBadge: true),
-    );
+      final NotificationDetails platformChannelSpecifics = NotificationDetails(
+        android: androidDetails,
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentSound: true,
+          presentBadge: true,
+        ),
+      );
 
-    // Unique notification ID per second
-    final int notifId = (DateTime.now().millisecondsSinceEpoch / 1000).floor().remainder(100000);
+      final int notifId =
+          (DateTime.now().microsecondsSinceEpoch + (++_notifSequence))
+              .remainder(2147483647);
 
-    await _localNotifications.show(
-      notifId,
-      title,
-      body,
-      platformChannelSpecifics,
-    );
+      await _localNotifications.show(
+        notifId,
+        title,
+        body,
+        platformChannelSpecifics,
+      );
+    } catch (_) {
+      // Bỏ qua lỗi plugin trên nền tảng không hỗ trợ hoặc môi trường test.
+    }
   }
 
   /// Triggers device-level system notification banner when booking occurs
@@ -92,11 +104,12 @@ class NotificationService {
     showNativeNotification(title: title, body: body);
 
     // 2. Insert into in-app notification model list
+    final now = DateTime.now();
     final newNotif = NotificationItem(
-      id: 'NOTIF-${DateTime.now().millisecondsSinceEpoch}',
+      id: 'NOTIF-${now.microsecondsSinceEpoch}-${++_notifSequence}',
       title: title,
       body: body,
-      timeAgo: 'Vừa xong',
+      createdAt: now,
       type: NotificationType.booking,
       isRead: false,
       route: route,
@@ -104,5 +117,15 @@ class NotificationService {
     );
 
     NotificationItem.notifications.insert(0, newNotif);
+  }
+
+  /// Xóa thông báo của phiên cũ khi đăng xuất để tránh rò rỉ dữ liệu giữa các tài khoản.
+  Future<void> clear() async {
+    NotificationItem.notifications.clear();
+    if (_isInitialized) {
+      try {
+        await _localNotifications.cancelAll();
+      } catch (_) {}
+    }
   }
 }

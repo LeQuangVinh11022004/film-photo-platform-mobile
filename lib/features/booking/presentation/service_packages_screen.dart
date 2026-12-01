@@ -118,7 +118,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       context: context,
       title: 'Khởi Tạo Mua Gói Dịch Vụ! 📦',
       body: 'Combo ${pkg.name} đã được chọn. Chuyển sang thanh toán VNPay.',
-      route: '/payment',
+      route: '/service-packages',
     );
 
     final paid = await Navigator.push<bool>(
@@ -144,20 +144,33 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   Future<void> _showSubscriptionDetailModal(
     PhotographerPackageSubscriptionResponseDTO sub,
   ) async {
+    BuildContext? dialogCtx;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      ),
+      builder: (ctx) {
+        dialogCtx = ctx;
+        return const PopScope(
+          canPop: false,
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+        );
+      },
     );
 
-    final detailed =
-        await _apiService.getPackageSubscriptionDetail(sub.subscriptionId) ??
-            sub;
+    PhotographerPackageSubscriptionResponseDTO detailed = sub;
+    try {
+      detailed =
+          await _apiService.getPackageSubscriptionDetail(sub.subscriptionId) ??
+              sub;
+    } finally {
+      if (dialogCtx != null && dialogCtx!.mounted) {
+        Navigator.of(dialogCtx!).pop();
+      }
+    }
 
     if (!mounted) return;
-    Navigator.pop(context);
 
     await showServiceSubscriptionDetailSheet(
       context: context,
@@ -205,88 +218,100 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       return;
     }
 
+    BuildContext? dialogCtx;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      ),
+      builder: (ctx) {
+        dialogCtx = ctx;
+        return const PopScope(
+          canPop: false,
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+        );
+      },
     );
 
     final Map<int, List<ProviderSpaceAvailabilityResponseDTO>> stepSlots = {};
     final Map<int, String?> selectedAvailabilityByStep = {};
     final Map<int, List<String>> equipmentIdsByStep = {};
 
-    for (final step in stepNumbers) {
-      final stepItems = sub.items.where((i) => i.stepOrder == step).toList();
-      final roomItem = stepItems.firstWhere(
-        (i) =>
-            i.componentType.toUpperCase() == 'STUDIO' ||
-            i.componentType.toUpperCase() == 'DARKROOM',
-        orElse: () => stepItems.first,
-      );
-      final equipItems = stepItems
-          .where((i) => i.componentType.toUpperCase() == 'EQUIPMENT')
-          .map((e) => e.resourceId)
-          .where((id) => id.isNotEmpty)
-          .toList();
+    try {
+      for (final step in stepNumbers) {
+        final stepItems = sub.items.where((i) => i.stepOrder == step).toList();
+        final roomItem = stepItems.firstWhere(
+          (i) =>
+              i.componentType.toUpperCase() == 'STUDIO' ||
+              i.componentType.toUpperCase() == 'DARKROOM',
+          orElse: () => stepItems.first,
+        );
+        final equipItems = stepItems
+            .where((i) => i.componentType.toUpperCase() == 'EQUIPMENT')
+            .map((e) => e.resourceId)
+            .where((id) => id.isNotEmpty)
+            .toList();
 
-      equipmentIdsByStep[step] = equipItems;
+        equipmentIdsByStep[step] = equipItems;
 
-      final equipAvailability =
-          <String, List<PhotographerEquipmentAvailabilityResponseDTO>>{};
-      for (final eqId in equipItems) {
-        equipAvailability[eqId] =
-            await _apiService.getEquipmentAvailability(equipmentId: eqId);
+        final equipAvailability =
+            <String, List<PhotographerEquipmentAvailabilityResponseDTO>>{};
+        for (final eqId in equipItems) {
+          equipAvailability[eqId] =
+              await _apiService.getEquipmentAvailability(equipmentId: eqId);
+        }
+
+        final roomSlots = await _apiService.getAvailableSlots(
+          spaceId: roomItem.resourceId,
+        );
+        final durationFilteredSlots = (roomItem.includedDurationMinutes != null &&
+                roomItem.includedDurationMinutes! > 0)
+            ? roomSlots.where((slot) {
+                final range = slot.utcTimeRange;
+                if (range == null) return false;
+                return range.end.difference(range.start).inMinutes ==
+                    roomItem.includedDurationMinutes!;
+              }).toList()
+            : roomSlots;
+        final slots = equipItems.isEmpty
+            ? durationFilteredSlots
+            : durationFilteredSlots
+                .where((slot) => _isRoomSlotCoveredByEquipment(
+                      slot,
+                      equipItems
+                          .map((id) => equipAvailability[id] ?? const [])
+                          .toList(),
+                    ))
+                .toList();
+        stepSlots[step] = slots;
       }
 
-      final roomSlots = await _apiService.getAvailableSlots(
-        spaceId: roomItem.resourceId,
-      );
-      final durationFilteredSlots = (roomItem.includedDurationMinutes != null &&
-              roomItem.includedDurationMinutes! > 0)
-          ? roomSlots.where((slot) {
-              final range = slot.utcTimeRange;
-              if (range == null) return false;
-              return range.end.difference(range.start).inMinutes ==
-                  roomItem.includedDurationMinutes!;
-            }).toList()
-          : roomSlots;
-      final slots = equipItems.isEmpty
-          ? durationFilteredSlots
-          : durationFilteredSlots
-              .where((slot) => _isRoomSlotCoveredByEquipment(
-                    slot,
-                    equipItems
-                        .map((id) => equipAvailability[id] ?? const [])
-                        .toList(),
-                  ))
-              .toList();
-      stepSlots[step] = slots;
-    }
-
-    // Tự động chọn mặc định các khung giờ theo thứ tự thời gian (UTC) giữa các bước
-    DateTime? previousEnd;
-    for (final step in stepNumbers) {
-      final slots = stepSlots[step] ?? const [];
-      ProviderSpaceAvailabilityResponseDTO? chosen;
-      for (final candidate in slots) {
-        final cRange = candidate.utcTimeRange;
-        if (previousEnd == null ||
-            (cRange != null && !cRange.start.isBefore(previousEnd))) {
-          chosen = candidate;
-          break;
+      // Tự động chọn mặc định các khung giờ theo thứ tự thời gian (UTC) giữa các bước
+      DateTime? previousEnd;
+      for (final step in stepNumbers) {
+        final slots = stepSlots[step] ?? const [];
+        ProviderSpaceAvailabilityResponseDTO? chosen;
+        for (final candidate in slots) {
+          final cRange = candidate.utcTimeRange;
+          if (previousEnd == null ||
+              (cRange != null && !cRange.start.isBefore(previousEnd))) {
+            chosen = candidate;
+            break;
+          }
+        }
+        chosen ??= slots.isNotEmpty ? slots.first : null;
+        selectedAvailabilityByStep[step] = chosen?.availabilityId;
+        if (chosen != null) {
+          previousEnd = chosen.utcTimeRange?.end ?? previousEnd;
         }
       }
-      chosen ??= slots.isNotEmpty ? slots.first : null;
-      selectedAvailabilityByStep[step] = chosen?.availabilityId;
-      if (chosen != null) {
-        previousEnd = chosen.utcTimeRange?.end ?? previousEnd;
+    } finally {
+      if (dialogCtx != null && dialogCtx!.mounted) {
+        Navigator.of(dialogCtx!).pop();
       }
     }
 
     if (!mounted) return;
-    Navigator.pop(context);
 
     final redeemed = await showServiceRedeemSubscriptionSheet(
       context: context,

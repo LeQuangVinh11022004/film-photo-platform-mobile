@@ -12,8 +12,10 @@ class TimezoneUtils {
     final clean = date.trim().split('T').first;
     final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(clean);
     if (match == null) return null;
+    final year = int.parse(match.group(1)!);
+    if (year < 1900) return null;
     return (
-      year: int.parse(match.group(1)!),
+      year: year,
       month: int.parse(match.group(2)!),
       day: int.parse(match.group(3)!),
     );
@@ -225,7 +227,7 @@ class TimezoneUtils {
       s.minute,
       s.second,
     );
-    final endLocal = DateTime(
+    var endLocal = DateTime(
       d.year,
       d.month,
       d.day,
@@ -233,14 +235,21 @@ class TimezoneUtils {
       e.minute,
       e.second,
     );
+    if (!endLocal.isAfter(startLocal)) {
+      endLocal = endLocal.add(const Duration(days: 1));
+    }
 
     final startUtc = startLocal.toUtc();
     final endUtc = endLocal.toUtc();
     final utcStartDate = formatUtcDate(startUtc);
     final utcEndDate = formatUtcDate(endUtc);
-    if (utcStartDate != utcEndDate) {
+    final endsExactlyAtNextUtcMidnight = endUtc.hour == 0 &&
+        endUtc.minute == 0 &&
+        endUtc.second == 0 &&
+        utcEndDate == formatUtcDate(startUtc.add(const Duration(days: 1)));
+    if (utcStartDate != utcEndDate && !endsExactlyAtNextUtcMidnight) {
       throw const FormatException(
-        'This time range crosses UTC midnight. Please split it into two slots around 07:00 local time.',
+        'Khung giờ này vắt qua 00:00 UTC (07:00 giờ Việt Nam). Vui lòng tách thành 2 khung giờ quanh mốc 07:00.',
       );
     }
 

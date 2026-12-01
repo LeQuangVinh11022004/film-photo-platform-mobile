@@ -23,8 +23,12 @@ Future<void> showScheduleAllBookingsSheet({
       builder: (sheetCtx, setModalState) {
         List<BookingResponseDTO> list = List.from(bookings);
         if (filterIndex == 1) {
-          list =
-              list.where((s) => s.status.toUpperCase() == 'CONFIRMED').toList();
+          list = list.where((s) {
+            final st = s.status.toUpperCase();
+            return st == 'CONFIRMED' ||
+                st == 'IN_PROGRESS' ||
+                st == 'COMPLETED';
+          }).toList();
         } else if (filterIndex == 2) {
           list = list.where((s) {
             final st = s.status.toUpperCase();
@@ -47,7 +51,7 @@ Future<void> showScheduleAllBookingsSheet({
               borderRadius: BorderRadius.circular(20),
             ),
             labelStyle: TextStyle(
-              color: isSelected ? context.cardColor : context.textColor,
+              color: isSelected ? Colors.white : context.textColor,
               fontWeight: FontWeight.bold,
               fontSize: 13,
             ),

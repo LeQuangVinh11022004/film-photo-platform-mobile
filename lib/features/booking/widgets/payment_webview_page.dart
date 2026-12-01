@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
@@ -37,7 +36,8 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
         NavigationDelegate(
           onNavigationRequest: (request) {
             if (_isReturnUrl(request.url)) {
-              _scheduleReturnCheck(request.url);
+              _tryResolveFromCurrentPage(request.url);
+              return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
           },
@@ -112,21 +112,33 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
       if (_isReturnUrl(url)) {
         final uri = Uri.tryParse(url);
         if (uri != null) {
+          final qp = uri.queryParameters;
+          if (qp['vnp_ResponseCode'] != null &&
+              qp['vnp_ResponseCode'] != '00') {
+            final code = qp['vnp_ResponseCode'];
+            _popWithResult(
+              PaymentConfirmationResult(
+                isConfirmed: false,
+                status: 'Failed',
+                message: code == '24'
+                    ? 'Bạn đã hủy giao dịch thanh toán VNPay.'
+                    : 'Giao dịch VNPay không thành công (Mã: $code).',
+              ),
+            );
+            return;
+          }
           final verified =
               await widget.paymentService.verifyReturnEndpoint(uri);
           if (verified != null) {
             _popWithResult(verified);
             return;
           }
-          final qp = uri.queryParameters;
-          if (qp['vnp_ResponseCode'] != null &&
-              qp['vnp_ResponseCode'] != '00') {
+          if (qp['vnp_ResponseCode'] == '00') {
             _popWithResult(
-              PaymentConfirmationResult(
+              const PaymentConfirmationResult(
                 isConfirmed: false,
-                status: 'Failed',
-                message:
-                    'Giao dịch VNPay không thành công (Mã: ${qp['vnp_ResponseCode']}).',
+                status: 'Pending',
+                message: 'Đã nhận phản hồi từ VNPay, đang đối soát giao dịch.',
               ),
             );
             return;
@@ -151,21 +163,13 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
   }
 
   Future<void> _openInExternalBrowser(Uri uri) async {
-    try {
-      final launched =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!launched && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể mở liên kết trình duyệt.')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lỗi mở trình duyệt: $e')),
-        );
-      }
-    }
+    _popWithResult(
+      const PaymentConfirmationResult(
+        isConfirmed: false,
+        status: 'ExternalBrowser',
+        message: 'Chuyển sang trình duyệt ngoài.',
+      ),
+    );
   }
 
   @override

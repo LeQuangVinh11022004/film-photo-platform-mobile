@@ -103,10 +103,13 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
       for (final img in sorted) {
         if (img.imageUrl.trim().isNotEmpty) {
+          final rawCaption = img.caption?.trim() ?? '';
+          final initialCaption =
+              rawCaption == existing.title.trim() ? '' : rawCaption;
           _selectedImages.add(
             _DraftPostImage(
               uploadedUrl: img.imageUrl.trim(),
-              initialCaption: img.caption ?? '',
+              initialCaption: initialCaption,
             ),
           );
         }
@@ -274,6 +277,23 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         return;
       }
 
+      if (preparedImage.bytes.length > 10 * 1024 * 1024) {
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _submittingStatus = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Ảnh #${idx + 1} vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
+
       if (!mounted) return;
       setState(() {
         _submittingStatus =
@@ -372,8 +392,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
             MediaQuery.viewPaddingOf(context).bottom,
           );
 
-    return Scaffold(
-      backgroundColor: context.bgColor,
+    return PopScope(
+      canPop: !_isSubmitting,
+      child: Scaffold(
+        backgroundColor: context.bgColor,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: context.cardColor,
@@ -625,6 +647,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                   ),
           ),
         ),
+      ),
       ),
     );
   }

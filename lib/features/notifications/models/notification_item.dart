@@ -4,7 +4,8 @@ class NotificationItem {
   final String id;
   final String title;
   final String body;
-  final String timeAgo;
+  final String _fallbackTimeAgo;
+  final DateTime? createdAt;
   final NotificationType type;
   bool isRead;
   final String? route;
@@ -14,12 +15,23 @@ class NotificationItem {
     required this.id,
     required this.title,
     required this.body,
-    required this.timeAgo,
+    String timeAgo = 'Vừa xong',
+    this.createdAt,
     required this.type,
     this.isRead = false,
     this.route,
     this.routeArgs,
-  });
+  }) : _fallbackTimeAgo = timeAgo;
+
+  String get timeAgo {
+    final ts = createdAt;
+    if (ts == null) return _fallbackTimeAgo;
+    final diff = DateTime.now().difference(ts);
+    if (diff.inMinutes < 1) return 'Vừa xong';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
+    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
+    return '${diff.inDays} ngày trước';
+  }
 
   String get typeName {
     switch (type) {

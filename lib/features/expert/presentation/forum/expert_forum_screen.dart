@@ -240,8 +240,15 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
     }
   }
 
+  final Set<String> _likingPostIds = {};
+
   Future<void> _handleLike(BlogPost post) async {
-    if (!post.isCommunityPost || post.id.length < 32) return;
+    if (!post.isCommunityPost ||
+        post.id.length < 32 ||
+        _likingPostIds.contains(post.id)) {
+      return;
+    }
+    _likingPostIds.add(post.id);
     final wasLiked = post.userReaction == 'like';
     setState(() {
       if (wasLiked) {
@@ -253,22 +260,26 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
       }
     });
 
-    final ok = wasLiked
-        ? await _apiService.unlikePost(post.id)
-        : await _apiService.likePost(post.id);
+    try {
+      final ok = wasLiked
+          ? await _apiService.unlikePost(post.id)
+          : await _apiService.likePost(post.id);
 
-    if (!ok && mounted) {
-      setState(() {
-        if (wasLiked) {
-          post.userReaction = 'like';
-          post.likes++;
-        } else {
-          post.userReaction = null;
-          if (post.likes > 0) post.likes--;
-        }
-      });
-    } else {
-      _loadMyPosts(silent: true);
+      if (!ok && mounted) {
+        setState(() {
+          if (wasLiked) {
+            post.userReaction = 'like';
+            post.likes++;
+          } else {
+            post.userReaction = null;
+            if (post.likes > 0) post.likes--;
+          }
+        });
+      } else {
+        _loadMyPosts(silent: true);
+      }
+    } finally {
+      _likingPostIds.remove(post.id);
     }
   }
 
@@ -291,16 +302,28 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
     CommunityPostResponseDTO? loaded = myPost;
     final targetId = myPost?.postId ?? post?.id ?? '';
     if (targetId.length >= 32) {
+      BuildContext? dialogCtx;
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const Center(
-          child: CircularProgressIndicator(color: _accent),
-        ),
+        builder: (ctx) {
+          dialogCtx = ctx;
+          return const PopScope(
+            canPop: false,
+            child: Center(
+              child: CircularProgressIndicator(color: _accent),
+            ),
+          );
+        },
       );
-      loaded = await _apiService.getPostDetail(targetId);
+      try {
+        loaded = await _apiService.getPostDetail(targetId);
+      } finally {
+        if (dialogCtx != null && dialogCtx!.mounted) {
+          Navigator.of(dialogCtx!).pop();
+        }
+      }
       if (!mounted) return;
-      Navigator.pop(context);
       if (loaded == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Không thể tải chi tiết bài viết.')),

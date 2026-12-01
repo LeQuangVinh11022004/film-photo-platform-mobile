@@ -42,7 +42,10 @@ Future<void> showProfileAccountSettingsSheet({
           ValueListenableBuilder<ThemeMode>(
             valueListenable: themeNotifier,
             builder: (context, currentMode, child) {
-              final isDark = currentMode == ThemeMode.dark;
+              final isDark = currentMode == ThemeMode.dark ||
+                  (currentMode == ThemeMode.system &&
+                      MediaQuery.platformBrightnessOf(context) ==
+                          Brightness.dark);
               return Container(
                 decoration: BoxDecoration(
                   color: context.cardColor,

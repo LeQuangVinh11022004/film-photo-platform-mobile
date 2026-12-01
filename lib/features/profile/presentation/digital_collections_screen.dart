@@ -159,7 +159,7 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(photo.filmStock, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.cardColor, fontSize: 11, fontWeight: FontWeight.w800)),
+                                      Text(photo.filmStock, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                                       SizedBox(height: 2),
                                       Text(photo.cameraUsed, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w500)),
                                     ],

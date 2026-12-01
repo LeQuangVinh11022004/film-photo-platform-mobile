@@ -128,8 +128,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
               ),
             ),
           ...availableAddons.map((addon) {
-            final name = addon['name'] as String;
-            final isSelected = selectedAddons.contains(name);
+            final eqId = addon['equipmentId']?.toString() ?? '';
+            final addonKey =
+                eqId.isNotEmpty ? eqId : (addon['name']?.toString() ?? '');
+            final isSelected = selectedAddons.contains(addonKey);
             final availabilityCount =
                 equipmentAvailabilityCounts[addon['equipmentId']];
 
@@ -137,7 +139,7 @@ class BookingFlowAddonsStep extends StatelessWidget {
               addon: addon,
               isSelected: isSelected,
               availabilityCount: availabilityCount,
-              onTap: () => onToggleAddon(name),
+              onTap: () => onToggleAddon(addonKey),
             );
           }).toList().animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),
           if (availableChemicals.isNotEmpty) ...[
@@ -278,7 +280,8 @@ class BookingFlowAddonsStep extends StatelessWidget {
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          onPressed: (maxQty <= 0 || qty < maxQty) &&
+                          onPressed: maxQty > 0 &&
+                                  qty < maxQty &&
                                   onChemicalQuantityChanged != null
                               ? () => onChemicalQuantityChanged!(
                                     chem.chemicalId,

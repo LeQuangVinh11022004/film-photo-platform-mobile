@@ -74,7 +74,9 @@ class PaymentOrderSummaryCard extends StatelessWidget {
           ),
           Divider(height: 24, color: context.dividerColor),
           _SummaryRow(
-            label: 'Tổng thanh toán:',
+            label: bookingId.isNotEmpty
+                ? 'Tiền đặt cọc (30%):'
+                : 'Tổng thanh toán:',
             value: formattedAmount,
             valueColor: AppColors.primary,
             fontSize: 15,

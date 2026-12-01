@@ -15,8 +15,10 @@ Future<void> showPaymentSuccessDialog({
     context: context,
     barrierDismissible: false,
     builder: (ctx) {
-      return AlertDialog(
-        backgroundColor: context.cardColor,
+      return PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: context.cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(color: context.borderColor),
@@ -129,6 +131,7 @@ Future<void> showPaymentSuccessDialog({
               ),
             ),
           ],
+        ),
         ),
       );
     },

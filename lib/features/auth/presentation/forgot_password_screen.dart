@@ -21,6 +21,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   void _handleSendResetLink() {
+    if (!_formKey.currentState!.validate()) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Khôi phục mật khẩu chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.'),
@@ -123,7 +124,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       if (value == null || value.trim().isEmpty) {
                         return 'Vui lòng nhập Email';
                       }
-                      if (!RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$')
+                      if (!RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$')
                           .hasMatch(value.trim())) {
                         return 'Email không hợp lệ';
                       }

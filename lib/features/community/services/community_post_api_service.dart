@@ -43,11 +43,7 @@ class CommunityPostApiService {
             const Duration(seconds: 60),
           );
       final response = await http.Response.fromStream(streamed);
-      Map<String, dynamic> json = {};
-      if (response.body.isNotEmpty) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) json = decoded;
-      }
+      final json = ApiClient.tryDecodeMap(response) ?? <String, dynamic>{};
 
       if ((response.statusCode == 201 || response.statusCode == 200) &&
           json['imageUrl'] is String &&
@@ -59,9 +55,10 @@ class CommunityPostApiService {
       }
       return {
         'success': false,
-        'message': json['message']?.toString() ??
-            json['detail']?.toString() ??
-            'Không thể tải ảnh lên (Mã lỗi: ${response.statusCode}).',
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: 'Không thể tải ảnh lên (Mã lỗi: ${response.statusCode}).',
+        ),
       };
     } on FormatException catch (e) {
       return {'success': false, 'message': e.message};

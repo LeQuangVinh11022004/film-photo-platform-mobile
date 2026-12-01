@@ -48,4 +48,14 @@ class FavoriteService {
       return true;
     }
   }
+
+  /// Xóa toàn bộ danh sách yêu thích trong phiên (khi đăng xuất / đổi tài khoản).
+  void clear() {
+    for (final item in favorites.value) {
+      item.isFavorite = false;
+    }
+    if (favorites.value.isNotEmpty) {
+      favorites.value = [];
+    }
+  }
 }

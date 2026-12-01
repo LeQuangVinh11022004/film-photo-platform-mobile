@@ -80,7 +80,8 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   }
 
   String _bookingsSignature(List<BookingResponseDTO> list) => list
-      .map((b) => '${b.bookingId}|${b.status}|${b.depositStatus}|${b.totalAmount}')
+      .map((b) =>
+          '${b.bookingId}|${b.status}|${b.sessionStatus}|${b.depositStatus}|${b.bookingDate}|${b.startTime}|${b.endTime}|${b.spaceId}|${b.totalAmount}')
       .join(';');
 
   Future<void> _fetchBookings({bool silent = false}) async {
@@ -130,15 +131,13 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
           _hasAutoSelectedInitialDate = true;
           final hasToday = loaded.any(
-            (b) => ScheduleHelpers.isSameDay(
-              ScheduleHelpers.bookingLocalDate(b),
-              _selectedDate,
+            (b) => ScheduleHelpers.bookingLocalDates(b).any(
+              (d) => ScheduleHelpers.isSameDay(d, _selectedDate),
             ),
           );
           if (!hasToday) {
             final parsedDates = loaded
-                .map(ScheduleHelpers.bookingLocalDate)
-                .whereType<DateTime>()
+                .expand(ScheduleHelpers.bookingLocalDates)
                 .toList()
               ..sort();
             if (parsedDates.isNotEmpty) {
@@ -202,10 +201,13 @@ class ScheduleScreenState extends State<ScheduleScreen> {
 
   List<BookingResponseDTO> get _bookingsForSelectedDate {
     return _bookings.where((b) {
-      final parsed = ScheduleHelpers.bookingLocalDate(b);
-      return ScheduleHelpers.isSameDay(parsed, _selectedDate);
+      return ScheduleHelpers.bookingLocalDates(b).any(
+        (d) => ScheduleHelpers.isSameDay(d, _selectedDate),
+      );
     }).toList();
   }
+
+  bool _isOpeningDetail = false;
 
   Future<void> _handleCancelBooking(
     BuildContext sheetContext,
@@ -330,12 +332,18 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   }
 
   Future<void> _showBookingDetailModal(BookingResponseDTO initialBooking) async {
+    if (_isOpeningDetail) return;
+    _isOpeningDetail = true;
     BookingResponseDTO booking = initialBooking;
-    // Gọi API GET /api/photographer/bookings/{bookingId} để lấy chi tiết mới nhất
-    final fresh =
-        await _bookingApiService.getBookingDetail(initialBooking.bookingId);
-    if (fresh != null) {
-      booking = fresh;
+    try {
+      // Gọi API GET /api/photographer/bookings/{bookingId} để lấy chi tiết mới nhất
+      final fresh =
+          await _bookingApiService.getBookingDetail(initialBooking.bookingId);
+      if (fresh != null) {
+        booking = fresh;
+      }
+    } finally {
+      _isOpeningDetail = false;
     }
     if (!mounted) return;
 
@@ -351,6 +359,9 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           MaterialPageRoute(
             builder: (context) => PaymentScreen(
               bookingId: booking.bookingId,
+              customItemName: booking.spaceName.isNotEmpty
+                  ? booking.spaceName
+                  : null,
               totalAmount: booking.depositAmount > 0
                   ? booking.depositAmount
                   : booking.totalAmount,

@@ -147,14 +147,16 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _openFullscreenGallery(index),
-                      child: Hero(
-                        tag: img == widget.item.imageUrl
-                            ? 'image_${widget.item.id}'
-                            : 'img_${img.hashCode}_$index',
-                        child: SafeNetworkImage(
-                          url: img,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
+                      child: HeroMode(
+                        enabled: index == safeCurrentIndex &&
+                            widget.allImages.length == 1,
+                        child: Hero(
+                          tag: 'image_${widget.item.id}',
+                          child: SafeNetworkImage(
+                            url: img,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     );

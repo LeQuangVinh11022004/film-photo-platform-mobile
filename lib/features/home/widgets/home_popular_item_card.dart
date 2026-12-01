@@ -40,14 +40,11 @@ class HomePopularItemCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Hero(
-              tag: 'image_${item.id}',
-              child: SafeNetworkImage(
-                url: item.imageUrl,
-                width: 80,
-                height: 80,
-                borderRadius: BorderRadius.circular(12),
-              ),
+            SafeNetworkImage(
+              url: item.imageUrl,
+              width: 80,
+              height: 80,
+              borderRadius: BorderRadius.circular(12),
             ),
             const SizedBox(width: 14),
             Expanded(

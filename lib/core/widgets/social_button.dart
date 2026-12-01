@@ -111,9 +111,9 @@ class SocialLoginRow extends StatelessWidget {
               const SnackBar(content: Text('Đăng nhập Apple chưa được hỗ trợ.')),
             );
           },
-          icon: const Icon(
+          icon: Icon(
             Icons.apple,
-            color: Colors.black,
+            color: context.textColor,
             size: 26,
           ),
         ),

@@ -127,9 +127,9 @@ class WorkshopRegistrationResponseDTO {
       photographerName: json['photographerName']?.toString() ?? 'Nhiếp ảnh gia',
       photographerUsername: json['photographerUsername']?.toString() ?? '',
       photographerAvatarUrl: json['photographerAvatarUrl']?.toString() ?? '',
-      registeredAt: json['registeredAt'] != null
-          ? (DateTime.tryParse(json['registeredAt'].toString()) ?? DateTime.now())
-          : DateTime.now(),
+      registeredAt:
+          TimezoneUtils.parseUtcIsoDate(json['registeredAt']?.toString()) ??
+              DateTime.now().toUtc(),
       status: json['status']?.toString() ?? 'REGISTERED',
       workshop: json['workshop'] is Map<String, dynamic>
           ? WorkshopResponseDTO.fromJson(

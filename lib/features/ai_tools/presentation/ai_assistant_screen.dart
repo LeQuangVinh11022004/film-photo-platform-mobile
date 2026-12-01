@@ -39,7 +39,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   }
 
   Future<void> _sendMessage(String text) async {
-    if (text.trim().isEmpty) return;
+    if (_isLoading || text.trim().isEmpty) return;
 
     setState(() {
       _messages.add({
@@ -214,7 +214,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                         Text(
                           msg['text'] as String,
                           style: TextStyle(
-                            color: isUser ? context.cardColor : context.textColor,
+                            color: isUser ? Colors.white : context.textColor,
                             fontSize: 15,
                             height: 1.5,
                             fontWeight: FontWeight.w500,
@@ -275,7 +275,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                         gradient: AppColors.primaryGradient,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.send_rounded, color: context.cardColor, size: 20),
+                      child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
                     ),
                   ),
                 ],

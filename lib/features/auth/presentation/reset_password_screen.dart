@@ -40,6 +40,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   void _handleResetPassword() {
+    if (!_formKey.currentState!.validate()) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Đặt lại mật khẩu chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.'),
@@ -47,8 +48,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  void _navigateToLogin() {
-    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+  void _navigateBack() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(context, '/login');
+    }
   }
 
   @override
@@ -70,7 +75,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 icon: const Icon(Icons.arrow_back, size: 20),
                 tooltip: 'Quay lại Đăng nhập',
                 color: context.textColor,
-                onPressed: _navigateToLogin,
+                onPressed: _navigateBack,
               ),
             ),
           ),
@@ -168,8 +173,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Vui lòng nhập mật khẩu mới';
                       }
-                      if (value.length < 6) {
-                        return 'Mật khẩu phải từ 6 ký tự trở lên';
+                      if (value.length < 8 || value.length > 72) {
+                        return 'Mật khẩu phải có từ 8 đến 72 ký tự';
                       }
                       return null;
                     },
@@ -208,7 +213,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       Icon(Icons.arrow_back, size: 16, color: context.textSecColor),
                       const SizedBox(width: 6),
                       GestureDetector(
-                        onTap: _navigateToLogin,
+                        onTap: _navigateBack,
                         child: const Text(
                           'Quay lại Đăng nhập',
                           style: TextStyle(

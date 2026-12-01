@@ -34,9 +34,9 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _name = 'Lê Hoàng Anh';
-  String _phone = '0901 234 567';
-  String _email = 'hoanganh.film@gmail.com';
+  String _name = 'Người dùng';
+  String _phone = '';
+  String _email = '';
   String _roleLabel = 'Nhiếp ảnh gia (Photographer)';
   bool _isExpertRole = false;
   int _totalBookingsCount = 0;
@@ -289,8 +289,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // image_picker có thể trả về file:// URI (hoặc dữ liệu cũ được lưu dưới dạng URI).
     // XFile chỉ nhận đường dẫn file thật, nếu không convert sẽ ném PathNotFoundException.
-    final localPath = SafeNetworkImage.extractLocalFilePath(pickedPath);
-    if (localPath == null || localPath.isEmpty) {
+    final localPath =
+        SafeNetworkImage.extractLocalFilePath(pickedPath) ?? pickedPath;
+    if (localPath.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Không tìm thấy ảnh đã chọn. Vui lòng chọn lại.'),

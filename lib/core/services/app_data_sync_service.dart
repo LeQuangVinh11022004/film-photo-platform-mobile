@@ -77,11 +77,14 @@ class AppDataSyncService extends ChangeNotifier {
     return DateTime.now().difference(pausedAt) >= minAwayDuration;
   }
 
-  @visibleForTesting
-  void resetForTesting() {
+  /// Đặt lại trạng thái đồng bộ khi đăng xuất phiên.
+  void reset() {
     for (final topic in DataSyncTopic.values) {
       _revisions[topic] = 0;
     }
     _lastBackgroundedAt = null;
   }
+
+  @visibleForTesting
+  void resetForTesting() => reset();
 }

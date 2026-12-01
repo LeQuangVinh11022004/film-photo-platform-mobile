@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/utils/image_upload_converter.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../auth/services/auth_service.dart';
 
 class AccountProfileResponseDTO {
@@ -33,9 +36,7 @@ class AccountProfileResponseDTO {
       email: json['email']?.toString() ?? '',
       role: json['role']?.toString() ?? '',
       avatarUrl: json['avatarUrl']?.toString() ?? '',
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.tryParse(json['updatedAt'].toString())
-          : null,
+      updatedAt: TimezoneUtils.parseUtcIsoDate(json['updatedAt']?.toString()),
     );
   }
 }
@@ -78,6 +79,43 @@ class AccountApiService {
   /// POST /api/account/me/avatar (multipart/form-data, field "file")
   Future<Map<String, dynamic>> uploadAvatar(XFile file) async {
     try {
+      Uint8List uploadBytes;
+      String uploadFilename;
+      MediaType? uploadMediaType;
+
+      try {
+        final prepared = await ImageUploadConverter.prepareForUpload(file);
+        uploadBytes = prepared.bytes;
+        uploadFilename = prepared.filename;
+        uploadMediaType = MediaType.parse(prepared.mimeType);
+      } on FormatException {
+        uploadBytes = await file.readAsBytes();
+        final rawName =
+            file.name.trim().isEmpty ? 'avatar.jpg' : file.name.trim();
+        final lower = rawName.toLowerCase();
+        if (lower.endsWith('.jpeg')) {
+          uploadFilename =
+              ImageUploadConverter.normalizeFilename(rawName, '.jpg');
+          uploadMediaType = MediaType('image', 'jpeg');
+        } else if (lower.endsWith('.png')) {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'png');
+        } else if (lower.endsWith('.webp')) {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'webp');
+        } else {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'jpeg');
+        }
+      }
+
+      if (uploadBytes.length > 5 * 1024 * 1024) {
+        return {
+          'success': false,
+          'message': 'Ảnh đại diện vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.',
+        };
+      }
+
       final baseUrl = _apiClient.baseUrl.replaceFirst(RegExp(r'/+$'), '');
       final request = http.MultipartRequest(
         'POST',
@@ -85,8 +123,9 @@ class AccountApiService {
       )..files.add(
           http.MultipartFile.fromBytes(
             'file',
-            await file.readAsBytes(),
-            filename: file.name.trim().isEmpty ? 'avatar.jpg' : file.name.trim(),
+            uploadBytes,
+            filename: uploadFilename,
+            contentType: uploadMediaType,
           ),
         );
 

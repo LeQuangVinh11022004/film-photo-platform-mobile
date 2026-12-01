@@ -110,8 +110,56 @@ class _ItemListScreenState extends State<ItemListScreen>
         _apiService.getDarkrooms(fromDate: fromDateStr, toDate: toDateStr),
       ]);
 
-      final rawStudios = results[0].map((e) => e.toBookingItem()).toList();
-      final rawDarkrooms = results[1].map((e) => e.toBookingItem()).toList();
+      List<ResourceItemResponseDTO> filterToLocalDates(
+        List<ResourceItemResponseDTO> list,
+      ) {
+        if (_selectedFromDate == null || _selectedToDate == null) return list;
+        final startDay = DateTime(
+          _selectedFromDate!.year,
+          _selectedFromDate!.month,
+          _selectedFromDate!.day,
+        );
+        final endExclusive = DateTime(
+          _selectedToDate!.year,
+          _selectedToDate!.month,
+          _selectedToDate!.day,
+        ).add(const Duration(days: 1));
+
+        final filtered = <ResourceItemResponseDTO>[];
+        for (final r in list) {
+          final matchingSlots = r.availableSlots.where((s) {
+            final localStart = s.startAt?.toLocal();
+            if (localStart == null) return false;
+            return !localStart.isBefore(startDay) &&
+                localStart.isBefore(endExclusive);
+          }).toList();
+          if (matchingSlots.isNotEmpty) {
+            filtered.add(
+              ResourceItemResponseDTO(
+                resourceId: r.resourceId,
+                resourceType: r.resourceType,
+                name: r.name,
+                description: r.description,
+                address: r.address,
+                capacity: r.capacity,
+                hourlyRate: r.hourlyRate,
+                providerName: r.providerName,
+                details: r.details,
+                images: r.images,
+                availableSlots: matchingSlots,
+              ),
+            );
+          }
+        }
+        return filtered;
+      }
+
+      final rawStudios = filterToLocalDates(results[0])
+          .map((e) => e.toBookingItem())
+          .toList();
+      final rawDarkrooms = filterToLocalDates(results[1])
+          .map((e) => e.toBookingItem())
+          .toList();
       final enrichedResults = await Future.wait([
         _apiService.enrichSpaceRatings(rawStudios),
         _apiService.enrichSpaceRatings(rawDarkrooms),

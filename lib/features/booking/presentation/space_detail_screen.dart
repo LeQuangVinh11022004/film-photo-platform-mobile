@@ -9,6 +9,7 @@ import '../models/booking_item.dart';
 import '../models/review_api_models.dart';
 import '../services/booking_api_service.dart';
 import '../services/review_api_service.dart';
+import '../widgets/schedule_formatters.dart';
 import '../widgets/space_detail_bottom_bar.dart';
 import '../widgets/space_detail_rentals_section.dart';
 import '../widgets/space_detail_reviews_section.dart';
@@ -158,8 +159,7 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
       final chemicals = results[3] as List<DarkroomChemicalResponseDTO>;
 
       final matchingBookings = (bookingsPage?.items ?? []).where((b) {
-        final status = b.status.toUpperCase();
-        if (status != 'CONFIRMED' && status != 'COMPLETED') return false;
+        if (!ScheduleHelpers.canReviewBooking(b)) return false;
         if (b.spaceId.toLowerCase() == spaceId.toLowerCase()) return true;
         return b.segments.any(
           (seg) =>

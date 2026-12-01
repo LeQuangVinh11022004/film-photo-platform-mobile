@@ -100,10 +100,10 @@ class ProfileHeaderCard extends StatelessWidget {
                         width: 3,
                       ),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.camera_alt_rounded,
                       size: 16,
-                      color: context.cardColor,
+                      color: Colors.white,
                     ),
                   ),
                 ),

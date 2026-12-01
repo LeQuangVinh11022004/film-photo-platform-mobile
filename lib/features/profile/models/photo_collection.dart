@@ -25,7 +25,7 @@ class PhotoCollection {
   final String albumName;
   final String coverImage;
   final String description;
-  final int photoCount;
+  final int _initialPhotoCount;
   final List<FilmPhoto> photos;
 
   PhotoCollection({
@@ -33,10 +33,16 @@ class PhotoCollection {
     required this.albumName,
     required this.coverImage,
     required this.description,
-    required this.photoCount,
+    int photoCount = 0,
     required this.photos,
-  });
+  }) : _initialPhotoCount = photoCount;
+
+  int get photoCount => photos.isNotEmpty ? photos.length : _initialPhotoCount;
 
   /// Danh sách album ảnh thực do người dùng tải lên (không dùng dữ liệu mẫu)
   static final List<PhotoCollection> collections = [];
+
+  static void clear() {
+    collections.clear();
+  }
 }
