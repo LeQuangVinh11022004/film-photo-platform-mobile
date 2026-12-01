@@ -5,18 +5,38 @@ import '../../../models/expert_workshop.dart';
 
 class WorkshopCard extends StatelessWidget {
   final ExpertWorkshop workshop;
+  final int? registeredCount;
   final VoidCallback onTap;
-  const WorkshopCard({super.key, required this.workshop, required this.onTap});
+
+  const WorkshopCard({
+    super.key,
+    required this.workshop,
+    this.registeredCount,
+    required this.onTap,
+  });
+
+  static (String, Color) _statusBadge(String raw) {
+    switch (raw.trim().toUpperCase()) {
+      case 'COMPLETED':
+        return ('Đã hoàn thành', Colors.green);
+      case 'CANCELLED':
+        return ('Đã hủy', Colors.orange);
+      default:
+        return ('Sắp diễn ra', const Color(0xFF7C5CFC));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFF7C5CFC);
+    final (statusLabel, accent) = _statusBadge(workshop.category);
+
     return Card(
       color: context.cardColor,
       elevation: 0,
+      margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: accent.withValues(alpha: .18)),
+        side: BorderSide(color: accent.withValues(alpha: 0.22)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -24,11 +44,11 @@ class WorkshopCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 4,
-                height: 70,
+                height: 64,
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(8),
@@ -39,38 +59,71 @@ class WorkshopCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      workshop.category.toUpperCase(),
-                      style: const TextStyle(
-                        color: accent,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .6,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        if (workshop.capacity > 0 || registeredCount != null)
+                          Text(
+                            workshop.capacity > 0
+                                ? '${registeredCount ?? 0}/${workshop.capacity} người'
+                                : '${registeredCount ?? 0} người',
+                            style: TextStyle(
+                              color: context.textSecColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       workshop.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textColor,
                         fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                        fontSize: 14.5,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 7),
                     Row(
                       children: [
                         Icon(
                           Icons.access_time_rounded,
-                          size: 15,
+                          size: 14,
                           color: context.textSecColor,
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          '${workshop.startTime} – ${workshop.endTime}',
-                          style: TextStyle(
-                            color: context.textSecColor,
-                            fontSize: 12,
+                        Expanded(
+                          child: Text(
+                            '${workshop.startTime} – ${workshop.endTime}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.textSecColor,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],
@@ -80,7 +133,7 @@ class WorkshopCard extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.location_on_outlined,
-                          size: 15,
+                          size: 14,
                           color: context.textSecColor,
                         ),
                         const SizedBox(width: 5),
@@ -100,6 +153,7 @@ class WorkshopCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
               Icon(Icons.chevron_right_rounded, color: context.textSecColor),
             ],
           ),

@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../community/presentation/community_screen.dart';
-import './schedules/expert_schedule_screen.dart';
-import './qa/expert_qa_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import './forum/expert_forum_screen.dart';
+import './schedules/expert_schedule_screen.dart';
 import 'expert_home_screen.dart';
 
 class ExpertNavigationScreen extends StatefulWidget {
@@ -47,12 +46,25 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     } else if (state == AppLifecycleState.resumed && mounted) {
       AppUpdateService().checkAndPromptUpdate(context);
       if (AppDataSyncService().shouldRefreshOnResume()) {
-        if (_currentIndex == 2) {
+        if (_currentIndex == 0) {
+          AppDataSyncService().notifyChanged(const {
+            DataSyncTopic.community,
+            DataSyncTopic.workshops,
+          });
+        } else if (_currentIndex == 1) {
+          AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
+        } else if (_currentIndex == 2) {
           AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
-        } else if (_currentIndex == 4) {
+        } else if (_currentIndex == 3) {
           AppDataSyncService().notifyChanged(const {DataSyncTopic.profile});
         }
       }
+    }
+  }
+
+  void _switchTab(int index) {
+    if (index >= 0 && index <= 3 && _currentIndex != index) {
+      setState(() => _currentIndex = index);
     }
   }
 
@@ -69,24 +81,20 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
         }
       },
       child: Scaffold(
-        // Nội dung có thể chạy phía dưới thanh điều hướng nổi.
         extendBody: true,
-
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            ExpertHomeScreen(),
-            ExpertScheduleScreen(),
-            CommunityScreen(),
-            ExpertQaScreen(),
-            ProfileScreen(),
+          children: [
+            ExpertHomeScreen(onSwitchTab: _switchTab),
+            const ExpertScheduleScreen(),
+            const ExpertForumScreen(),
+            const ProfileScreen(),
           ],
         ),
-
         bottomNavigationBar: SafeArea(
           child: Container(
             margin: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
               color: context.cardColor,
               borderRadius: BorderRadius.circular(32),
@@ -101,35 +109,37 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(
-                  index: 0,
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Home',
+                Flexible(
+                  child: _buildNavItem(
+                    index: 0,
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Home',
+                  ),
                 ),
-                _buildNavItem(
-                  index: 1,
-                  icon: Icons.calendar_today_outlined,
-                  activeIcon: Icons.calendar_month_rounded,
-                  label: 'Lịch trình',
+                Flexible(
+                  child: _buildNavItem(
+                    index: 1,
+                    icon: Icons.calendar_today_outlined,
+                    activeIcon: Icons.calendar_month_rounded,
+                    label: 'Lịch trình',
+                  ),
                 ),
-                _buildNavItem(
-                  index: 2,
-                  icon: Icons.article_outlined,
-                  activeIcon: Icons.article_rounded,
-                  label: 'Bài viết',
+                Flexible(
+                  child: _buildNavItem(
+                    index: 2,
+                    icon: Icons.forum_outlined,
+                    activeIcon: Icons.forum_rounded,
+                    label: 'Diễn đàn',
+                  ),
                 ),
-                _buildNavItem(
-                  index: 3,
-                  icon: Icons.forum_outlined,
-                  activeIcon: Icons.forum_rounded,
-                  label: 'Hỏi đáp',
-                ),
-                _buildNavItem(
-                  index: 4,
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Hồ sơ',
+                Flexible(
+                  child: _buildNavItem(
+                    index: 3,
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Hồ sơ',
+                  ),
                 ),
               ],
             ),
@@ -148,18 +158,15 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     final isSelected = _currentIndex == index;
 
     return GestureDetector(
-      onTap: () {
-        if (_currentIndex != index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        }
-      },
+      onTap: () => _switchTab(index),
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutQuint,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 14 : 10,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? _expertAccent.withValues(alpha: 0.12)
@@ -172,27 +179,24 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
             Icon(
               isSelected ? activeIcon : icon,
               color: isSelected ? _expertAccent : context.textSecColor,
-              size: 24,
+              size: 23,
             ),
-
-            // Mở rộng nhãn bằng animation khi chọn tab.
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutQuint,
-              child: isSelected
-                  ? Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: Text(
-                        label,
-                        style: const TextStyle(
-                          color: _expertAccent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            if (isSelected)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: _expertAccent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

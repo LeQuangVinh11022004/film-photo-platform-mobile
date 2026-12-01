@@ -51,8 +51,12 @@ class ProfileSettingsMenu extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            children: [
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
               _ProfileTile(
                 icon: Icons.person_outline_rounded,
                 title: 'Thông tin cá nhân',
@@ -127,7 +131,8 @@ class ProfileSettingsMenu extends StatelessWidget {
                 isDestructive: true,
                 onTap: onLogout,
               ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

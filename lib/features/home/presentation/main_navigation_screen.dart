@@ -4,6 +4,7 @@ import '../../../core/services/app_update_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../ai_tools/presentation/ai_tools_hub_screen.dart';
+import '../../booking/presentation/photographer_workshops_screen.dart';
 import '../../booking/presentation/schedule_screen.dart';
 import '../../community/presentation/community_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -19,7 +20,10 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
-  final GlobalKey<ScheduleScreenState> _scheduleKey = GlobalKey<ScheduleScreenState>();
+  final GlobalKey<ScheduleScreenState> _scheduleKey =
+      GlobalKey<ScheduleScreenState>();
+  final GlobalKey<PhotographerWorkshopsScreenState> _workshopsKey =
+      GlobalKey<PhotographerWorkshopsScreenState>();
 
   @override
   void initState() {
@@ -46,7 +50,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     } else if (state == AppLifecycleState.resumed && mounted) {
       AppUpdateService().checkAndPromptUpdate(context);
       if (AppDataSyncService().shouldRefreshOnResume()) {
-        // Chỉ kiểm tra im lặng đúng tab đang hiển thị sau khi người dùng quay lại app
         switch (_currentIndex) {
           case 0:
             AppDataSyncService().notifyChanged(const {DataSyncTopic.spaces});
@@ -54,10 +57,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           case 1:
             AppDataSyncService().notifyChanged(const {DataSyncTopic.bookings});
             break;
-          case 3:
-            AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
+          case 2:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
             break;
           case 4:
+            AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
+            break;
+          case 5:
             AppDataSyncService().notifyChanged(const {DataSyncTopic.profile});
             break;
         }
@@ -78,25 +84,25 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         }
       },
       child: Scaffold(
-        extendBody: true, // Cho phép nội dung trượt luồn dưới Bottom Navigation Bar
+        extendBody: true,
         body: IndexedStack(
           index: _currentIndex,
           children: [
             const HomeScreen(),
             ScheduleScreen(key: _scheduleKey),
+            PhotographerWorkshopsScreen(key: _workshopsKey),
             const AIToolsHubScreen(),
             const CommunityScreen(),
             const ProfileScreen(),
           ],
         ),
-        // Cải tiến Navbar dạng Floating Floating Capsule (Viên nhộng nổi)
         bottomNavigationBar: SafeArea(
           child: Container(
-            margin: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            margin: const EdgeInsets.only(left: 14, right: 14, bottom: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
             decoration: BoxDecoration(
               color: context.cardColor,
-              borderRadius: BorderRadius.circular(32), // Bo tròn cực độ dạng viên nhộng
+              borderRadius: BorderRadius.circular(32),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -106,13 +112,44 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               ],
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildNavItem(index: 0, icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Khám phá'),
-                _buildNavItem(index: 1, icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_month_rounded, label: 'Lịch đặt'),
-                _buildNavItem(index: 2, icon: Icons.auto_awesome_outlined, activeIcon: Icons.auto_awesome_rounded, label: 'AI Tools'),
-                _buildNavItem(index: 3, icon: Icons.forum_outlined, activeIcon: Icons.forum_rounded, label: 'Diễn đàn'),
-                _buildNavItem(index: 4, icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Cá nhân'),
+                _buildNavSlot(
+                  index: 0,
+                  icon: Icons.home_outlined,
+                  activeIcon: Icons.home_rounded,
+                  label: 'Khám phá',
+                ),
+                _buildNavSlot(
+                  index: 1,
+                  icon: Icons.calendar_today_outlined,
+                  activeIcon: Icons.calendar_month_rounded,
+                  label: 'Lịch đặt',
+                ),
+                _buildNavSlot(
+                  index: 2,
+                  icon: Icons.school_outlined,
+                  activeIcon: Icons.school_rounded,
+                  label: 'Workshop',
+                ),
+                _buildNavSlot(
+                  index: 3,
+                  icon: Icons.auto_awesome_outlined,
+                  activeIcon: Icons.auto_awesome_rounded,
+                  label: 'AI Tools',
+                ),
+                _buildNavSlot(
+                  index: 4,
+                  icon: Icons.forum_outlined,
+                  activeIcon: Icons.forum_rounded,
+                  label: 'Diễn đàn',
+                ),
+                _buildNavSlot(
+                  index: 5,
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
+                  label: 'Cá nhân',
+                ),
               ],
             ),
           ),
@@ -121,18 +158,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     );
   }
 
-  Widget _buildNavItem({
+  Widget _buildNavSlot({
     required int index,
     required IconData icon,
     required IconData activeIcon,
     required String label,
   }) {
     final isSelected = _currentIndex == index;
+    final item = _buildNavItem(
+      index: index,
+      icon: icon,
+      activeIcon: activeIcon,
+      label: label,
+      isSelected: isSelected,
+    );
+    return isSelected ? Flexible(child: item) : item;
+  }
 
+  Widget _buildNavItem({
+    required int index,
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+    required bool isSelected,
+  }) {
     return GestureDetector(
       onTap: () {
         if (index == 1 && _currentIndex != 1) {
           _scheduleKey.currentState?.refreshBookings();
+        } else if (index == 2 && _currentIndex != 2) {
+          _workshopsKey.currentState?.refreshWorkshops();
         }
         if (_currentIndex != index) {
           setState(() {
@@ -144,10 +199,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutQuint,
-        padding: EdgeInsets.symmetric(horizontal: isSelected ? 12 : 10, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 10 : 7,
+          vertical: 9,
+        ),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -155,31 +215,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             Icon(
               isSelected ? activeIcon : icon,
               color: isSelected ? AppColors.primary : context.textSecColor,
-              size: 24,
+              size: 22,
             ),
-            // Hiệu ứng mở rộng chữ khi được chọn (rất hiện đại)
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutQuint,
-              child: isSelected
-                  ? Padding(
-                      padding: EdgeInsets.only(left: 6),
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            if (isSelected)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 5),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 }
-
-

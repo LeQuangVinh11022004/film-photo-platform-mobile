@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/services/app_data_sync_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/image_utils.dart';
 import '../../models/expert_workshop.dart';
@@ -17,6 +18,10 @@ class ExpertScheduleScreen extends StatefulWidget {
 
 class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
   final WorkshopApiService _workshopApi = WorkshopApiService();
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [DataSyncTopic.workshops];
+
   late DateTime _monday, _selected;
   List<ExpertWorkshop> _items = [];
   Map<String, WorkshopResponseDTO> _rawById = {};
@@ -28,7 +33,23 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
     final now = DateTime.now();
     _monday = _startOfWeek(now);
     _selected = DateTime(now.year, now.month, now.day);
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSync);
     _loadWorkshops();
+  }
+
+  @override
+  void dispose() {
+    _syncService.removeListener(_onDataSync);
+    super.dispose();
+  }
+
+  void _onDataSync() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _loadWorkshops();
+    }
   }
 
   DateTime _startOfWeek(DateTime d) {
@@ -240,6 +261,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
         item: item,
         rawStartsAt: raw?.startsAt,
         rawEndsAt: raw?.endsAt,
+        registeredCount: raw?.registeredCount,
       ),
     );
     if (!mounted || action == null) return;
@@ -320,7 +342,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Quản lý workshop và lịch tư vấn của bạn',
+                  'Quản lý lịch tổ chức workshop của bạn',
                   style: TextStyle(color: context.textSecColor, fontSize: 13),
                 ),
                 const SizedBox(height: 20),
@@ -329,6 +351,8 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                     Expanded(
                       child: Text(
                         '${_monthName(_monday.month)} ${_monday.year}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.textColor,
                           fontSize: 18,
@@ -337,6 +361,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       ),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
                         _monday = _monday.subtract(const Duration(days: 7));
                         _selected = _monday;
@@ -344,6 +369,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       icon: const Icon(Icons.chevron_left_rounded),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() {
                         _monday = _monday.add(const Duration(days: 7));
                         _selected = _monday;
@@ -351,6 +377,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       icon: const Icon(Icons.chevron_right_rounded),
                     ),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       tooltip: 'Về hôm nay',
                       onPressed: () => setState(() {
                         _monday = _startOfWeek(today);
@@ -498,6 +525,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: WorkshopCard(
                         workshop: e,
+                        registeredCount: _rawById[e.id]?.registeredCount,
                         onTap: () => _details(e),
                       ),
                     ),
@@ -535,12 +563,16 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                         ),
                       ),
                       ...events.map(
-                        (e) => WorkshopCard(
-                          workshop: e,
-                          onTap: () {
-                            setState(() => _selected = d);
-                            _details(e);
-                          },
+                        (e) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: WorkshopCard(
+                            workshop: e,
+                            registeredCount: _rawById[e.id]?.registeredCount,
+                            onTap: () {
+                              setState(() => _selected = d);
+                              _details(e);
+                            },
+                          ),
                         ),
                       ),
                     ],
