@@ -95,6 +95,12 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
               'comment': (r.comment != null && r.comment!.trim().isNotEmpty)
                   ? r.comment!.trim()
                   : '',
+              'providerReply': r.hasProviderReply
+                  ? r.providerReply!.trim()
+                  : null,
+              'providerRepliedAt': r.providerRepliedAt != null
+                  ? SpaceReviewResponseDTO.formatTimeAgo(r.providerRepliedAt!)
+                  : null,
               'isApi': true,
             })
         .toList();
@@ -108,6 +114,9 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
       if (args is BookingItem) {
         _item = args;
         _isInitialized = true;
+        if (_item.category == BookingCategory.studio) {
+          FavoriteService().syncFavoriteStudioIds();
+        }
         _loadSpaceReviewsAndBookings();
       }
     }
@@ -227,7 +236,6 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
           );
           if (matched.isNotEmpty && mounted) {
             final updated = matched.first.toBookingItem();
-            updated.isFavorite = FavoriteService().isFavorite(updated.id);
             setState(() {
               _item = updated.copyWith(
                 rating: _item.rating,

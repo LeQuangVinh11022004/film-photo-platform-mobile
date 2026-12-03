@@ -1,10 +1,10 @@
 import 'package:film_photography_platform/core/services/favorite_service.dart';
+import 'package:film_photography_platform/core/services/notification_service.dart';
 import 'package:film_photography_platform/features/auth/presentation/login_screen.dart';
 import 'package:film_photography_platform/features/auth/presentation/register_screen.dart';
 import 'package:film_photography_platform/features/auth/presentation/forgot_password_screen.dart';
 import 'package:film_photography_platform/features/auth/presentation/reset_password_screen.dart';
 import 'package:film_photography_platform/features/auth/services/auth_service.dart';
-import 'package:film_photography_platform/features/booking/models/booking_item.dart';
 import 'package:film_photography_platform/features/expert/models/expert_application_state.dart';
 import 'package:film_photography_platform/features/notifications/models/notification_item.dart';
 import 'package:film_photography_platform/features/profile/models/photo_collection.dart';
@@ -58,21 +58,8 @@ void main() {
   });
 
   test('logout clears cross-account singleton state', () async {
-    FavoriteService().add(
-      BookingItem(
-        id: 'sp-1',
-        name: 'Studio 1',
-        category: BookingCategory.studio,
-        location: 'Q1',
-        pricePerHour: 100000,
-        rating: 4.9,
-        reviewCount: 5,
-        imageUrl: '',
-        description: 'desc',
-        amenities: const [],
-        previewImages: const [],
-      ),
-    );
+    FavoriteService().favoriteStudioIds.value = {'sp-1'};
+    NotificationService().unreadCount.value = 3;
     NotificationItem.notifications.add(
       NotificationItem(
         id: 'n-1',
@@ -95,7 +82,8 @@ void main() {
 
     await AuthService().logout();
 
-    expect(FavoriteService().favorites.value, isEmpty);
+    expect(FavoriteService().favoriteStudioIds.value, isEmpty);
+    expect(NotificationService().unreadCount.value, 0);
     expect(NotificationItem.notifications, isEmpty);
     expect(PhotoCollection.collections, isEmpty);
     expect(

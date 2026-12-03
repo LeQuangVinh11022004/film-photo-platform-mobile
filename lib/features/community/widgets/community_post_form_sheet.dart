@@ -63,6 +63,7 @@ class _CommunityPostFormScreen extends StatefulWidget {
 
 class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
   static const int _maxImages = 10;
+  static const int _maxContentLength = 4000;
   static const List<String> _defaultCategories = [
     'Kỹ thuật chụp Film',
     'Tráng rọi Phòng tối',
@@ -222,6 +223,16 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Nhập nội dung và tiêu đề tối đa 255 ký tự.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    if (content.length > _maxContentLength) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nội dung bài đăng tối đa $_maxContentLength ký tự.'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -491,6 +502,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
               TextField(
                 controller: _contentController,
                 enabled: !_isSubmitting,
+                maxLength: _maxContentLength,
                 minLines: 6,
                 maxLines: 12,
                 decoration: InputDecoration(

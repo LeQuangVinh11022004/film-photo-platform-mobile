@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/services/favorite_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../booking/models/booking_api_models.dart';
@@ -92,7 +94,11 @@ class _HomeScreenState extends State<HomeScreen> {
     '📸 Studio',
     '🎞️ Phòng tối',
     '🎥 Thiết bị',
+    '❤️ Yêu thích',
   ];
+
+  final FavoriteService _favoriteService = FavoriteService();
+  final NotificationService _notificationService = NotificationService();
 
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -107,14 +113,21 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
     _syncService.addListener(_onDataSyncChanged);
+    _favoriteService.favoriteStudioIds.addListener(_onFavoritesChanged);
     _fetchApiResources();
   }
 
   @override
   void dispose() {
     _syncService.removeListener(_onDataSyncChanged);
+    _favoriteService.favoriteStudioIds.removeListener(_onFavoritesChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onFavoritesChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   void _onDataSyncChanged() {
@@ -153,6 +166,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _bookingApiService
             .getMyBookings(page: 1, pageSize: 50)
             .catchError((_) => null),
+        _favoriteService
+            .syncFavoriteStudioIds(forceRefresh: !silent)
+            .catchError((_) => <String>{}),
+        _notificationService.fetchUnreadCount().catchError((_) => 0),
       ]);
       final rawRatedSpaces = enrichedResults[0] as List<BookingItem>;
       final equipment = enrichedResults[1] as List<BookingItem>;
@@ -224,6 +241,8 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (_selectedCategoryIndex == 3) {
       list =
           list.where((e) => e.category == BookingCategory.equipment).toList();
+    } else if (_selectedCategoryIndex == 4) {
+      list = list.where((e) => _favoriteService.isFavorite(e.id)).toList();
     }
 
     if (_maxPriceFilter < _maxPriceLimit) {
@@ -302,8 +321,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final unreadNotifs =
-        NotificationItem.notifications.where((n) => !n.isRead).length;
     final filteredItems = _filteredItems;
     final popularItems = _popularItems;
 
@@ -319,12 +336,26 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             slivers: [
               SliverToBoxAdapter(
-                child: HomeTopHeader(
-                  currentLocation: _currentLocation,
-                  unreadNotifs: unreadNotifs,
-                  onLocationTap: _showLocationPicker,
-                  onNotificationTap: () =>
-                      Navigator.pushNamed(context, '/notifications'),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _notificationService.unreadCount,
+                  builder: (context, apiUnread, _) {
+                    final localUnread = NotificationItem.notifications
+                        .where((n) => !n.isRead)
+                        .length;
+                    final unreadNotifs =
+                        apiUnread > localUnread ? apiUnread : localUnread;
+                    return HomeTopHeader(
+                      currentLocation: _currentLocation,
+                      unreadNotifs: unreadNotifs,
+                      onLocationTap: _showLocationPicker,
+                      onNotificationTap: () async {
+                        await Navigator.pushNamed(context, '/notifications');
+                        if (mounted) {
+                          _notificationService.fetchUnreadCount();
+                        }
+                      },
+                    );
+                  },
                 ),
               ),
               SliverToBoxAdapter(
@@ -353,6 +384,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       _selectedCategoryIndex = index;
                       _popularPage = 1;
                     });
+                    if (index == 4) {
+                      _favoriteService.syncFavoriteStudioIds(
+                        forceRefresh: true,
+                      );
+                    }
                   },
                 ),
               ),
@@ -428,8 +464,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ? Container(
                                 height: 100,
                                 alignment: Alignment.center,
-                                child: const Text(
-                                  'Không tìm thấy kết quả phù hợp',
+                                child: Text(
+                                  _selectedCategoryIndex == 4
+                                      ? 'Chưa có không gian yêu thích nào'
+                                      : 'Không tìm thấy kết quả phù hợp',
                                 ),
                               )
                             : SizedBox(

@@ -136,7 +136,13 @@ Future<void> showProfileMyReviewsSheet({
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        spaceItem?.name ?? r.customerName,
+                                        spaceItem?.name ??
+                                            ((r.spaceName != null &&
+                                                    r.spaceName!
+                                                        .trim()
+                                                        .isNotEmpty)
+                                                ? r.spaceName!.trim()
+                                                : r.customerName),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -164,6 +170,66 @@ Future<void> showProfileMyReviewsSheet({
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: context.textSecColor,
+                                    ),
+                                  ),
+                                ],
+                                if (r.hasProviderReply) ...[
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary
+                                          .withValues(alpha: 0.06),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: AppColors.primary
+                                            .withValues(alpha: 0.16),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const Expanded(
+                                              child: Text(
+                                                'Phản hồi từ chủ không gian',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            if (r.providerRepliedAt != null) ...[
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                SpaceReviewResponseDTO
+                                                    .formatTimeAgo(
+                                                  r.providerRepliedAt!,
+                                                ),
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  color: context.textSecColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          r.providerReply!.trim(),
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: context.textColor,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
