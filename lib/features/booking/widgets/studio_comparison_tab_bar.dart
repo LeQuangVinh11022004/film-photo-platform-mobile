@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class StudioComparisonTabBar extends StatelessWidget {
@@ -52,7 +53,10 @@ class StudioComparisonTabBar extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Studio ($studioCount)',
+                        context.tr(
+                          'Studio ($studioCount)',
+                          'Studios ($studioCount)',
+                        ),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -90,7 +94,10 @@ class StudioComparisonTabBar extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Phòng Tối ($darkroomCount)',
+                        context.tr(
+                          'Phòng Tối ($darkroomCount)',
+                          'Darkrooms ($darkroomCount)',
+                        ),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,

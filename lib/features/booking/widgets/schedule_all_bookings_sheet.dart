@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import 'schedule_booking_card.dart';
@@ -21,6 +22,7 @@ Future<void> showScheduleAllBookingsSheet({
     ),
     builder: (sheetCtx) => StatefulBuilder(
       builder: (sheetCtx, setModalState) {
+        sheetCtx.isEnglish;
         List<BookingResponseDTO> list = List.from(bookings);
         if (filterIndex == 1) {
           list = list.where((s) {
@@ -82,7 +84,10 @@ Future<void> showScheduleAllBookingsSheet({
               ),
               const SizedBox(height: 20),
               Text(
-                'Tất Cả Lịch Đặt Chỗ (${list.length})',
+                sheetCtx.tr(
+                  'Tất Cả Lịch Đặt Chỗ (${list.length})',
+                  'All Bookings (${list.length})',
+                ),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -94,13 +99,19 @@ Future<void> showScheduleAllBookingsSheet({
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    buildFilterChip('Tất cả', 0),
+                    buildFilterChip(sheetCtx.tr('Tất cả', 'All'), 0),
                     const SizedBox(width: 8),
-                    buildFilterChip('Đã xác nhận', 1),
+                    buildFilterChip(
+                      sheetCtx.tr('Đã xác nhận', 'Confirmed'),
+                      1,
+                    ),
                     const SizedBox(width: 8),
-                    buildFilterChip('Chờ cọc / Xác nhận', 2),
+                    buildFilterChip(
+                      sheetCtx.tr('Chờ cọc / Xác nhận', 'Pending / Deposit'),
+                      2,
+                    ),
                     const SizedBox(width: 8),
-                    buildFilterChip('Đã hủy', 3),
+                    buildFilterChip(sheetCtx.tr('Đã hủy', 'Cancelled'), 3),
                   ],
                 ),
               ),
@@ -118,7 +129,10 @@ Future<void> showScheduleAllBookingsSheet({
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Không có lịch đặt nào',
+                              sheetCtx.tr(
+                                'Không có lịch đặt nào',
+                                'No bookings found',
+                              ),
                               style: TextStyle(
                                 color: context.textSecColor,
                                 fontWeight: FontWeight.bold,

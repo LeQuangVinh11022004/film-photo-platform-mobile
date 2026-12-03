@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -56,16 +57,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
     if (!mounted) return;
     setState(() => _isLoading = false);
+    final l10n = context.l10n;
 
     if (res['success'] == true) {
       toastification.show(
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đặt lại mật khẩu thành công'),
+        title: Text(l10n.resetSuccess),
         description: Text(
           res['message']?.toString() ??
-              'Bạn có thể đăng nhập bằng mật khẩu mới.',
+              l10n.resetSuccessDescription,
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -81,10 +83,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đặt lại mật khẩu thất bại'),
+        title: Text(l10n.resetFailed),
         description: Text(
           res['message']?.toString() ??
-              'Liên kết/token không hợp lệ hoặc đã hết hạn.',
+              l10n.resetInvalidToken,
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -103,6 +105,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
@@ -118,7 +121,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               ),
               child: IconButton(
                 icon: const Icon(Icons.arrow_back, size: 20),
-                tooltip: 'Quay lại Đăng nhập',
+                tooltip: l10n.backToLogin,
                 color: context.textColor,
                 onPressed: _navigateBack,
               ),
@@ -156,7 +159,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
                   // Title & Subtitle
                   Text(
-                    'Đặt Lại Mật Khẩu',
+                    l10n.resetTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,
@@ -167,7 +170,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Dán liên kết hoặc mã token từ email khôi phục, sau đó nhập mật khẩu mới của bạn.',
+                    l10n.resetDescription,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -181,16 +184,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   // Reset Token / Link Field
                   CustomTextField(
                     controller: _tokenController,
-                    hintText: 'Mã token hoặc đường dẫn từ email',
+                    hintText: l10n.resetTokenHint,
                     prefixIcon: Icons.vpn_key_outlined,
                     keyboardType: TextInputType.text,
                     validator: (value) {
                       final token = extractPasswordResetToken(value ?? '');
                       if (token.isEmpty) {
-                        return 'Vui lòng nhập mã token khôi phục';
+                        return l10n.resetTokenRequired;
                       }
                       if (token.length > 4096) {
-                        return 'Mã token vượt quá độ dài cho phép';
+                        return l10n.resetTokenTooLong;
                       }
                       return null;
                     },
@@ -200,17 +203,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   // New Password Field
                   CustomTextField(
                     controller: _newPasswordController,
-                    hintText: 'Mật khẩu mới',
+                    hintText: l10n.newPassword,
                     prefixIcon: Icons.lock_outline,
                     isPassword: true,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu mới';
+                        return l10n.newPasswordRequired;
                       }
                       if (value.length < 8 ||
                           value.length > 72 ||
                           utf8.encode(value).length > 72) {
-                        return 'Mật khẩu phải có từ 8 đến 72 ký tự';
+                        return l10n.passwordLength;
                       }
                       return null;
                     },
@@ -220,15 +223,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   // Confirm New Password Field
                   CustomTextField(
                     controller: _confirmPasswordController,
-                    hintText: 'Xác nhận mật khẩu mới',
+                    hintText: l10n.confirmNewPassword,
                     prefixIcon: Icons.lock_reset_outlined,
                     isPassword: true,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Vui lòng xác nhận mật khẩu mới';
+                        return l10n.confirmNewPasswordRequired;
                       }
                       if (value != _newPasswordController.text) {
-                        return 'Mật khẩu xác nhận không khớp';
+                        return l10n.passwordMismatch;
                       }
                       return null;
                     },
@@ -237,7 +240,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
                   // Reset Password Button
                   PrimaryButton(
-                    text: 'Cập nhật mật khẩu',
+                    text: l10n.updatePassword,
                     isLoading: _isLoading,
                     onPressed: _handleResetPassword,
                   ),
@@ -251,9 +254,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       const SizedBox(width: 6),
                       GestureDetector(
                         onTap: _navigateBack,
-                        child: const Text(
-                          'Quay lại Đăng nhập',
-                          style: TextStyle(
+                        child: Text(
+                          l10n.backToLogin,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,

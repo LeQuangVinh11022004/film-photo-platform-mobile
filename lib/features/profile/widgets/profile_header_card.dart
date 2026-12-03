@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -172,7 +173,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 if (!isExpertRole) ...[
                   _StatItem(
                     value: '$totalBookingsCount',
-                    label: 'Lịch đặt',
+                    label: context.tr('Lịch đặt', 'Bookings'),
                     onTap: onBookingsTap,
                   ),
                   Container(
@@ -182,7 +183,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   ),
                   _StatItem(
                     value: '$totalSubscriptionsCount',
-                    label: 'Gói đã mua',
+                    label: context.tr('Gói đã mua', 'Packages'),
                     onTap: onSubscriptionsTap,
                   ),
                   Container(
@@ -193,7 +194,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 ],
                 _StatItem(
                   value: '$totalPostsCount',
-                  label: 'Bài đăng',
+                  label: context.tr('Bài đăng', 'Posts'),
                   onTap: onPostsTap,
                 ),
                 if (!isExpertRole) ...[
@@ -204,7 +205,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   ),
                   _StatItem(
                     value: averageReviewLabel,
-                    label: 'Đánh giá',
+                    label: context.tr('Đánh giá', 'Rating'),
                     isStar: true,
                     onTap: onReviewsTap,
                   ),

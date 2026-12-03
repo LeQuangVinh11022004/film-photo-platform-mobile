@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -34,7 +35,7 @@ Future<void> showCommunityShareSheet({
             ),
             const SizedBox(height: 20),
             Text(
-              'Chia Sẻ Bài Viết',
+              sheetCtx.tr('Chia Sẻ Bài Viết', 'Share Post'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -50,9 +51,12 @@ Future<void> showCommunityShareSheet({
                 backgroundColor: context.inputColor,
                 child: const Icon(Icons.copy_rounded, color: AppColors.primary),
               ),
-              title: const Text(
-                'Sao chép liên kết',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              title: Text(
+                sheetCtx.tr('Sao chép liên kết', 'Copy link'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
               onTap: () {
                 Navigator.pop(sheetCtx);

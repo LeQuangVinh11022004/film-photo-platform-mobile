@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
@@ -24,15 +25,19 @@ void _cancelLog(String message) {
   }
 }
 
+enum _BookingLoadError { unavailable, unexpected }
+
 class ScheduleScreen extends StatefulWidget {
-  const ScheduleScreen({super.key});
+  final BookingApiService? bookingApiService;
+
+  const ScheduleScreen({super.key, this.bookingApiService});
 
   @override
   State<ScheduleScreen> createState() => ScheduleScreenState();
 }
 
 class ScheduleScreenState extends State<ScheduleScreen> {
-  final BookingApiService _bookingApiService = BookingApiService();
+  late final BookingApiService _bookingApiService;
   final ReviewApiService _reviewApiService = ReviewApiService();
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -51,13 +56,16 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   Map<String, String> _spaceImageMap = {};
   Map<String, String> _spaceTypeMap = {};
   bool _isLoading = true;
-  String? _errorMessage;
+  _BookingLoadError? _loadError;
   bool _isCancelling = false;
   bool _hasAutoSelectedInitialDate = false;
+  int _fetchGeneration = 0;
+  String? _pendingCreatedBookingId;
 
   @override
   void initState() {
     super.initState();
+    _bookingApiService = widget.bookingApiService ?? BookingApiService();
     final now = TimezoneUtils.vietnamNow();
     _currentMonth = DateTime(now.year, now.month, 1);
     _selectedDate = DateTime(now.year, now.month, now.day);
@@ -75,6 +83,10 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   void _onDataSyncChanged() {
     if (!mounted) return;
     if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      if (_syncService.latestCreatedBookingRevision >
+          (_seenSyncRevisions[DataSyncTopic.bookings] ?? 0)) {
+        _pendingCreatedBookingId = _syncService.latestCreatedBookingId;
+      }
       _syncService.markSynced(_syncTopics, _seenSyncRevisions);
       _fetchBookings(silent: true);
     }
@@ -86,10 +98,11 @@ class ScheduleScreenState extends State<ScheduleScreen> {
       .join(';');
 
   Future<void> _fetchBookings({bool silent = false}) async {
+    final generation = ++_fetchGeneration;
     if (!silent) {
       setState(() {
         _isLoading = true;
-        _errorMessage = null;
+        _loadError = null;
       });
     }
 
@@ -99,7 +112,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         _bookingApiService.getStudios(),
         _bookingApiService.getDarkrooms(),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _fetchGeneration) return;
 
       final result = results[0] as PagedResponseDTO<BookingResponseDTO>?;
       final studios = results[1] as List<ResourceItemResponseDTO>;
@@ -128,8 +141,19 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         final loaded = result.items;
         DateTime nextSelected = _selectedDate;
         DateTime nextMonth = _currentMonth;
+        final createdId = _pendingCreatedBookingId;
+        final created = createdId == null
+            ? null
+            : loaded.where((booking) => booking.bookingId == createdId).firstOrNull;
+        final createdDate =
+            created == null ? null : ScheduleHelpers.bookingLocalDate(created);
 
-        if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
+        if (createdDate != null) {
+          nextSelected = createdDate;
+          nextMonth = DateTime(createdDate.year, createdDate.month, 1);
+          _pendingCreatedBookingId = null;
+          _hasAutoSelectedInitialDate = true;
+        } else if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
           _hasAutoSelectedInitialDate = true;
           final hasToday = loaded.any(
             (b) => ScheduleHelpers.bookingLocalDates(b).any(
@@ -154,7 +178,8 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           }
         }
 
-        final changed = !silent ||
+        final changed = !silent || _isLoading || _loadError != null ||
+            createdDate != null ||
             _bookingsSignature(loaded) != _bookingsSignature(_bookings);
         if (changed) {
           setState(() {
@@ -164,23 +189,23 @@ class ScheduleScreenState extends State<ScheduleScreen> {
             _selectedDate = nextSelected;
             _currentMonth = nextMonth;
             _isLoading = false;
+            _loadError = null;
           });
         }
-      } else if (!silent) {
+      } else {
         setState(() {
-          _bookings = [];
           _spaceImageMap = imgMap;
           _spaceTypeMap = typeMap;
           _isLoading = false;
-          _errorMessage = 'Không thể tải danh sách lịch đặt.';
+          _loadError = _BookingLoadError.unavailable;
         });
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _fetchGeneration) return;
+      debugPrint('Không thể tải lịch đặt: $e');
       setState(() {
-        _bookings = [];
         _isLoading = false;
-        _errorMessage = 'Đã xảy ra lỗi khi tải lịch đặt.';
+        _loadError = _BookingLoadError.unexpected;
       });
     }
   }
@@ -223,21 +248,27 @@ class ScheduleScreenState extends State<ScheduleScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Hủy lịch đặt?'),
-          content: const Text(
-            'Bạn chỉ có thể hủy trước khi bắt đầu và check-in. '
-            'Tiền cọc đã thanh toán được hoàn 100% trước ít nhất 48 giờ, '
-            '50% từ 24 đến dưới 48 giờ, và không hoàn dưới 24 giờ. '
-            'Với đơn dùng gói, lượt sử dụng có thể được hoàn lại.',
+          title: Text(dialogContext.tr('Hủy lịch đặt?', 'Cancel booking?')),
+          content: Text(
+            dialogContext.tr(
+              'Bạn chỉ có thể hủy trước khi bắt đầu và check-in. '
+              'Tiền cọc đã thanh toán được hoàn 100% trước ít nhất 48 giờ, '
+              '50% từ 24 đến dưới 48 giờ, và không hoàn dưới 24 giờ. '
+              'Với đơn dùng gói, lượt sử dụng có thể được hoàn lại.',
+              'You can only cancel before the session starts and before check-in. '
+              'Paid deposits are refunded 100% if cancelled at least 48 hours in advance, '
+              '50% from 24 to under 48 hours, and non-refundable under 24 hours. '
+              'For package bookings, the package use may be restored.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Quay lại'),
+              child: Text(dialogContext.tr('Quay lại', 'Back')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Xác nhận hủy'),
+              child: Text(dialogContext.tr('Xác nhận hủy', 'Confirm cancel')),
             ),
           ],
         ),
@@ -265,17 +296,30 @@ class ScheduleScreenState extends State<ScheduleScreen> {
             result['cancellation'] as BookingCancellationResponseDTO;
         await _fetchBookings();
         if (!mounted) return;
+        final refundStatusText = cancellation.refundStatus == 'PENDING_MANUAL'
+            ? context.tr('chờ xử lý thủ công', 'pending manual processing')
+            : cancellation.refundStatus;
         final refundMessage = cancellation.packageUseRestored
-            ? ' Lượt sử dụng gói đã được hoàn lại.'
+            ? context.tr(
+                ' Lượt sử dụng gói đã được hoàn lại.',
+                ' Package use has been restored.',
+              )
             : cancellation.refundAmount > 0
-                ? ' Tiền hoàn: ${ScheduleHelpers.formatCurrency(cancellation.refundAmount)} '
-                    '(${cancellation.refundStatus == 'PENDING_MANUAL' ? 'chờ xử lý thủ công' : cancellation.refundStatus}).'
+                ? context.tr(
+                    ' Tiền hoàn: ${ScheduleHelpers.formatCurrency(cancellation.refundAmount)} ($refundStatusText).',
+                    ' Refund: ${ScheduleHelpers.formatCurrency(cancellation.refundAmount)} ($refundStatusText).',
+                  )
                 : '';
         toastification.show(
           context: context,
           type: ToastificationType.success,
           style: ToastificationStyle.flatColored,
-          title: const Text('Đã hủy lịch đặt thành công!'),
+          title: Text(
+            context.tr(
+              'Đã hủy lịch đặt thành công!',
+              'Booking cancelled successfully!',
+            ),
+          ),
           description:
               refundMessage.isNotEmpty ? Text(refundMessage.trim()) : null,
           alignment: Alignment.topCenter,
@@ -285,8 +329,8 @@ class ScheduleScreenState extends State<ScheduleScreen> {
       } else {
         final source = result['source']?.toString() ?? 'UNKNOWN';
         final statusCode = result['statusCode']?.toString() ?? '';
-        final message =
-            result['message']?.toString() ?? 'Không thể hủy lịch đặt.';
+        final message = result['message']?.toString() ??
+            context.tr('Không thể hủy lịch đặt.', 'Unable to cancel booking.');
         _cancelLog(
           'Cancel failed ($source${statusCode.isNotEmpty ? ' $statusCode' : ''}): $message',
         );
@@ -296,8 +340,14 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           style: ToastificationStyle.flatColored,
           title: Text(
             source == 'BE' && statusCode.isNotEmpty
-                ? 'Hủy lịch thất bại (BE $statusCode)'
-                : 'Hủy lịch thất bại ($source)',
+                ? context.tr(
+                    'Hủy lịch thất bại (BE $statusCode)',
+                    'Cancellation failed (BE $statusCode)',
+                  )
+                : context.tr(
+                    'Hủy lịch thất bại ($source)',
+                    'Cancellation failed ($source)',
+                  ),
           ),
           description: Text(message),
           alignment: Alignment.topCenter,
@@ -315,7 +365,12 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           context: context,
           type: ToastificationType.error,
           style: ToastificationStyle.flatColored,
-          title: const Text('Lỗi FE khi hủy lịch đặt'),
+          title: Text(
+            context.tr(
+              'Lỗi FE khi hủy lịch đặt',
+              'Client error cancelling booking',
+            ),
+          ),
           description: Text('$e'),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 5),
@@ -365,6 +420,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                   : booking.totalAmount,
               timeSlot: ScheduleHelpers.formatTimeSlot(booking),
               bookingDate: ScheduleHelpers.bookingLocalDate(booking),
+              depositDueAt: booking.depositDueAt,
             ),
           ),
         ).then((_) => _fetchBookings());
@@ -373,7 +429,12 @@ class ScheduleScreenState extends State<ScheduleScreen> {
       onContactHostPressed: () {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đang kết nối tới ${booking.providerName}...'),
+            content: Text(
+              context.tr(
+                'Đang kết nối tới ${booking.providerName}...',
+                'Connecting to ${booking.providerName}...',
+              ),
+            ),
           ),
         );
       },
@@ -413,9 +474,17 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           context: context,
           type: ToastificationType.info,
           style: ToastificationStyle.flatColored,
-          title: const Text('Đơn này đã được đánh giá'),
+          title: Text(
+            context.tr(
+              'Đơn này đã được đánh giá',
+              'This booking was already reviewed',
+            ),
+          ),
           description: Text(
-            'Bạn đã gửi đánh giá cho đơn đặt chỗ tại "${booking.spaceName}" rồi.',
+            context.tr(
+              'Bạn đã gửi đánh giá cho đơn đặt chỗ tại "${booking.spaceName}" rồi.',
+              'You have already submitted a review for your booking at "${booking.spaceName}".',
+            ),
           ),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 3),
@@ -437,9 +506,12 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đã gửi đánh giá!'),
+        title: Text(context.tr('Đã gửi đánh giá!', 'Review submitted!')),
         description: Text(
-          'Cảm ơn bạn đã đánh giá ${booking.spaceName}.',
+          context.tr(
+            'Cảm ơn bạn đã đánh giá ${booking.spaceName}.',
+            'Thank you for reviewing ${booking.spaceName}.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -476,12 +548,15 @@ class ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     final dayBookings = _bookingsForSelectedDate;
 
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
-        title: const Text('Quản Lý Lịch Đặt Chỗ'),
+        title: Text(
+          context.tr('Quản Lý Lịch Đặt Chỗ', 'Booking Schedule'),
+        ),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -508,7 +583,10 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Lịch đặt ngày ${_selectedDate.day}/${_selectedDate.month}',
+                      context.tr(
+                        'Lịch đặt ngày ${_selectedDate.day}/${_selectedDate.month}',
+                        'Bookings for ${_selectedDate.day}/${_selectedDate.month}',
+                      ),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -518,7 +596,10 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                     GestureDetector(
                       onTap: _showAllSchedulesModal,
                       child: Text(
-                        'Xem tất cả (${_bookings.length})',
+                        context.tr(
+                          'Xem tất cả (${_bookings.length})',
+                          'View all (${_bookings.length})',
+                        ),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -536,7 +617,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                       child: CircularProgressIndicator(),
                     ),
                   )
-                else if (_errorMessage != null)
+                else if (_loadError != null)
                   Container(
                     padding: const EdgeInsets.all(24),
                     alignment: Alignment.center,
@@ -549,7 +630,15 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          _errorMessage!,
+                          _loadError == _BookingLoadError.unavailable
+                              ? context.tr(
+                                  'Không thể tải danh sách lịch đặt.',
+                                  'Unable to load bookings.',
+                                )
+                              : context.tr(
+                                  'Đã xảy ra lỗi khi tải lịch đặt.',
+                                  'An error occurred while loading bookings.',
+                                ),
                           style: TextStyle(
                             color: context.textSecColor,
                             fontSize: 14,
@@ -558,7 +647,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                         const SizedBox(height: 12),
                         TextButton(
                           onPressed: _fetchBookings,
-                          child: const Text('Thử lại'),
+                          child: Text(context.tr('Thử lại', 'Retry')),
                         ),
                       ],
                     ),
@@ -576,7 +665,10 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Ngày này chưa có lịch đặt',
+                          context.tr(
+                            'Ngày này chưa có lịch đặt',
+                            'No bookings on this date',
+                          ),
                           style: TextStyle(
                             color: context.textSecColor,
                             fontSize: 15,

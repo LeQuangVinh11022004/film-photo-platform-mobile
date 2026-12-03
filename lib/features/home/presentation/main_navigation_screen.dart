@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
@@ -73,6 +74,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
@@ -118,19 +120,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   index: 0,
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home_rounded,
-                  label: 'Khám phá',
+                  label: l10n.navExplore,
                 ),
                 _buildNavSlot(
                   index: 1,
                   icon: Icons.calendar_today_outlined,
                   activeIcon: Icons.calendar_month_rounded,
-                  label: 'Lịch đặt',
+                  label: l10n.navBookings,
                 ),
                 _buildNavSlot(
                   index: 2,
                   icon: Icons.school_outlined,
                   activeIcon: Icons.school_rounded,
-                  label: 'Workshop',
+                  label: context.tr('Workshop', 'Workshops'),
                 ),
                 _buildNavSlot(
                   index: 3,
@@ -142,13 +144,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                   index: 4,
                   icon: Icons.forum_outlined,
                   activeIcon: Icons.forum_rounded,
-                  label: 'Diễn đàn',
+                  label: l10n.navForum,
                 ),
                 _buildNavSlot(
                   index: 5,
                   icon: Icons.person_outline_rounded,
                   activeIcon: Icons.person_rounded,
-                  label: 'Cá nhân',
+                  label: l10n.navProfile,
                 ),
               ],
             ),

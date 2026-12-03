@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 
@@ -19,25 +20,29 @@ String formatPhotographyGuide(Map<String, dynamic> guide) {
     }
   }
 
-  addText('Ý tưởng', guide['concept']);
-  addList('Bố cục', guide['compositionTips']);
-  addList('Ánh sáng', guide['lightingSetup']);
+  addText(appTr('Ý tưởng', 'Concept'), guide['concept']);
+  addList(appTr('Bố cục', 'Composition'), guide['compositionTips']);
+  addList(appTr('Ánh sáng', 'Lighting'), guide['lightingSetup']);
   final settings = guide['cameraSettings'];
   if (settings is Map<String, dynamic>) {
     final values = <String>[];
     for (final entry in {
-      'Khẩu độ': settings['aperture'],
-      'Tốc độ màn trập': settings['shutterSpeed'],
+      appTr('Khẩu độ', 'Aperture'): settings['aperture'],
+      appTr('Tốc độ màn trập', 'Shutter speed'): settings['shutterSpeed'],
       'ISO': settings['iso'],
     }.entries) {
       if (entry.value is String && (entry.value as String).trim().isNotEmpty) {
         values.add('${entry.key}: ${entry.value}');
       }
     }
-    if (values.isNotEmpty) sections.add('Thông số máy ảnh\n${values.join('\n')}');
+    if (values.isNotEmpty) {
+      sections.add(
+        '${appTr('Thông số máy ảnh', 'Camera settings')}\n${values.join('\n')}',
+      );
+    }
   }
-  addList('Danh sách ảnh', guide['shotList']);
-  addText('Lưu ý an toàn', guide['safetyNote']);
+  addList(appTr('Danh sách ảnh', 'Shot list'), guide['shotList']);
+  addText(appTr('Lưu ý an toàn', 'Safety note'), guide['safetyNote']);
   return sections.join('\n\n');
 }
 
@@ -59,7 +64,10 @@ class AiApiService {
     if (normalizedTheme.isEmpty) {
       return {
         'success': false,
-        'message': 'Vui lòng nhập chủ đề chụp ảnh.',
+        'message': appTr(
+          'Vui lòng nhập chủ đề chụp ảnh.',
+          'Please enter a photography theme.',
+        ),
       };
     }
     final safeTheme = normalizedTheme.length > 200
@@ -90,19 +98,33 @@ class AiApiService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data is! Map<String, dynamic>) {
-          return {'success': false, 'message': 'Máy chủ trả về hướng dẫn không hợp lệ.'};
+          return {
+            'success': false,
+            'message': appTr(
+              'Máy chủ trả về hướng dẫn không hợp lệ.',
+              'Server returned an invalid photography guide.',
+            ),
+          };
         }
         final guide = formatPhotographyGuide(data);
         if (guide.isEmpty) {
-          return {'success': false, 'message': 'Máy chủ không trả về nội dung hướng dẫn.'};
+          return {
+            'success': false,
+            'message': appTr(
+              'Máy chủ không trả về nội dung hướng dẫn.',
+              'Server returned an empty photography guide.',
+            ),
+          };
         }
         return {
           'success': true,
           'guide': guide,
         };
       } else {
-        String serverMsg =
-            'Không thể lấy hướng dẫn từ AI (Mã lỗi: ${response.statusCode}).';
+        String serverMsg = appTr(
+          'Không thể lấy hướng dẫn từ AI (Mã lỗi: ${response.statusCode}).',
+          'Unable to get AI photography guide (Status: ${response.statusCode}).',
+        );
         if (response.body.isNotEmpty) {
           try {
             final errJson = jsonDecode(response.body);
@@ -124,7 +146,10 @@ class AiApiService {
       if (kDebugMode) print('AiApiService getPhotographyGuide error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối máy chủ hoặc yêu cầu AI quá thời gian chờ.',
+        'message': appTr(
+          'Lỗi kết nối máy chủ hoặc yêu cầu AI quá thời gian chờ.',
+          'Server connection error or AI request timed out.',
+        ),
       };
     }
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/booking_api_models.dart';
@@ -55,7 +56,10 @@ Future<void> showServiceSubscriptionDetailSheet({
               ),
               const SizedBox(height: 6),
               Text(
-                'Nhà cung cấp: ${detailed.providerName}',
+                ctx.tr(
+                  'Nhà cung cấp: ${detailed.providerName}',
+                  'Provider: ${detailed.providerName}',
+                ),
                 style: TextStyle(
                   fontSize: 13,
                   color: context.textSecColor,
@@ -63,37 +67,48 @@ Future<void> showServiceSubscriptionDetailSheet({
               ),
               Divider(height: 24, color: context.dividerColor),
               ServicePackageInfoRow(
-                label: 'Mã Subscription:',
+                label: ctx.tr('Mã Subscription:', 'Subscription ID:'),
                 value: detailed.subscriptionId,
               ),
               ServicePackageInfoRow(
-                label: 'Hiệu lực:',
+                label: ctx.tr('Hiệu lực:', 'Valid period:'),
                 value:
                     '${formatDate(detailed.startsAt)} - ${formatDate(detailed.endsAt)}',
               ),
               ServicePackageInfoRow(
-                label: 'Kỳ hiện tại:',
+                label: ctx.tr('Kỳ hiện tại:', 'Current period:'),
                 value:
                     '${formatDate(detailed.usagePeriodStart)} - ${formatDate(detailed.usagePeriodEnd)}',
               ),
               ServicePackageInfoRow(
-                label: 'Số lượt sử dụng/tháng:',
-                value: '${detailed.usesPerMonth} lượt',
+                label: ctx.tr('Số lượt sử dụng/tháng:', 'Uses per month:'),
+                value: ctx.tr(
+                  '${detailed.usesPerMonth} lượt',
+                  '${detailed.usesPerMonth} uses',
+                ),
               ),
               ServicePackageInfoRow(
-                label: 'Đã dùng / Đang giữ chỗ:',
-                value:
-                    '${detailed.usedThisPeriod} / ${detailed.reservedThisPeriod} lượt',
+                label: ctx.tr('Đã dùng / Đang giữ chỗ:', 'Used / Reserved:'),
+                value: ctx.tr(
+                  '${detailed.usedThisPeriod} / ${detailed.reservedThisPeriod} lượt',
+                  '${detailed.usedThisPeriod} / ${detailed.reservedThisPeriod} uses',
+                ),
               ),
               ServicePackageInfoRow(
-                label: 'Số lượt còn lại kỳ này:',
-                value: '${detailed.remainingUsesThisPeriod} lượt',
+                label: ctx.tr(
+                  'Số lượt còn lại kỳ này:',
+                  'Remaining uses this period:',
+                ),
+                value: ctx.tr(
+                  '${detailed.remainingUsesThisPeriod} lượt',
+                  '${detailed.remainingUsesThisPeriod} uses',
+                ),
                 highlight: true,
               ),
               if (detailed.items.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text(
-                  'Chi tiết các bước trong Gói:',
+                  ctx.tr('Chi tiết các bước trong Gói:', 'Package step details:'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
@@ -139,7 +154,10 @@ Future<void> showServiceSubscriptionDetailSheet({
                               ),
                               if (item.includedDurationMinutes != null)
                                 Text(
-                                  'Thời lượng: ${item.includedDurationMinutes} phút • SL: ${item.quantity}',
+                                  ctx.tr(
+                                    'Thời lượng: ${item.includedDurationMinutes} phút • SL: ${item.quantity}',
+                                    'Duration: ${item.includedDurationMinutes} min • Qty: ${item.quantity}',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: context.textSecColor,
@@ -147,7 +165,10 @@ Future<void> showServiceSubscriptionDetailSheet({
                                 ),
                               if (item.includedChemicalQuantity != null)
                                 Text(
-                                  'Định lượng hóa chất: ${item.includedChemicalQuantity} • SL: ${item.quantity}',
+                                  ctx.tr(
+                                    'Định lượng hóa chất: ${item.includedChemicalQuantity} • SL: ${item.quantity}',
+                                    'Chemical quantity: ${item.includedChemicalQuantity} • Qty: ${item.quantity}',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: context.textSecColor,
@@ -156,7 +177,10 @@ Future<void> showServiceSubscriptionDetailSheet({
                               if (item.availableResources != null &&
                                   item.availableResources!.length > 1)
                                 Text(
-                                  'Phòng áp dụng: ${item.availableResources!.map((r) => r.name).join(', ')}',
+                                  ctx.tr(
+                                    'Phòng áp dụng: ${item.availableResources!.map((r) => r.name).join(', ')}',
+                                    'Available rooms: ${item.availableResources!.map((r) => r.name).join(', ')}',
+                                  ),
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -175,7 +199,10 @@ Future<void> showServiceSubscriptionDetailSheet({
               if (detailed.status.toUpperCase() == 'ACTIVE' &&
                   detailed.remainingUsesThisPeriod > 0)
                 PrimaryButton(
-                  text: 'ĐẶT LỊCH SỬ DỤNG GÓI NGAY',
+                  text: ctx.tr(
+                    'ĐẶT LỊCH SỬ DỤNG GÓI NGAY',
+                    'BOOK WITH PACKAGE',
+                  ),
                   onPressed: () {
                     Navigator.pop(ctx);
                     onRedeemPressed();

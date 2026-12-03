@@ -1,6 +1,22 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+
+String localizeHomeLocation(BuildContext context, String location) {
+  switch (location) {
+    case 'Hồ Chí Minh, Việt Nam':
+      return context.tr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam');
+    case 'Hà Nội, Việt Nam':
+      return context.tr('Hà Nội, Việt Nam', 'Hanoi, Vietnam');
+    case 'Đà Nẵng, Việt Nam':
+      return context.tr('Đà Nẵng, Việt Nam', 'Da Nang, Vietnam');
+    case 'Cần Thơ, Việt Nam':
+      return context.tr('Cần Thơ, Việt Nam', 'Can Tho, Vietnam');
+    default:
+      return location;
+  }
+}
 
 Future<void> showHomeLocationPickerSheet({
   required BuildContext context,
@@ -41,7 +57,10 @@ Future<void> showHomeLocationPickerSheet({
               ),
               const SizedBox(height: 16),
               Text(
-                'Chọn Tỉnh / Thành Phố',
+                sheetCtx.tr(
+                  'Chọn Tỉnh / Thành Phố',
+                  'Select Province / City',
+                ),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -58,7 +77,7 @@ Future<void> showHomeLocationPickerSheet({
                         : sheetCtx.textSecColor,
                   ),
                   title: Text(
-                    loc,
+                    localizeHomeLocation(sheetCtx, loc),
                     style: TextStyle(
                       fontWeight: currentLocation == loc
                           ? FontWeight.bold

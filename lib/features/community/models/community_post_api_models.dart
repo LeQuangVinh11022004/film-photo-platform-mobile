@@ -1,3 +1,5 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
+import 'package:flutter/widgets.dart';
 import '../../../core/utils/timezone_utils.dart';
 import 'blog_post.dart';
 
@@ -86,7 +88,8 @@ class CommunityPostResponseDTO {
     return CommunityPostResponseDTO(
       postId: json['postId']?.toString() ?? '',
       userId: json['userId']?.toString() ?? '',
-      authorName: json['authorName']?.toString() ?? 'Thành viên Cộng đồng',
+      authorName: json['authorName']?.toString() ??
+          appTr('Thành viên Cộng đồng', 'Community Member'),
       authorRole: json['authorRole']?.toString() ?? 'PHOTOGRAPHER',
       authorAvatarUrl: json['authorAvatarUrl']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
@@ -108,12 +111,88 @@ class CommunityPostResponseDTO {
     );
   }
 
+  static String localizeCategory(String rawCategory, {bool? english}) {
+    final useEn = english ?? isAppEnglish;
+    String pick(String vi, String en) => useEn ? en : vi;
+    switch (rawCategory.trim()) {
+      case 'Tất cả':
+        return pick('Tất cả', 'All');
+      case 'Chuyên gia':
+        return pick('Chuyên gia', 'Experts');
+      case 'Chưa có phản hồi':
+        return pick('Chưa có phản hồi', 'Unanswered');
+      case 'Bài Chuyên gia':
+        return pick('Bài Chuyên gia', 'Expert Posts');
+      case 'Kỹ thuật Film':
+        return pick('Kỹ thuật Film', 'Film Technique');
+      case 'Phòng tối':
+        return pick('Phòng tối', 'Darkroom');
+      case 'Thiết bị':
+        return pick('Thiết bị', 'Equipment');
+      case 'Góc ảnh':
+        return pick('Góc ảnh', 'Photo Showcase');
+      case 'Kỹ thuật chụp Film':
+        return pick('Kỹ thuật chụp Film', 'Film Photography Technique');
+      case 'Tráng rọi Phòng tối':
+        return pick('Tráng rọi Phòng tối', 'Darkroom Developing');
+      case 'Đánh giá Thiết bị & Film':
+        return pick('Đánh giá Thiết bị & Film', 'Gear & Film Reviews');
+      case 'Kinh nghiệm Ánh sáng Studio':
+        return pick('Kinh nghiệm Ánh sáng Studio', 'Studio Lighting Tips');
+      case 'Góc Ảnh Film Cộng Đồng':
+        return pick('Góc Ảnh Film Cộng Đồng', 'Community Film Showcase');
+      case 'Cộng đồng Film':
+        return pick('Cộng đồng Film', 'Film Community');
+      case 'Chia sẻ Chuyên gia':
+        return pick('Chia sẻ Chuyên gia', 'Expert Insights');
+      default:
+        return rawCategory;
+    }
+  }
+
+  static String localizeCategoryOf(BuildContext context, String rawCategory) =>
+      localizeCategory(rawCategory, english: context.isEnglish);
+
+  static String localizeRoleDisplayOf(BuildContext context, String rawRole) {
+    final parts = rawRole.split('•');
+    if (parts.length == 2) {
+      final rawPrefix = parts[0].trim();
+      final rawCat = parts[1].trim();
+      String prefix = rawPrefix;
+      if (rawPrefix == 'Chuyên gia Film' || rawPrefix == 'Film Expert') {
+        prefix = context.tr('Chuyên gia Film', 'Film Expert');
+      } else if (rawPrefix == 'Nhà cung cấp' || rawPrefix == 'Provider') {
+        prefix = context.tr('Nhà cung cấp', 'Provider');
+      } else if (rawPrefix == 'Nhiếp ảnh gia' || rawPrefix == 'Photographer') {
+        prefix = context.tr('Nhiếp ảnh gia', 'Photographer');
+      }
+      final cat = localizeCategoryOf(context, rawCat);
+      return '$prefix • $cat';
+    }
+    return rawRole;
+  }
+
   static String formatTimeAgo(DateTime dateTime) {
     final diff = DateTime.now().difference(dateTime.toLocal());
-    if (diff.inMinutes < 1) return 'Vừa xong';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
-    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
-    if (diff.inDays < 30) return '${diff.inDays} ngày trước';
+    if (diff.inMinutes < 1) return appTr('Vừa xong', 'Just now');
+    if (diff.inMinutes < 60) {
+      return appTr(
+        '${diff.inMinutes} phút trước',
+        '${diff.inMinutes}m ago',
+      );
+    }
+    if (diff.inHours < 24) {
+      return appTr(
+        '${diff.inHours} giờ trước',
+        '${diff.inHours}h ago',
+      );
+    }
+    if (diff.inDays < 30) {
+      return appTr(
+        '${diff.inDays} ngày trước',
+        '${diff.inDays}d ago',
+      );
+    }
     final local = TimezoneUtils.vietnamTime(dateTime);
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
@@ -125,11 +204,11 @@ class CommunityPostResponseDTO {
     final upperRole = authorRole.toUpperCase();
     final isExpert = upperRole.contains('EXPERT');
     final rolePrefix = isExpert
-        ? 'Chuyên gia Film'
+        ? appTr('Chuyên gia Film', 'Film Expert')
         : upperRole.contains('PROVIDER')
-            ? 'Nhà cung cấp'
-            : 'Nhiếp ảnh gia';
-    final roleDisplay = '$rolePrefix • $cat';
+            ? appTr('Nhà cung cấp', 'Provider')
+            : appTr('Nhiếp ảnh gia', 'Photographer');
+    final roleDisplay = '$rolePrefix • ${localizeCategory(cat)}';
 
     final String? mainImg = images.isNotEmpty ? images.first.imageUrl : null;
 
@@ -142,8 +221,9 @@ class CommunityPostResponseDTO {
     return BlogPost(
       id: postId,
       authorUserId: userId,
-      authorName:
-          authorName.trim().isNotEmpty ? authorName.trim() : 'Thành viên Film',
+      authorName: authorName.trim().isNotEmpty
+          ? authorName.trim()
+          : appTr('Thành viên Film', 'Film Member'),
       authorRole: roleDisplay,
       authorAvatar: resolvedAvatar,
       timeAgo: formatTimeAgo(updatedAt ?? createdAt),
@@ -219,7 +299,8 @@ class CommunityCommentResponseDTO {
       commentId: json['commentId']?.toString() ?? '',
       postId: json['postId']?.toString() ?? '',
       userId: json['userId']?.toString() ?? '',
-      authorName: json['authorName']?.toString() ?? 'Thành viên',
+      authorName:
+          json['authorName']?.toString() ?? appTr('Thành viên', 'Member'),
       authorRole: json['authorRole']?.toString() ?? 'PHOTOGRAPHER',
       authorAvatarUrl: json['authorAvatarUrl']?.toString() ?? '',
       parentCommentId: json['parentCommentId']?.toString(),

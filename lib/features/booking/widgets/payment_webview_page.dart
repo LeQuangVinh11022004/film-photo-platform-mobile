@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../services/payment_api_service.dart';
@@ -75,8 +76,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
               if (mounted && !_hasPopped) {
                 setState(() {
                   _hasWebError = true;
-                  _webErrorMessage =
-                      'Lỗi SSL (${error.errorCode}: ${error.description})';
+                  _webErrorMessage = appTr(
+                    'Lỗi SSL (${error.errorCode}: ${error.description})',
+                    'SSL Error (${error.errorCode}: ${error.description})',
+                  );
                 });
               }
             }
@@ -121,8 +124,14 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
                 isConfirmed: false,
                 status: 'Failed',
                 message: code == '24'
-                    ? 'Bạn đã hủy giao dịch thanh toán VNPay.'
-                    : 'Giao dịch VNPay không thành công (Mã: $code).',
+                    ? context.tr(
+                        'Bạn đã hủy giao dịch thanh toán VNPay.',
+                        'You cancelled the VNPay transaction.',
+                      )
+                    : context.tr(
+                        'Giao dịch VNPay không thành công (Mã: $code).',
+                        'VNPay transaction failed (Code: $code).',
+                      ),
               ),
             );
             return;
@@ -134,11 +143,15 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
             return;
           }
           if (qp['vnp_ResponseCode'] == '00') {
+            if (!mounted) return;
             _popWithResult(
-              const PaymentConfirmationResult(
+              PaymentConfirmationResult(
                 isConfirmed: false,
                 status: 'Pending',
-                message: 'Đã nhận phản hồi từ VNPay, đang đối soát giao dịch.',
+                message: context.tr(
+                  'Đã nhận phản hồi từ VNPay, đang đối soát giao dịch.',
+                  'Received VNPay response, verifying transaction.',
+                ),
               ),
             );
             return;
@@ -164,10 +177,13 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
 
   Future<void> _openInExternalBrowser(Uri uri) async {
     _popWithResult(
-      const PaymentConfirmationResult(
+      PaymentConfirmationResult(
         isConfirmed: false,
         status: 'ExternalBrowser',
-        message: 'Chuyển sang trình duyệt ngoài.',
+        message: context.tr(
+          'Chuyển sang trình duyệt ngoài.',
+          'Switched to external browser.',
+        ),
       ),
     );
   }
@@ -179,11 +195,14 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Cổng Thanh Toán'),
+        title: Text(context.tr('Cổng Thanh Toán', 'Payment Gateway')),
         actions: [
           IconButton(
             icon: const Icon(Icons.open_in_browser),
-            tooltip: 'Mở trên trình duyệt ngoài',
+            tooltip: context.tr(
+              'Mở trên trình duyệt ngoài',
+              'Open in external browser',
+            ),
             onPressed: () => _openInExternalBrowser(widget.initialUri),
           ),
         ],
@@ -209,9 +228,12 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
                       size: 52,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Lỗi chứng chỉ SSL / Kết nối',
-                      style: TextStyle(
+                    Text(
+                      context.tr(
+                        'Lỗi chứng chỉ SSL / Kết nối',
+                        'SSL Certificate / Connection Error',
+                      ),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -221,7 +243,10 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
                     const SizedBox(height: 8),
                     Text(
                       _webErrorMessage ??
-                          'Máy chủ đang sử dụng chứng chỉ SSL tự ký hoặc chưa được tin tưởng.',
+                          context.tr(
+                            'Máy chủ đang sử dụng chứng chỉ SSL tự ký hoặc chưa được tin tưởng.',
+                            'The server is using a self-signed or untrusted SSL certificate.',
+                          ),
                       style:
                           const TextStyle(color: Colors.white70, fontSize: 13),
                       textAlign: TextAlign.center,
@@ -231,7 +256,12 @@ class _PaymentWebViewPageState extends State<PaymentWebViewPage> {
                       onPressed: () =>
                           _openInExternalBrowser(widget.initialUri),
                       icon: const Icon(Icons.open_in_browser),
-                      label: const Text('Mở trên Trình duyệt (Chrome)'),
+                      label: Text(
+                        context.tr(
+                          'Mở trên Trình duyệt (Chrome)',
+                          'Open in Browser (Chrome)',
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,

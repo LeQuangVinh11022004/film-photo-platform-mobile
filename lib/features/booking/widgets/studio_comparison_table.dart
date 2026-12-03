@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_item.dart';
 
@@ -16,25 +17,26 @@ class StudioComparisonTable extends StatelessWidget {
     required this.item2,
   });
 
-  String _formatDimensions(BookingItem item) {
+  String _formatDimensions(BuildContext context, BookingItem item) {
     if (item.lengthM > 0 && item.widthM > 0) {
       final area = (item.lengthM * item.widthM).toStringAsFixed(0);
       final heightPart = item.heightM > 0 ? ' × ${item.heightM}m' : '';
       return '${item.lengthM}m × ${item.widthM}m$heightPart (~${area}m²)';
     }
-    return 'Đang cập nhật';
+    return context.tr('Đang cập nhật', 'Updating');
   }
 
-  String _formatPrice(double price) {
+  String _formatPrice(BuildContext context, double price) {
     final formatted = price.toInt().toString().replaceAllMapped(
           RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
           (m) => '${m[1]}.',
         );
-    return '$formattedđ / giờ';
+    return context.tr('$formattedđ / giờ', '$formattedđ / hr');
   }
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     return Container(
       decoration: BoxDecoration(
         color: context.cardColor,
@@ -53,52 +55,58 @@ class StudioComparisonTable extends StatelessWidget {
         children: [
           _CompHeader(spaceLabel: spaceLabel),
           _CompRow(
-            label: 'Đơn giá thuê',
-            val1: _formatPrice(item1.pricePerHour),
-            val2: _formatPrice(item2.pricePerHour),
+            label: context.tr('Đơn giá thuê', 'Hourly rate'),
+            val1: _formatPrice(context, item1.pricePerHour),
+            val2: _formatPrice(context, item2.pricePerHour),
           ),
           _CompRow(
-            label: 'Đánh giá ⭐',
+            label: context.tr('Đánh giá ⭐', 'Rating ⭐'),
             val1: item1.ratingLabel,
             val2: item2.ratingLabel,
           ),
           _CompRow(
-            label: 'Vị trí',
+            label: context.tr('Vị trí', 'Location'),
             val1: item1.location,
             val2: item2.location,
           ),
           _CompRow(
-            label: 'Sức chứa',
-            val1: 'Tối đa ${item1.capacity} người',
-            val2: 'Tối đa ${item2.capacity} người',
+            label: context.tr('Sức chứa', 'Capacity'),
+            val1: context.tr(
+              'Tối đa ${item1.capacity} người',
+              'Up to ${item1.capacity} people',
+            ),
+            val2: context.tr(
+              'Tối đa ${item2.capacity} người',
+              'Up to ${item2.capacity} people',
+            ),
           ),
           if (selectedSpaceTab == 0) ...[
             _CompRow(
-              label: 'Kích thước',
-              val1: _formatDimensions(item1),
-              val2: _formatDimensions(item2),
+              label: context.tr('Kích thước', 'Dimensions'),
+              val1: _formatDimensions(context, item1),
+              val2: _formatDimensions(context, item2),
             ),
             _CompRow(
-              label: 'Phong cách',
+              label: context.tr('Phong cách', 'Style'),
               val1: item1.artisticStyle.isNotEmpty
                   ? item1.artisticStyle
-                  : 'Tiêu chuẩn Film',
+                  : context.tr('Tiêu chuẩn Film', 'Film Standard'),
               val2: item2.artisticStyle.isNotEmpty
                   ? item2.artisticStyle
-                  : 'Tiêu chuẩn Film',
+                  : context.tr('Tiêu chuẩn Film', 'Film Standard'),
             ),
             _CompRow(
-              label: 'Ánh sáng',
+              label: context.tr('Ánh sáng', 'Lighting'),
               val1: item1.lightingConditions.isNotEmpty
                   ? item1.lightingConditions
-                  : 'Đang cập nhật',
+                  : context.tr('Đang cập nhật', 'Updating'),
               val2: item2.lightingConditions.isNotEmpty
                   ? item2.lightingConditions
-                  : 'Đang cập nhật',
+                  : context.tr('Đang cập nhật', 'Updating'),
             ),
           ] else ...[
             _CompRow(
-              label: 'Quy trình tráng',
+              label: context.tr('Quy trình tráng', 'Processes'),
               val1: item1.supportedProcesses.isNotEmpty
                   ? item1.supportedProcesses
                   : 'B&W / C-41',
@@ -107,28 +115,34 @@ class StudioComparisonTable extends StatelessWidget {
                   : 'B&W / C-41',
             ),
             _CompRow(
-              label: 'Thông gió',
+              label: context.tr('Thông gió', 'Ventilation'),
               val1: item1.ventilationDetails.isNotEmpty
                   ? item1.ventilationDetails
-                  : 'Tiêu chuẩn phòng tối',
+                  : context.tr('Tiêu chuẩn phòng tối', 'Darkroom standard'),
               val2: item2.ventilationDetails.isNotEmpty
                   ? item2.ventilationDetails
-                  : 'Tiêu chuẩn phòng tối',
+                  : context.tr('Tiêu chuẩn phòng tối', 'Darkroom standard'),
             ),
           ],
           _CompRow(
-            label: 'Giờ hoạt động',
+            label: context.tr('Giờ hoạt động', 'Hours'),
             val1: item1.operatingHours.isNotEmpty
                 ? item1.operatingHours
-                : 'Theo lịch mở',
+                : context.tr('Theo lịch mở', 'By open schedule'),
             val2: item2.operatingHours.isNotEmpty
                 ? item2.operatingHours
-                : 'Theo lịch mở',
+                : context.tr('Theo lịch mở', 'By open schedule'),
           ),
           _CompRow(
-            label: 'Số tiện ích',
-            val1: '${item1.amenities.length} trang bị',
-            val2: '${item2.amenities.length} trang bị',
+            label: context.tr('Số tiện ích', 'Amenities'),
+            val1: context.tr(
+              '${item1.amenities.length} trang bị',
+              '${item1.amenities.length} items',
+            ),
+            val2: context.tr(
+              '${item2.amenities.length} trang bị',
+              '${item2.amenities.length} items',
+            ),
           ),
         ],
       ),
@@ -154,7 +168,7 @@ class _CompHeader extends StatelessWidget {
           SizedBox(
             width: 90,
             child: Text(
-              'Tiêu chí',
+              context.tr('Tiêu chí', 'Criteria'),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: context.textSecColor,
@@ -282,7 +296,10 @@ class StudioComparisonEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Cần ít nhất 2 $spaceLabel để so sánh cùng loại',
+              context.tr(
+                'Cần ít nhất 2 $spaceLabel để so sánh cùng loại',
+                'At least 2 ${spaceLabel}s are needed to compare',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -292,7 +309,10 @@ class StudioComparisonEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Hiện có $availableCount $spaceLabel khả dụng.',
+              context.tr(
+                'Hiện có $availableCount $spaceLabel khả dụng.',
+                'Currently $availableCount $spaceLabel available.',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: context.textSecColor,
@@ -305,7 +325,7 @@ class StudioComparisonEmptyState extends StatelessWidget {
                 foregroundColor: AppColors.primary,
               ),
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Tải lại dữ liệu'),
+              label: Text(context.tr('Tải lại dữ liệu', 'Reload data')),
             ),
           ],
         ),

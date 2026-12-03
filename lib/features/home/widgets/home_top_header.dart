@@ -1,5 +1,7 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'home_location_picker_sheet.dart';
 
 class HomeTopHeader extends StatelessWidget {
   final String currentLocation;
@@ -29,7 +31,7 @@ class HomeTopHeader extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Vị trí hiện tại',
+                    context.tr('Vị trí hiện tại', 'Current location'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -49,7 +51,7 @@ class HomeTopHeader extends StatelessWidget {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          currentLocation,
+                          localizeHomeLocation(context, currentLocation),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -158,9 +160,12 @@ class HomeSearchBar extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 onChanged: onChanged,
-                decoration: const InputDecoration(
-                  hintText: 'Tìm kiếm Studio, Phòng tối, Thiết bị...',
-                  hintStyle: TextStyle(
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'Tìm kiếm Studio, Phòng tối, Thiết bị...',
+                    'Search Studios, Darkrooms, Equipment...',
+                  ),
+                  hintStyle: const TextStyle(
                     color: AppColors.textHint,
                     fontSize: 14,
                   ),

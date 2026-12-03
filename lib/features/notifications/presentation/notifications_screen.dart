@@ -1,10 +1,18 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/notification_item.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  final bool expertMode;
+  final NotificationService? notificationService;
+
+  const NotificationsScreen({
+    super.key,
+    this.expertMode = false,
+    this.notificationService,
+  });
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -12,31 +20,33 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   static const int _pageSize = 20;
-  final NotificationService _notificationService = NotificationService();
+  late final NotificationService _notificationService;
 
   List<NotificationItem> _notifications = [];
   int _selectedFilterIndex = 0; // 0: All, 1: Booking, 2: Community, 3: Promo, 4: System
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _isMarkingAll = false;
+  final Set<String> _markingIds = {};
   bool _hasError = false;
   int _page = 1;
   int _totalItems = 0;
   int _unreadCount = 0;
 
-  final List<String> _filters = [
-    'Tất cả',
-    'Lịch đặt',
-    'Cộng đồng',
-    'Khuyến mãi',
-    'Hệ thống',
-  ];
+  List<String> _buildFilters(BuildContext context) => [
+        context.tr('Tất cả', 'All'),
+        context.tr('Lịch đặt', 'Bookings'),
+        context.tr('Cộng đồng', 'Community'),
+        context.tr('Khuyến mãi', 'Promotions'),
+        context.tr('Hệ thống', 'System'),
+      ];
 
   bool get _hasMore => _notifications.length < _totalItems;
 
   @override
   void initState() {
     super.initState();
+    _notificationService = widget.notificationService ?? NotificationService();
     _loadNotifications(reset: true);
   }
 
@@ -118,7 +128,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllAsRead() async {
-    if (_isMarkingAll) return;
+    if (_isMarkingAll || _markingIds.isNotEmpty) return;
     setState(() => _isMarkingAll = true);
 
     final ok = await _notificationService.markAllAsRead();
@@ -138,8 +148,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       SnackBar(
         content: Text(
           ok
-              ? 'Đã đánh dấu tất cả thông báo là đã đọc!'
-              : 'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+              ? context.tr(
+                  'Đã đánh dấu tất cả thông báo là đã đọc!',
+                  'Marked all notifications as read!',
+                )
+              : context.tr(
+                  'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+                  'Unable to mark as read. Please try again.',
+                ),
         ),
         backgroundColor: ok ? AppColors.success : Colors.redAccent,
       ),
@@ -147,23 +163,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _onNotificationTap(NotificationItem notif) async {
+    if (_isMarkingAll || _markingIds.isNotEmpty) return;
     if (!notif.isRead) {
+      if (notif.isFromApi) {
+        setState(() => _markingIds.add(notif.id));
+        final ok = await _notificationService.markAsRead(notif.id);
+        if (!mounted) return;
+        setState(() => _markingIds.remove(notif.id));
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.tr(
+                'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+                'Unable to mark as read. Please try again.',
+              )),
+            ),
+          );
+          return;
+        }
+      }
+      if (!mounted) return;
       setState(() {
         notif.isRead = true;
         if (_unreadCount > 0) _unreadCount--;
       });
-      if (notif.isFromApi) {
-        final ok = await _notificationService.markAsRead(notif.id);
-        if (!ok && mounted) {
-          setState(() {
-            notif.isRead = false;
-            _unreadCount++;
-          });
-        }
-      }
+      _notificationService.unreadCount.value = _unreadCount;
     }
 
     if (!mounted) return;
+    if (widget.expertMode) {
+      if (notif.route == '/workshops') {
+        Navigator.pop(context, 'workshops');
+      } else if (notif.type == NotificationType.community) {
+        Navigator.pop(context, 'community');
+      }
+      return;
+    }
     if (notif.route != null) {
       if (notif.route == '/home' || notif.route == '/expert-workspace') {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -181,17 +216,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final localUnread = _notifications.where((n) => !n.isRead).length;
     final unreadCount = _unreadCount > localUnread ? _unreadCount : localUnread;
+    final filters = _buildFilters(context);
 
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Trung Tâm Thông Báo'),
+        title: Text(context.tr('Trung Tâm Thông Báo', 'Notification Center')),
         actions: [
           if (unreadCount > 0)
             TextButton(
-              onPressed: _isMarkingAll ? null : _markAllAsRead,
+              onPressed: _isMarkingAll || _markingIds.isNotEmpty
+                  ? null
+                  : _markAllAsRead,
               child: _isMarkingAll
                   ? const SizedBox(
                       width: 14,
@@ -201,9 +239,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         color: AppColors.primary,
                       ),
                     )
-                  : const Text(
-                      'Đọc tất cả',
-                      style: TextStyle(
+                  : Text(
+                      context.tr('Đọc tất cả', 'Read all'),
+                      style: const TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -222,13 +260,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 scrollDirection: Axis.horizontal,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                itemCount: _filters.length,
+                itemCount: filters.length,
                 itemBuilder: (context, index) {
                   final isSelected = _selectedFilterIndex == index;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8.0),
                     child: ChoiceChip(
-                      label: Text(_filters[index]),
+                      label: Text(filters[index]),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
                       backgroundColor: context.cardColor,
@@ -270,7 +308,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'Không thể tải thông báo.',
+                                context.tr(
+                                  'Không thể tải thông báo.',
+                                  'Unable to load notifications.',
+                                ),
                                 style: TextStyle(
                                   color: context.textSecColor,
                                   fontSize: 15,
@@ -283,7 +324,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     _loadNotifications(reset: true),
                                 icon:
                                     const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Thử lại'),
+                                label: Text(context.tr('Thử lại', 'Retry')),
                               ),
                             ],
                           ),
@@ -312,7 +353,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                             ),
                                             const SizedBox(height: 16),
                                             Text(
-                                              'Chưa có thông báo nào',
+                                              context.tr(
+                                                'Chưa có thông báo nào',
+                                                'No notifications yet',
+                                              ),
                                               style: TextStyle(
                                                 color: context.textSecColor,
                                                 fontSize: 16,
@@ -358,7 +402,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const Text('Tải thêm'),
+                                                : Text(
+                                                    context.tr(
+                                                      'Tải thêm',
+                                                      'Load more',
+                                                    ),
+                                                  ),
                                           ),
                                         ),
                                       );
@@ -495,7 +544,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         Row(
                           children: [
                             Text(
-                              'Xem chi tiết',
+                              context.tr('Xem chi tiết', 'View details'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,

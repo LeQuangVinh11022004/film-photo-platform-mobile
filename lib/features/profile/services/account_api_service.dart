@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -112,7 +113,10 @@ class AccountApiService {
       if (uploadBytes.length > 10 * 1024 * 1024) {
         return {
           'success': false,
-          'message': 'Ảnh đại diện vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
+          'message': appTr(
+            'Ảnh đại diện vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
+            'Avatar exceeds the 10MB limit. Please choose a smaller image.',
+          ),
         };
       }
 
@@ -166,11 +170,20 @@ class AccountApiService {
       return {
         'success': false,
         'message': json['message']?.toString() ??
-            'Không thể tải ảnh đại diện (Mã lỗi: ${response.statusCode}).',
+            appTr(
+              'Không thể tải ảnh đại diện (Mã lỗi: ${response.statusCode}).',
+              'Unable to upload avatar (Status: ${response.statusCode}).',
+            ),
       };
     } catch (e) {
       if (kDebugMode) print('uploadAvatar error: $e');
-      return {'success': false, 'message': 'Lỗi kết nối khi tải ảnh đại diện: $e'};
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi tải ảnh đại diện: $e',
+          'Connection error while uploading avatar: $e',
+        ),
+      };
     }
   }
 
@@ -186,7 +199,10 @@ class AccountApiService {
         });
         return {'success': true};
       }
-      String message = 'Không thể xóa ảnh đại diện (Mã lỗi: ${response.statusCode}).';
+      String message = appTr(
+        'Không thể xóa ảnh đại diện (Mã lỗi: ${response.statusCode}).',
+        'Unable to remove avatar (Status: ${response.statusCode}).',
+      );
       if (response.body.isNotEmpty) {
         try {
           final json = jsonDecode(response.body);
@@ -198,7 +214,13 @@ class AccountApiService {
       return {'success': false, 'message': message};
     } catch (e) {
       if (kDebugMode) print('deleteAvatar error: $e');
-      return {'success': false, 'message': 'Lỗi kết nối khi xóa ảnh đại diện: $e'};
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi xóa ảnh đại diện: $e',
+          'Connection error while removing avatar: $e',
+        ),
+      };
     }
   }
 }

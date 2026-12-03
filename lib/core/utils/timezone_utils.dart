@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -270,8 +271,11 @@ class TimezoneUtils {
         endUtc.second == 0 &&
         utcEndDate == formatUtcDate(startUtc.add(const Duration(days: 1)));
     if (utcStartDate != utcEndDate && !endsExactlyAtNextUtcMidnight) {
-      throw const FormatException(
-        'Khung giờ này vắt qua 00:00 UTC (07:00 giờ Việt Nam). Vui lòng tách thành 2 khung giờ quanh mốc 07:00.',
+      throw FormatException(
+        appTr(
+          'Khung giờ này vắt qua 00:00 UTC (07:00 giờ Việt Nam). Vui lòng tách thành 2 khung giờ quanh mốc 07:00.',
+          'This time slot crosses 00:00 UTC (07:00 Vietnam time). Please split it into 2 slots around 07:00.',
+        ),
       );
     }
 
@@ -334,17 +338,23 @@ class TimezoneUtils {
     );
   }
 
-  /// Formats a duration in minutes into a concise Vietnamese label.
+  /// Formats a duration in minutes into a concise localized label.
   static String formatDurationLabel(int diffMinutes, {bool compact = false}) {
-    if (diffMinutes <= 0) return compact ? '0p' : '0 phút';
+    if (diffMinutes <= 0) {
+      return compact ? appTr('0p', '0m') : appTr('0 phút', '0 min');
+    }
     if (diffMinutes < 60) {
-      return compact ? '${diffMinutes}p' : '$diffMinutes phút';
+      return compact
+          ? appTr('${diffMinutes}p', '${diffMinutes}m')
+          : appTr('$diffMinutes phút', '$diffMinutes min');
     }
     if (diffMinutes % 60 == 0) {
       final h = diffMinutes ~/ 60;
-      return compact ? '${h}h' : '$h giờ';
+      return compact
+          ? '${h}h'
+          : appTr('$h giờ', h == 1 ? '1 hr' : '$h hrs');
     }
     final hStr = (diffMinutes / 60).toStringAsFixed(1);
-    return compact ? '${hStr}h' : '$hStr giờ';
+    return compact ? '${hStr}h' : appTr('$hStr giờ', '$hStr hrs');
   }
 }

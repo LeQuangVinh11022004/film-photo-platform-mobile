@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/network/api_client.dart';
@@ -212,7 +213,10 @@ class AuthService {
         if (json == null) {
           return LoginResponse(
             success: false,
-            message: 'Máy chủ không trả về dữ liệu đăng nhập hợp lệ.',
+            message: appTr(
+              'Máy chủ không trả về dữ liệu đăng nhập hợp lệ.',
+              'Server did not return valid login data.',
+            ),
           );
         }
         final loginResponse = LoginResponse.fromJson(json);
@@ -222,15 +226,20 @@ class AuthService {
               loginResponse.token!.isEmpty) {
             return LoginResponse(
               success: false,
-              message: 'Máy chủ không trả về thông tin đăng nhập hợp lệ.',
+              message: appTr(
+                'Máy chủ không trả về thông tin đăng nhập hợp lệ.',
+                'Server did not return valid login credentials.',
+              ),
             );
           }
           if (homeRouteForRole(loginResponse.user?.role) == null) {
             await logout();
             return LoginResponse(
               success: false,
-              message:
-                  'Ứng dụng di động chỉ hỗ trợ tài khoản Photographer và Expert.',
+              message: appTr(
+                'Ứng dụng di động chỉ hỗ trợ tài khoản Photographer và Expert.',
+                'The mobile app only supports Photographer and Expert accounts.',
+              ),
             );
           }
           // Lưu token vào ApiClient & SharedPreferences
@@ -263,7 +272,10 @@ class AuthService {
           success: false,
           message: ApiClient.extractErrorMessage(
             response,
-            fallback: 'Tên đăng nhập hoặc mật khẩu không chính xác.',
+            fallback: appTr(
+              'Tên đăng nhập hoặc mật khẩu không chính xác.',
+              'Incorrect username or password.',
+            ),
           ),
         );
       }
@@ -272,7 +284,10 @@ class AuthService {
 
       return LoginResponse(
         success: false,
-        message: 'Không thể kết nối tới máy chủ API. Vui lòng kiểm tra Server C#.',
+        message: appTr(
+          'Không thể kết nối tới máy chủ API. Vui lòng kiểm tra Server C#.',
+          'Unable to connect to the API server. Please check the C# server.',
+        ),
       );
     }
   }
@@ -290,21 +305,30 @@ class AuthService {
         return {
           'success': true,
           'message': json?['message']?.toString() ??
-              'Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi.',
+              appTr(
+                'Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi.',
+                'If the email exists in our system, a password reset link has been sent.',
+              ),
         };
       }
       return {
         'success': false,
         'message': ApiClient.extractErrorMessage(
           response,
-          fallback: 'Không thể gửi yêu cầu khôi phục mật khẩu.',
+          fallback: appTr(
+            'Không thể gửi yêu cầu khôi phục mật khẩu.',
+            'Unable to send password recovery request.',
+          ),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('ForgotPassword API Error: $e');
       return {
         'success': false,
-        'message': 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+        'message': appTr(
+          'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+          'Unable to connect to the API server. Please try again later.',
+        ),
       };
     }
   }
@@ -318,7 +342,10 @@ class AuthService {
     if (extractedToken.isEmpty) {
       return {
         'success': false,
-        'message': 'Vui lòng nhập mã token hoặc đường dẫn đặt lại mật khẩu.',
+        'message': appTr(
+          'Vui lòng nhập mã token hoặc đường dẫn đặt lại mật khẩu.',
+          'Please enter the reset token or password reset link.',
+        ),
       };
     }
     final requestDto = ResetPasswordRequest(
@@ -335,22 +362,30 @@ class AuthService {
         return {
           'success': true,
           'message': json?['message']?.toString() ??
-              'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+              appTr(
+                'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+                'Password reset successfully. You can now sign in with your new password.',
+              ),
         };
       }
       return {
         'success': false,
         'message': ApiClient.extractErrorMessage(
           response,
-          fallback:
-              'Liên kết/token đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.',
+          fallback: appTr(
+            'Liên kết/token đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.',
+            'The password reset link/token is invalid, expired, or has already been used.',
+          ),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('ResetPassword API Error: $e');
       return {
         'success': false,
-        'message': 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+        'message': appTr(
+          'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+          'Unable to connect to the API server. Please try again later.',
+        ),
       };
     }
   }
@@ -387,8 +422,14 @@ class AuthService {
         return RegisterResponse(
           success: true,
           message: isExpert
-              ? 'Đăng ký tài khoản Expert thành công!'
-              : 'Đăng ký tài khoản Photographer thành công!',
+              ? appTr(
+                  'Đăng ký tài khoản Expert thành công!',
+                  'Expert account registered successfully!',
+                )
+              : appTr(
+                  'Đăng ký tài khoản Photographer thành công!',
+                  'Photographer account registered successfully!',
+                ),
           user: user,
         );
       } else if (response.statusCode == 409) {
@@ -396,7 +437,10 @@ class AuthService {
           success: false,
           message: ApiClient.extractErrorMessage(
             response,
-            fallback: 'Email hoặc tên đăng nhập đã tồn tại.',
+            fallback: appTr(
+              'Email hoặc tên đăng nhập đã tồn tại.',
+              'Email or username already exists.',
+            ),
           ),
         );
       } else {
@@ -404,7 +448,10 @@ class AuthService {
           success: false,
           message: ApiClient.extractErrorMessage(
             response,
-            fallback: 'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
+            fallback: appTr(
+              'Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.',
+              'Registration failed. Please check your information.',
+            ),
           ),
         );
       }
@@ -413,7 +460,10 @@ class AuthService {
 
       return RegisterResponse(
         success: false,
-        message: 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+        message: appTr(
+          'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+          'Unable to connect to the API server. Please try again later.',
+        ),
       );
     }
   }

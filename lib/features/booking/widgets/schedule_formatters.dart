@@ -1,23 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 
 class ScheduleHelpers {
-  static const List<String> months = [
-    'Tháng 1',
-    'Tháng 2',
-    'Tháng 3',
-    'Tháng 4',
-    'Tháng 5',
-    'Tháng 6',
-    'Tháng 7',
-    'Tháng 8',
-    'Tháng 9',
-    'Tháng 10',
-    'Tháng 11',
-    'Tháng 12',
-  ];
+  static List<String> get months => isAppEnglish
+      ? const [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ]
+      : const [
+          'Tháng 1',
+          'Tháng 2',
+          'Tháng 3',
+          'Tháng 4',
+          'Tháng 5',
+          'Tháng 6',
+          'Tháng 7',
+          'Tháng 8',
+          'Tháng 9',
+          'Tháng 10',
+          'Tháng 11',
+          'Tháng 12',
+        ];
 
   static DateTime? parseBookingDate(String rawDate) {
     final clean = rawDate.trim().split('T').first;
@@ -49,7 +65,10 @@ class ScheduleHelpers {
   static List<DateTime> bookingLocalDates(BookingResponseDTO booking) {
     final dates = <DateTime>[];
     for (final seg in booking.segments) {
-      if (seg.status.toUpperCase() == 'CANCELLED') continue;
+      if (booking.status.toUpperCase() != 'CANCELLED' &&
+          seg.status.toUpperCase() == 'CANCELLED') {
+        continue;
+      }
       final start = seg.startAt == null
           ? null
           : TimezoneUtils.vietnamTime(seg.startAt!);
@@ -134,17 +153,17 @@ class ScheduleHelpers {
   static String statusLabel(String status) {
     switch (status.toUpperCase()) {
       case 'CONFIRMED':
-        return 'Đã xác nhận';
+        return appTr('Đã xác nhận', 'Confirmed');
       case 'IN_PROGRESS':
-        return 'Đang diễn ra';
+        return appTr('Đang diễn ra', 'In progress');
       case 'AWAITING_DEPOSIT':
-        return 'Chờ đặt cọc';
+        return appTr('Chờ đặt cọc', 'Awaiting deposit');
       case 'PENDING':
-        return 'Chờ xác nhận';
+        return appTr('Chờ xác nhận', 'Pending');
       case 'COMPLETED':
-        return 'Đã hoàn thành';
+        return appTr('Đã hoàn thành', 'Completed');
       case 'CANCELLED':
-        return 'Đã hủy';
+        return appTr('Đã hủy', 'Cancelled');
       default:
         return status;
     }

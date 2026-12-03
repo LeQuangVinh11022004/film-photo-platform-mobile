@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 
@@ -50,7 +51,10 @@ class BookingFlowCheckoutStep extends StatelessWidget {
             const SizedBox(height: 100),
             Center(
               child: Text(
-                'Không có khung giờ trống cho ngày đã chọn',
+                context.tr(
+                  'Không có khung giờ trống cho ngày đã chọn',
+                  'No available time slots for the selected date',
+                ),
                 style: TextStyle(color: context.textSecColor, fontSize: 16),
               ),
             ),
@@ -70,7 +74,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Tổng quan Đơn đặt',
+            context.tr('Tổng quan Đơn đặt', 'Booking Summary'),
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -122,7 +126,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Phí thuê cơ bản',
+                      context.tr('Phí thuê cơ bản', 'Base rental fee'),
                       style: TextStyle(color: context.textSecColor),
                     ),
                     Text(
@@ -138,7 +142,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                 if (selectedSubscription == null && selectedAddons.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Thiết bị đi kèm:',
+                    context.tr('Thiết bị đi kèm:', 'Add-on equipment:'),
                     style: TextStyle(color: context.textSecColor),
                   ),
                   const SizedBox(height: 8),
@@ -197,7 +201,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                     selectedChemicalQuantities.values.any((q) => q > 0)) ...[
                   const SizedBox(height: 12),
                   Text(
-                    'Hóa chất phòng tối:',
+                    context.tr('Hóa chất phòng tối:', 'Darkroom chemicals:'),
                     style: TextStyle(color: context.textSecColor),
                   ),
                   const SizedBox(height: 8),
@@ -206,7 +210,8 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                           (selectedChemicalQuantities[c.chemicalId] ?? 0) > 0)
                       .map((chem) {
                     final qty = selectedChemicalQuantities[chem.chemicalId] ?? 0;
-                    final lineTotal = chem.unitSellingPrice * qty;
+                    final lineTotal = chem.unitSellingPrice *
+                        (chem.stockUnitsForMilliliters(qty) ?? 0);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 4, left: 8),
                       child: Row(
@@ -214,7 +219,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '• ${chem.name} (x$qty ${chem.stockUnit})',
+                              '• ${chem.name} ($qty ml)',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: context.textSecColor,
@@ -264,7 +269,10 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Bạn có Gói Subscription áp dụng cho phòng này',
+                          context.tr(
+                            'Bạn có Gói Subscription áp dụng cho phòng này',
+                            'You have a Subscription Package applicable to this space',
+                          ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -283,7 +291,10 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                   ),
                   if (selectedSubscription != null)
                     Text(
-                      'Đang áp dụng: ${selectedSubscription!.packageName} (Còn ${selectedSubscription!.remainingUsesThisPeriod} lượt dùng • Miễn đặt cọc)',
+                      context.tr(
+                        'Đang áp dụng: ${selectedSubscription!.packageName} (Còn ${selectedSubscription!.remainingUsesThisPeriod} lượt dùng • Miễn đặt cọc)',
+                        'Applied: ${selectedSubscription!.packageName} (${selectedSubscription!.remainingUsesThisPeriod} uses left • No deposit required)',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color: context.isDark
@@ -317,8 +328,11 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                     Expanded(
                       child: Text(
                         selectedSubscription != null
-                            ? 'Sử dụng Gói Subscription'
-                            : 'Tổng giá trị đơn',
+                            ? context.tr(
+                                'Sử dụng Gói Subscription',
+                                'Using Subscription Package',
+                              )
+                            : context.tr('Tổng giá trị đơn', 'Total amount'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -335,7 +349,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                         alignment: Alignment.centerRight,
                         child: Text(
                           selectedSubscription != null
-                              ? '0đ (-1 lượt)'
+                              ? context.tr('0đ (-1 lượt)', '0đ (-1 use)')
                               : NumberFormat.currency(locale: 'vi', symbol: 'đ')
                                   .format(totalPrice),
                           maxLines: 1,
@@ -353,12 +367,15 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Đặt cọc thanh toán trước (30%)',
+                          context.tr(
+                            'Đặt cọc thanh toán trước (30%)',
+                            'Advance deposit (30%)',
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12.5,
                             color: Colors.white70,
                             fontWeight: FontWeight.w600,

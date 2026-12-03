@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:toastification/toastification.dart';
+import '../core/localization/app_locale.dart';
 import '../core/network/api_client.dart';
 import '../core/theme/app_theme.dart';
+import '../l10n/app_localizations.dart';
 import '../features/ai_tools/presentation/ai_assistant_screen.dart';
 import '../features/auth/presentation/auth_startup_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -78,6 +80,7 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
+  await loadSavedAppLocale();
   final initialRoute = await AuthService().resolveStartupRoute();
   runApp(FilmPhotographyApp(initialRoute: initialRoute));
 }
@@ -114,26 +117,34 @@ class FilmPhotographyApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeNotifier,
       builder: (context, ThemeMode currentMode, child) {
-        return ToastificationWrapper(
-          child: MaterialApp(
-            navigatorKey: appNavigatorKey,
-            title: 'Film Photography Platform',
-            debugShowCheckedModeBanner: false,
-            themeMode: currentMode,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
-            initialRoute: initialRoute ?? '/',
-            onGenerateInitialRoutes: (String routeName) {
-              final builder = _routes[routeName] ?? _routes['/login']!;
-              return [
-                MaterialPageRoute<void>(
-                  settings: RouteSettings(name: routeName),
-                  builder: builder,
-                ),
-              ];
-            },
-            routes: _routes,
-          ),
+        return ValueListenableBuilder<Locale>(
+          valueListenable: localeNotifier,
+          builder: (context, Locale currentLocale, _) {
+            return ToastificationWrapper(
+              child: MaterialApp(
+                navigatorKey: appNavigatorKey,
+                title: 'Film Photography Platform',
+                locale: currentLocale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                debugShowCheckedModeBanner: false,
+                themeMode: currentMode,
+                theme: AppTheme.lightTheme,
+                darkTheme: AppTheme.darkTheme,
+                initialRoute: initialRoute ?? '/',
+                onGenerateInitialRoutes: (String routeName) {
+                  final builder = _routes[routeName] ?? _routes['/login']!;
+                  return [
+                    MaterialPageRoute<void>(
+                      settings: RouteSettings(name: routeName),
+                      builder: builder,
+                    ),
+                  ];
+                },
+                routes: _routes,
+              ),
+            );
+          },
         );
       },
     );

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -89,7 +90,10 @@ class AppUpdateService {
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
-        _lastError = 'Máy chủ GitHub phản hồi mã ${response.statusCode}.';
+        _lastError = appTr(
+          'Máy chủ GitHub phản hồi mã ${response.statusCode}.',
+          'GitHub server responded with status ${response.statusCode}.',
+        );
         return null;
       }
 
@@ -131,13 +135,19 @@ class AppUpdateService {
       return AppUpdateInfo(
         currentVersion: currentVersion,
         latestVersion: latestVersion,
-        releaseTitle: (json['name'] ?? 'Phiên bản v$latestVersion').toString().trim(),
+        releaseTitle: (json['name'] ??
+                appTr('Phiên bản v$latestVersion', 'Version v$latestVersion'))
+            .toString()
+            .trim(),
         releaseNotes: (json['body'] ?? '').toString().trim(),
         downloadUrl: downloadUrl.isNotEmpty ? downloadUrl : releasePageUrl,
         releasePageUrl: releasePageUrl,
       );
     } catch (e) {
-      _lastError = 'Không thể kết nối kiểm tra cập nhật.';
+      _lastError = appTr(
+        'Không thể kết nối kiểm tra cập nhật.',
+        'Unable to connect to check for updates.',
+      );
       if (kDebugMode) {
         debugPrint('[APP_UPDATE] Check failed: $e');
       }
@@ -183,7 +193,10 @@ class AppUpdateService {
           SnackBar(
             content: Text(
               _lastError ??
-                  'Bạn đang dùng phiên bản mới nhất (v$currentAppVersion).',
+                  context.tr(
+                    'Bạn đang dùng phiên bản mới nhất (v$currentAppVersion).',
+                    'You are using the latest version (v$currentAppVersion).',
+                  ),
             ),
             backgroundColor: _lastError != null ? Colors.orange : Colors.green,
           ),
@@ -205,16 +218,20 @@ class AppUpdateService {
   ) async {
     if (_isDialogShowing) return;
     _isDialogShowing = true;
-    final notesPreview = info.releaseNotes.isEmpty
-        ? 'Cải thiện hiệu năng, sửa lỗi và đồng bộ API mới nhất.'
-        : (info.releaseNotes.length > 350
-            ? '${info.releaseNotes.substring(0, 350)}...'
-            : info.releaseNotes);
 
     try {
       await showDialog<void>(
         context: context,
-        builder: (dialogCtx) => AlertDialog(
+        builder: (dialogCtx) {
+          final notesPreview = info.releaseNotes.isEmpty
+              ? dialogCtx.tr(
+                  'Cải thiện hiệu năng, sửa lỗi và đồng bộ API mới nhất.',
+                  'Performance improvements, bug fixes, and latest API sync.',
+                )
+              : (info.releaseNotes.length > 350
+                  ? '${info.releaseNotes.substring(0, 350)}...'
+                  : info.releaseNotes);
+          return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
@@ -236,9 +253,9 @@ class AppUpdateService {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Có phiên bản mới!',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    Text(
+                      dialogCtx.tr('Có phiên bản mới!', 'New version available!'),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                     ),
                     Text(
                       'v${info.currentVersion} → v${info.latestVersion}',
@@ -269,9 +286,12 @@ class AppUpdateService {
                     color: AppColors.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Text(
-                    'Sau khi tải xong file APK, bấm mở file và chọn "Cập nhật" để cài đè giữ nguyên tài khoản & dữ liệu.',
-                    style: TextStyle(fontSize: 12, height: 1.4),
+                  child: Text(
+                    dialogCtx.tr(
+                      'Sau khi tải xong file APK, bấm mở file và chọn "Cập nhật" để cài đè giữ nguyên tài khoản & dữ liệu.',
+                      'Once the APK finishes downloading, open it and tap "Update" to install over the existing app while keeping your account and data.',
+                    ),
+                    style: const TextStyle(fontSize: 12, height: 1.4),
                   ),
                 ),
               ],
@@ -283,7 +303,7 @@ class AppUpdateService {
                 _dismissedVersion = info.latestVersion;
                 Navigator.pop(dialogCtx);
               },
-              child: const Text('Để sau'),
+              child: Text(dialogCtx.tr('Để sau', 'Later')),
             ),
             ElevatedButton.icon(
               onPressed: () async {
@@ -307,13 +327,14 @@ class AppUpdateService {
                 ),
               ),
               icon: const Icon(Icons.download_rounded, size: 18),
-              label: const Text(
-                'Tải & Cập nhật',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              label: Text(
+                dialogCtx.tr('Tải & Cập nhật', 'Download & Update'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
           ],
-        ),
+        );
+        },
       );
     } finally {
       _isDialogShowing = false;

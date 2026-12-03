@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:film_photography_platform/core/network/api_client.dart';
+import 'package:film_photography_platform/core/services/app_data_sync_service.dart';
 import 'package:film_photography_platform/features/ai_tools/services/ai_api_service.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
 import 'package:film_photography_platform/features/booking/models/review_api_models.dart';
@@ -90,6 +91,23 @@ void main() {
     }
   });
 
+  test('creating an unpaid booking publishes its ID for the schedule', () async {
+    final sync = AppDataSyncService();
+    sync.resetForTesting();
+    addTearDown(sync.resetForTesting);
+    statusCode = 201;
+    responseBody = {'bookingId': 'new-booking', 'status': 'AWAITING_DEPOSIT'};
+
+    final result = await BookingApiService().createBooking(
+      BookingCreateRequestDTO(availabilityId: 'slot-id'),
+    );
+
+    expect(result['success'], isTrue);
+    expect(sync.latestCreatedBookingId, 'new-booking');
+    expect(sync.latestCreatedBookingRevision, sync.revisionOf(DataSyncTopic.bookings));
+    expect(paths, ['/api/photographer/bookings']);
+  });
+
   test('availability preserves absent price and explicit zero', () {
     expect(ProviderSpaceAvailabilityResponseDTO.fromJson({}).price, isNull);
     expect(
@@ -103,6 +121,51 @@ void main() {
     expect(
       PhotographerEquipmentAvailabilityResponseDTO.fromJson({'price': 0}).price,
       0,
+    );
+  });
+
+  test('chemical portions use stock units and respect available stock', () {
+    PhotographerAvailableChemicalResponseDTO chemical(double stock, String unit) =>
+        PhotographerAvailableChemicalResponseDTO.fromJson({
+          'stockQuantity': stock,
+          'stockUnit': unit,
+          'unitSellingPrice': 100000,
+        });
+
+    expect(chemical(30, 'ml').availableMilliliterAmounts, [30]);
+    expect(chemical(0, 'ml').availableMilliliterAmounts, isEmpty);
+    expect(chemical(99, 'ml').availableMilliliterAmounts, [99]);
+    expect(chemical(100, 'ml').availableMilliliterAmounts, [100]);
+    expect(chemical(249, 'ml').availableMilliliterAmounts, [100]);
+    expect(chemical(250, 'ml').availableMilliliterAmounts, [100, 250]);
+    expect(chemical(499, 'ml').availableMilliliterAmounts, [100, 250]);
+    expect(chemical(500, 'ml').availableMilliliterAmounts, [100, 250, 500]);
+    expect(chemical(999, 'ml').availableMilliliterAmounts, [100, 250, 500]);
+    expect(chemical(1000, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000]);
+    expect(chemical(1999, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000]);
+    expect(chemical(2000, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000, 2000]);
+    expect(chemical(4999, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000, 2000]);
+    expect(chemical(5, 'lít').availableMilliliterAmounts, [100, 250, 500, 1000, 2000, 5000]);
+    expect(chemical(0.25, 'lít').stockUnitsForMilliliters(250), 0.25);
+    final liters = chemical(0.25, 'lít');
+    final amount = liters.stockUnitsForMilliliters(250)!;
+    expect(liters.unitSellingPrice * amount, 25000);
+    expect(
+      BookingChemicalRequestDTO(chemicalId: 'chemical', quantity: amount).toJson(),
+      {'chemicalId': 'chemical', 'quantity': 0.25},
+    );
+    expect(chemical(5, 'chai').availableMilliliterAmounts, isEmpty);
+    expect(chemical(5, 'chai').stockUnitsForMilliliters(50), isNull);
+  });
+
+  test('chemical stock check surfaces API failures', () async {
+    statusCode = 500;
+    await expectLater(
+      BookingApiService().getAvailableDarkroomChemicals(
+        'darkroom',
+        throwOnError: true,
+      ),
+      throwsStateError,
     );
   });
 

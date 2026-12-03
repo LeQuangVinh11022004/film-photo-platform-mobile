@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class ItemListEmptyState extends StatelessWidget {
@@ -41,7 +42,10 @@ class ItemListEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Text(
-              'Không tìm thấy $categoryLabel nào',
+              context.tr(
+                'Không tìm thấy $categoryLabel nào',
+                'No $categoryLabel found',
+              ),
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -51,7 +55,10 @@ class ItemListEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Thử tìm kiếm với từ khóa hoặc chọn khoảng ngày khác xem sao nhé!',
+              context.tr(
+                'Thử tìm kiếm với từ khóa hoặc chọn khoảng ngày khác xem sao nhé!',
+                'Try searching with different keywords or selecting another date range.',
+              ),
               style: GoogleFonts.inter(
                 fontSize: 13,
                 color: context.textSecColor,
@@ -64,7 +71,7 @@ class ItemListEmptyState extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: onClearFilters,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Xóa bộ lọc'),
+                label: Text(context.tr('Xóa bộ lọc', 'Clear filters')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
                   side: const BorderSide(color: AppColors.primary),

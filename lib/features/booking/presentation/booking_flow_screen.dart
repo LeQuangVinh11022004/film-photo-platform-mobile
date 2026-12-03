@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
@@ -15,13 +17,19 @@ import 'payment_screen.dart';
 
 class BookingFlowScreen extends StatefulWidget {
   final BookingItem item;
-  const BookingFlowScreen({super.key, required this.item});
+  final BookingApiService? bookingApiService;
+  const BookingFlowScreen({
+    super.key,
+    required this.item,
+    this.bookingApiService,
+  });
 
   @override
   State<BookingFlowScreen> createState() => _BookingFlowScreenState();
 }
 
 class _BookingFlowScreenState extends State<BookingFlowScreen> {
+  late final BookingApiService _bookingApiService;
   int _currentStep = 0;
   final PageController _pageController = PageController();
   bool _isSubmitting = false;
@@ -38,7 +46,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   int _equipmentRequestGeneration = 0;
 
   // Step 2: Date & Time state
-  DateTime _selectedDate = TimezoneUtils.vietnamNow().add(const Duration(days: 1));
+  DateTime _selectedDate = TimezoneUtils.vietnamNow().add(
+    const Duration(days: 1),
+  );
   int _selectedTimeSlotIndex = 0;
   List<Map<String, dynamic>> _liveAvailableSlots = [];
   List<PhotographerPackageSubscriptionResponseDTO> _matchingSubscriptions = [];
@@ -88,8 +98,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             'slot': '$startFormatted - $endFormatted',
             'hours': hours > 0 ? hours : 1,
             'durationHours': diffMinutes / 60,
-            'durationLabel':
-                TimezoneUtils.formatDurationLabel(diffMinutes, compact: true),
+            'durationLabel': TimezoneUtils.formatDurationLabel(
+              diffMinutes,
+              compact: true,
+            ),
             'durationText': TimezoneUtils.formatDurationLabel(diffMinutes),
             'price': slotMap['price'],
             'availabilityId': availabilityId,
@@ -140,7 +152,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     for (final chem in _liveChemicals) {
       final qty = _selectedChemicalQuantities[chem.chemicalId] ?? 0;
       if (qty > 0) {
-        total += chem.unitSellingPrice * qty;
+        final stockUnits = chem.stockUnitsForMilliliters(qty);
+        if (stockUnits != null) total += chem.unitSellingPrice * stockUnits;
       }
     }
     return total;
@@ -150,11 +163,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final list = <BookingChemicalRequestDTO>[];
     for (final chem in _liveChemicals) {
       final qty = _selectedChemicalQuantities[chem.chemicalId] ?? 0;
-      if (qty > 0 && chem.chemicalId.length >= 32) {
+      final stockUnits = chem.stockUnitsForMilliliters(qty);
+      if (qty > 0 && stockUnits != null && chem.chemicalId.length >= 32) {
         list.add(
           BookingChemicalRequestDTO(
             chemicalId: chem.chemicalId,
-            quantity: qty.toDouble(),
+            quantity: stockUnits,
           ),
         );
       }
@@ -221,8 +235,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   @override
   void initState() {
     super.initState();
-    _liveAvailableSlots =
-        List<Map<String, dynamic>>.from(widget.item.availableSlots);
+    _bookingApiService = widget.bookingApiService ?? BookingApiService();
+    _liveAvailableSlots = List<Map<String, dynamic>>.from(
+      widget.item.availableSlots,
+    );
     _initAddons();
     _initSelectedDate();
     _syncLiveSlotsSubscriptionsAndEquipment(isInitial: true);
@@ -251,19 +267,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     try {
       var subscriptionsFailed = false;
       final results = await Future.wait([
-        BookingApiService().getAvailableSlots(spaceId: spaceId),
-        BookingApiService().getPackageSubscriptions().catchError((Object e) {
+        _bookingApiService.getAvailableSlots(spaceId: spaceId),
+        _bookingApiService.getPackageSubscriptions().catchError((Object e) {
           debugPrint('Không thể tải gói đã đăng ký: $e');
           subscriptionsFailed = true;
           return <PhotographerPackageSubscriptionResponseDTO>[];
         }),
-        BookingApiService().getEquipmentForSpace(
+        _bookingApiService.getEquipmentForSpace(
           spaceId: spaceId,
           page: 1,
           pageSize: 50,
         ),
         if (_isDarkroomSpace)
-          BookingApiService().getAvailableDarkroomChemicals(spaceId)
+          _bookingApiService.getAvailableDarkroomChemicals(spaceId)
         else
           Future.value(<PhotographerAvailableChemicalResponseDTO>[]),
       ]);
@@ -271,9 +287,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (!mounted) return;
       if (subscriptionsFailed) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Không thể tải gói đã đăng ký. Bạn vẫn có thể đặt lịch thông thường.',
+              context.tr(
+                'Không thể tải gói đã đăng ký. Bạn vẫn có thể đặt lịch thông thường.',
+                'Unable to load subscribed packages. You can still book normally.',
+              ),
             ),
           ),
         );
@@ -290,7 +309,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       setState(() {
         _liveChemicals = apiChemicals;
         _selectedChemicalQuantities.removeWhere(
-          (id, _) => !apiChemicals.any((c) => c.chemicalId == id),
+          (id, qty) => !apiChemicals.any(
+            (c) =>
+                c.chemicalId == id &&
+                c.availableMilliliterAmounts.contains(qty),
+          ),
         );
       });
 
@@ -323,8 +346,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         });
       }
       if (currentSlots.isNotEmpty) {
-        final safeIdx =
-            _selectedTimeSlotIndex < currentSlots.length ? _selectedTimeSlotIndex : 0;
+        final safeIdx = _selectedTimeSlotIndex < currentSlots.length
+            ? _selectedTimeSlotIndex
+            : 0;
         final currentAvailId =
             currentSlots[safeIdx]['availabilityId']?.toString() ?? '';
         if (currentAvailId.length >= 32) {
@@ -353,8 +377,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             _selectedSubscription = activeMatching
                 .where(
                   (s) =>
-                      s.subscriptionId ==
-                      _selectedSubscription!.subscriptionId,
+                      s.subscriptionId == _selectedSubscription!.subscriptionId,
                 )
                 .firstOrNull;
           }
@@ -365,8 +388,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (mounted) {
         setState(() => _liveAvailableSlots = []);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.'),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Không thể tải dữ liệu đặt lịch. Vui lòng thử lại.',
+                'Unable to load booking data. Please try again.',
+              ),
+            ),
           ),
         );
       }
@@ -439,7 +467,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     setState(() => _equipmentAvailabilityCounts.clear());
 
     try {
-      final equipPage = await BookingApiService().getEquipmentForSpace(
+      final equipPage = await _bookingApiService.getEquipmentForSpace(
         spaceId: spaceId,
         availabilityId: availabilityId,
         page: 1,
@@ -454,22 +482,24 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           _selectedDate.day,
         );
         final endWindow = startWindow.add(const Duration(days: 8));
-        final counts = await Future.wait(equipPage.items.map((eq) async {
-          final slots = await BookingApiService().getEquipmentAvailability(
-            equipmentId: eq.equipmentId,
-            fromDate: fromDate,
-            toDate: toDate,
-          );
-          final localFiltered = slots.where((s) {
-            final localStart = s.startAt == null
-                ? null
-                : TimezoneUtils.vietnamTime(s.startAt!);
-            if (localStart == null) return false;
-            return !localStart.isBefore(startWindow) &&
-                localStart.isBefore(endWindow);
-          }).length;
-          return MapEntry(eq.equipmentId, localFiltered);
-        }));
+        final counts = await Future.wait(
+          equipPage.items.map((eq) async {
+            final slots = await _bookingApiService.getEquipmentAvailability(
+              equipmentId: eq.equipmentId,
+              fromDate: fromDate,
+              toDate: toDate,
+            );
+            final localFiltered = slots.where((s) {
+              final localStart = s.startAt == null
+                  ? null
+                  : TimezoneUtils.vietnamTime(s.startAt!);
+              if (localStart == null) return false;
+              return !localStart.isBefore(startWindow) &&
+                  localStart.isBefore(endWindow);
+            }).length;
+            return MapEntry(eq.equipmentId, localFiltered);
+          }),
+        );
         if (!mounted || generation != _equipmentRequestGeneration) return;
         setState(() => _equipmentAvailabilityCounts.addEntries(counts));
       }
@@ -505,8 +535,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (startAt != null) {
         final localStart = TimezoneUtils.vietnamTime(startAt);
         setState(() {
-          _selectedDate =
-              DateTime(localStart.year, localStart.month, localStart.day);
+          _selectedDate = DateTime(
+            localStart.year,
+            localStart.month,
+            localStart.day,
+          );
         });
       }
     }
@@ -520,22 +553,31 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     if (widget.item.category == BookingCategory.studio) {
       _availableAddons = [
         {
-          'name': 'Đèn Flash Profoto B10',
+          'name': appTr('Đèn Flash Profoto B10', 'Profoto B10 Flash'),
           'price': 150000,
           'icon': Icons.flash_on_rounded,
         },
         {
-          'name': 'Background Vải Canvas (Nhiều màu)',
+          'name': appTr(
+            'Background Vải Canvas (Nhiều màu)',
+            'Canvas Backdrop (Multi-color)',
+          ),
           'price': 50000,
           'icon': Icons.format_paint_rounded,
         },
         {
-          'name': 'Máy ảnh Leica M6 (Kèm lens)',
+          'name': appTr(
+            'Máy ảnh Leica M6 (Kèm lens)',
+            'Leica M6 Camera (With lens)',
+          ),
           'price': 200000,
           'icon': Icons.camera_alt_rounded,
         },
         {
-          'name': 'Kỹ thuật viên hỗ trợ ánh sáng',
+          'name': appTr(
+            'Kỹ thuật viên hỗ trợ ánh sáng',
+            'Lighting Assistant Technician',
+          ),
           'price': 300000,
           'icon': Icons.person_rounded,
         },
@@ -543,17 +585,20 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     } else if (widget.item.category == BookingCategory.darkroom) {
       _availableAddons = [
         {
-          'name': 'Hóa chất tráng màu C41',
+          'name': appTr('Hóa chất tráng màu C41', 'C-41 Color Chemicals'),
           'price': 100000,
           'icon': Icons.science_rounded,
         },
         {
-          'name': 'Hóa chất đen trắng D-76',
+          'name': appTr('Hóa chất đen trắng D-76', 'D-76 B&W Chemicals'),
           'price': 80000,
           'icon': Icons.science_outlined,
         },
         {
-          'name': 'Giấy rọi ảnh Ilford (10 tờ)',
+          'name': appTr(
+            'Giấy rọi ảnh Ilford (10 tờ)',
+            'Ilford Photo Paper (10 sheets)',
+          ),
           'price': 150000,
           'icon': Icons.insert_drive_file_rounded,
         },
@@ -561,12 +606,12 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     } else {
       _availableAddons = [
         {
-          'name': 'Chân máy Manfrotto',
+          'name': appTr('Chân máy Manfrotto', 'Manfrotto Tripod'),
           'price': 50000,
           'icon': Icons.camera_rounded,
         },
         {
-          'name': 'Dây bấm mềm',
+          'name': appTr('Dây bấm mềm', 'Cable Shutter Release'),
           'price': 20000,
           'icon': Icons.settings_input_component_rounded,
         },
@@ -577,8 +622,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   void _nextStep() {
     if (_isLoadingEquipment) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đang tải dữ liệu đặt lịch, vui lòng chờ.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Đang tải dữ liệu đặt lịch, vui lòng chờ.',
+              'Loading booking data, please wait.',
+            ),
+          ),
         ),
       );
       return;
@@ -588,9 +638,14 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         context: context,
         type: ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không có khung giờ khả dụng'),
-        description: const Text(
-          'Ngày bạn chọn hiện không có khung giờ trống. Vui lòng chọn ngày khác.',
+        title: Text(
+          context.tr('Không có khung giờ khả dụng', 'No available time slots'),
+        ),
+        description: Text(
+          context.tr(
+            'Ngày bạn chọn hiện không có khung giờ trống. Vui lòng chọn ngày khác.',
+            'There are no open time slots for the selected date. Please choose another date.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -623,9 +678,14 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         context: context,
         type: ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không có khung giờ khả dụng'),
-        description: const Text(
-          'Vui lòng chọn ngày có khung giờ khả dụng trước khi tiếp tục.',
+        title: Text(
+          context.tr('Không có khung giờ khả dụng', 'No available time slots'),
+        ),
+        description: Text(
+          context.tr(
+            'Vui lòng chọn ngày có khung giờ khả dụng trước khi tiếp tục.',
+            'Please select a date with available time slots before continuing.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -635,6 +695,84 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     }
 
     setState(() => _isSubmitting = true);
+
+    if (_selectedSubscription == null &&
+        _selectedChemicalQuantities.isNotEmpty) {
+      try {
+        final latest = await _bookingApiService.getAvailableDarkroomChemicals(
+          _resolvedSpaceId,
+          throwOnError: true,
+        );
+        if (!mounted) return;
+        final previousById = {for (final c in _liveChemicals) c.chemicalId: c};
+        final changed = _selectedChemicalQuantities.entries.any((entry) {
+          final current =
+              latest.where((c) => c.chemicalId == entry.key).firstOrNull;
+          final previous = previousById[entry.key];
+          return current == null ||
+              previous == null ||
+              current.stockUnit != previous.stockUnit ||
+              current.unitSellingPrice != previous.unitSellingPrice ||
+              !current.availableMilliliterAmounts.contains(entry.value);
+        });
+        if (changed) {
+          setState(() {
+            _liveChemicals = latest;
+            _selectedChemicalQuantities.removeWhere(
+              (id, qty) => !latest.any(
+                (c) =>
+                    c.chemicalId == id &&
+                    c.availableMilliliterAmounts.contains(qty),
+              ),
+            );
+            _isSubmitting = false;
+          });
+          toastification.show(
+            context: context,
+            type: ToastificationType.warning,
+            style: ToastificationStyle.flatColored,
+            title: Text(
+              context.tr('Hóa chất đã thay đổi', 'Chemicals updated'),
+            ),
+            description: Text(
+              context.tr(
+                'Tồn kho hoặc giá đã thay đổi. Vui lòng kiểm tra lại trước khi đặt.',
+                'Stock or pricing has changed. Please review before booking.',
+              ),
+            ),
+            alignment: Alignment.topCenter,
+            autoCloseDuration: const Duration(seconds: 4),
+            showProgressBar: false,
+          );
+          return;
+        }
+      } catch (e) {
+        debugPrint('Không thể kiểm tra tồn kho hóa chất: $e');
+        if (!mounted) return;
+        setState(() => _isSubmitting = false);
+        toastification.show(
+          context: context,
+          type: ToastificationType.error,
+          style: ToastificationStyle.flatColored,
+          title: Text(
+            context.tr(
+              'Không thể kiểm tra tồn kho hóa chất',
+              'Unable to verify chemical stock',
+            ),
+          ),
+          description: Text(
+            context.tr(
+              'Vui lòng thử lại trước khi đặt lịch.',
+              'Please try again before booking.',
+            ),
+          ),
+          alignment: Alignment.topCenter,
+          autoCloseDuration: const Duration(seconds: 4),
+          showProgressBar: false,
+        );
+        return;
+      }
+    }
 
     final safeIndex =
         _selectedTimeSlotIndex < slots.length ? _selectedTimeSlotIndex : 0;
@@ -665,9 +803,17 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           context: context,
           type: ToastificationType.warning,
           style: ToastificationStyle.flatColored,
-          title: const Text('Khung giờ không khớp gói'),
+          title: Text(
+            context.tr(
+              'Khung giờ không khớp gói',
+              'Time slot does not match package',
+            ),
+          ),
           description: Text(
-            'Gói "${_selectedSubscription!.packageName}" yêu cầu khung giờ đúng ${stepItem.includedDurationMinutes} phút.',
+            context.tr(
+              'Gói "${_selectedSubscription!.packageName}" yêu cầu khung giờ đúng ${stepItem.includedDurationMinutes} phút.',
+              'Package "${_selectedSubscription!.packageName}" requires an exact ${stepItem.includedDurationMinutes}-minute slot.',
+            ),
           ),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 4),
@@ -676,9 +822,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         return;
       }
       final equipIds = _selectedSubscription!.items
-          .where((i) =>
-              i.stepOrder == stepItem.stepOrder &&
-              i.componentType.toUpperCase() == 'EQUIPMENT')
+          .where(
+            (i) =>
+                i.stepOrder == stepItem.stepOrder &&
+                i.componentType.toUpperCase() == 'EQUIPMENT',
+          )
           .map((e) => e.resourceId)
           .where((id) => id.isNotEmpty)
           .toList();
@@ -700,7 +848,27 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       );
     }
 
-    final result = await BookingApiService().createBooking(request);
+    if (_selectedSubscription == null) {
+      setState(() => _isSubmitting = false);
+      final durationFallback = context.tr('$hours giờ', '$hours hrs');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentScreen(
+            bookingRequest: request,
+            bookingApiService: _bookingApiService,
+            item: widget.item,
+            totalAmount: totalPrice * 0.30,
+            bookingDate: _selectedDate,
+            timeSlot:
+                '${slot['slot']} (${slot['durationText'] ?? durationFallback})',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final result = await _bookingApiService.createBooking(request);
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -713,58 +881,55 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           context: context,
           type: ToastificationType.error,
           style: ToastificationStyle.flatColored,
-          title: const Text('Đặt lịch thất bại'),
-          description: const Text('Backend không trả về mã đơn đặt chỗ hợp lệ.'),
-          alignment: Alignment.topCenter,
-          autoCloseDuration: const Duration(seconds: 4),
-          showProgressBar: false,
-        );
-        return;
-      }
-
-      if (_selectedSubscription != null ||
-          createdBooking?.depositStatus.toUpperCase() == 'NOT_REQUIRED') {
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          style: ToastificationStyle.flatColored,
-          title: const Text('Đặt lịch theo gói thành công!'),
-          description: const Text(
-            'Đơn đặt lịch của bạn đã được xác nhận ngay từ Gói Subscription.',
+          title: Text(context.tr('Đặt lịch thất bại', 'Booking failed')),
+          description: Text(
+            context.tr(
+              'Backend không trả về mã đơn đặt chỗ hợp lệ.',
+              'Backend did not return a valid booking ID.',
+            ),
           ),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 4),
           showProgressBar: false,
         );
-        Navigator.pop(context);
         return;
       }
 
-      final amountToPay =
-          (createdBooking != null && createdBooking.depositAmount > 0)
-              ? createdBooking.depositAmount
-              : totalPrice;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentScreen(
-            bookingId: bookingId,
-            item: widget.item,
-            totalAmount: amountToPay,
-            bookingDate: _selectedDate,
-            timeSlot:
-                '${slot['slot']} (${slot['durationText'] ?? '$hours giờ'})',
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flatColored,
+        title: Text(
+          context.tr(
+            'Đặt lịch theo gói thành công!',
+            'Package booking confirmed!',
           ),
         ),
+        description: Text(
+          context.tr(
+            'Đơn đặt lịch của bạn đã được xác nhận ngay từ Gói Subscription.',
+            'Your booking has been confirmed immediately via your subscription package.',
+          ),
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
       );
+      Navigator.pop(context);
+      return;
     } else {
       toastification.show(
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đặt lịch thất bại'),
-        description: Text(result['message'] ?? 'Không thể tạo đơn đặt chỗ.'),
+        title: Text(context.tr('Đặt lịch thất bại', 'Booking failed')),
+        description: Text(
+          result['message'] ??
+              context.tr(
+                'Không thể tạo đơn đặt chỗ.',
+                'Unable to create booking.',
+              ),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
         showProgressBar: false,
@@ -777,16 +942,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final slots = _timeSlots;
     final selectedSlot = slots.isEmpty
         ? null
-        : slots[_selectedTimeSlotIndex < slots.length
-            ? _selectedTimeSlotIndex
-            : 0];
-    final durationHours =
-        (selectedSlot?['durationHours'] as double?) ?? 1.0;
+        : slots[
+            _selectedTimeSlotIndex < slots.length ? _selectedTimeSlotIndex : 0];
+    final durationHours = (selectedSlot?['durationHours'] as double?) ?? 1.0;
     final basePrice = selectedSlot == null
         ? 0.0
         : _calculateBasePrice(selectedSlot, durationHours);
-    final totalPrice =
-        basePrice + _calculateAddonPrice(durationHours) + _calculateChemicalPrice();
+    final totalPrice = basePrice +
+        _calculateAddonPrice(durationHours) +
+        _calculateChemicalPrice();
 
     return Scaffold(
       backgroundColor: context.bgColor,
@@ -797,7 +961,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           icon: Icon(Icons.arrow_back_rounded, color: context.textColor),
           onPressed: _prevStep,
         ),
-        title: const Text('Tiến trình Đặt chỗ'),
+        title: Text(context.tr('Tiến trình Đặt chỗ', 'Booking Flow')),
         bottom: BookingFlowStepHeader(currentStep: _currentStep),
       ),
       body: Column(

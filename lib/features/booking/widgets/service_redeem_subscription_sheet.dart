@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -59,7 +60,10 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Đặt Lịch Từ Gói: ${subscription.packageName}',
+                  ctx.tr(
+                    'Đặt Lịch Từ Gói: ${subscription.packageName}',
+                    'Book with Package: ${subscription.packageName}',
+                  ),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -68,7 +72,10 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Chọn khung giờ trống cho từng bước trong gói (Miễn phí đặt cọc - Trừ 1 lượt dùng).',
+                  ctx.tr(
+                    'Chọn khung giờ trống cho từng bước trong gói (Miễn phí đặt cọc - Trừ 1 lượt dùng).',
+                    'Select an open time slot for each step in the package (No deposit - Uses 1 package credit).',
+                  ),
                   style: TextStyle(fontSize: 13, color: context.textSecColor),
                 ),
                 const SizedBox(height: 16),
@@ -99,7 +106,10 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bước $step: ${roomItem.componentType}',
+                          ctx.tr(
+                            'Bước $step: ${roomItem.componentType}',
+                            'Step $step: ${roomItem.componentType}',
+                          ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -108,9 +118,12 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                         ),
                         const SizedBox(height: 8),
                         if (resources.isEmpty)
-                          const Text(
-                            'Hiện không có phòng phù hợp cho bước này.',
-                            style: TextStyle(
+                          Text(
+                            ctx.tr(
+                              'Hiện không có phòng phù hợp cho bước này.',
+                              'No matching space available for this step right now.',
+                            ),
+                            style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.error,
                             ),
@@ -119,8 +132,8 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           DropdownButtonFormField<String>(
                             initialValue: selectedResource,
                             isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Chọn phòng',
+                            decoration: InputDecoration(
+                              labelText: ctx.tr('Chọn phòng', 'Select space'),
                             ),
                             items: resources.map((resource) {
                               return DropdownMenuItem<String>(
@@ -140,8 +153,14 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                         if (resources.isNotEmpty && slots.isEmpty)
                           Text(
                             equipmentIdsByStep[step]?.isNotEmpty ?? false
-                                ? 'Không có khung giờ nào còn đủ phòng và thiết bị cho bước này.'
-                                : 'Hiện chưa có khung giờ trống cho phòng này.',
+                                ? ctx.tr(
+                                    'Không có khung giờ nào còn đủ phòng và thiết bị cho bước này.',
+                                    'No time slots have both the space and equipment available for this step.',
+                                  )
+                                : ctx.tr(
+                                    'Hiện chưa có khung giờ trống cho phòng này.',
+                                    'No open time slots available for this space right now.',
+                                  ),
                             style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.error,
@@ -207,7 +226,10 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                 }),
                 const SizedBox(height: 12),
                 PrimaryButton(
-                  text: 'XÁC NHẬN ĐẶT LỊCH THEO GÓI',
+                  text: ctx.tr(
+                    'XÁC NHẬN ĐẶT LỊCH THEO GÓI',
+                    'CONFIRM PACKAGE BOOKING',
+                  ),
                   isLoading: isSubmitting,
                   onPressed: () async {
                     final segments = <PackageBookingSegmentRequestDTO>[];
@@ -220,9 +242,14 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           context: ctx,
                           type: ToastificationType.warning,
                           style: ToastificationStyle.flatColored,
-                          title: const Text('Thiếu khung giờ'),
+                          title: Text(
+                            ctx.tr('Thiếu khung giờ', 'Missing time slot'),
+                          ),
                           description: Text(
-                            'Vui lòng chọn khung giờ hợp lệ cho Bước $step.',
+                            ctx.tr(
+                              'Vui lòng chọn khung giờ hợp lệ cho Bước $step.',
+                              'Please select a valid time slot for Step $step.',
+                            ),
                           ),
                           alignment: Alignment.topCenter,
                           autoCloseDuration: const Duration(seconds: 3),
@@ -245,9 +272,17 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                             context: ctx,
                             type: ToastificationType.warning,
                             style: ToastificationStyle.flatColored,
-                            title: const Text('Thứ tự khung giờ chưa hợp lệ'),
+                            title: Text(
+                              ctx.tr(
+                                'Thứ tự khung giờ chưa hợp lệ',
+                                'Invalid time slot order',
+                              ),
+                            ),
                             description: Text(
-                              'Bước $step phải bắt đầu sau khi Bước $prevStep kết thúc.',
+                              ctx.tr(
+                                'Bước $step phải bắt đầu sau khi Bước $prevStep kết thúc.',
+                                'Step $step must start after Step $prevStep ends.',
+                              ),
                             ),
                             alignment: Alignment.topCenter,
                             autoCloseDuration: const Duration(seconds: 4),
@@ -284,10 +319,18 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                         context: ctx,
                         type: ToastificationType.error,
                         style: ToastificationStyle.flatColored,
-                        title: const Text('Đặt lịch theo gói thất bại'),
+                        title: Text(
+                          ctx.tr(
+                            'Đặt lịch theo gói thất bại',
+                            'Package booking failed',
+                          ),
+                        ),
                         description: Text(
                           result['message']?.toString() ??
-                              'Không thể tạo đơn đặt lịch theo gói.',
+                              ctx.tr(
+                                'Không thể tạo đơn đặt lịch theo gói.',
+                                'Unable to create package booking.',
+                              ),
                         ),
                         alignment: Alignment.topCenter,
                         autoCloseDuration: const Duration(seconds: 4),

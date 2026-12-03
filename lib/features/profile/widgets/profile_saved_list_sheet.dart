@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/favorite_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -131,7 +132,11 @@ class _ProfileSavedListSheetContentState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result.message ?? 'Không thể xóa Studio khỏi danh sách yêu thích.',
+            result.message ??
+                context.tr(
+                  'Không thể xóa Studio khỏi danh sách yêu thích.',
+                  'Unable to remove Studio from favorites.',
+                ),
           ),
           backgroundColor: Colors.redAccent,
         ),
@@ -165,8 +170,13 @@ class _ProfileSavedListSheetContentState
 
     if (failedIds.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Một số Studio chưa thể xóa. Vui lòng thử lại.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Một số Studio chưa thể xóa. Vui lòng thử lại.',
+              'Some Studios could not be removed. Please try again.',
+            ),
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -216,7 +226,7 @@ class _ProfileSavedListSheetContentState
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Studio Đã Lưu',
+                    context.tr('Studio Đã Lưu', 'Saved Studios'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -244,7 +254,7 @@ class _ProfileSavedListSheetContentState
               ),
               const Spacer(),
               IconButton(
-                tooltip: 'Tải lại',
+                tooltip: context.tr('Tải lại', 'Reload'),
                 onPressed: _isLoading ? null : () => _loadFavorites(reset: true),
                 icon: const Icon(
                   Icons.refresh_rounded,
@@ -263,7 +273,10 @@ class _ProfileSavedListSheetContentState
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Không thể tải danh sách yêu thích.',
+                              context.tr(
+                                'Không thể tải danh sách yêu thích.',
+                                'Unable to load saved list.',
+                              ),
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
@@ -274,7 +287,7 @@ class _ProfileSavedListSheetContentState
                             OutlinedButton.icon(
                               onPressed: () => _loadFavorites(reset: true),
                               icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Thử lại'),
+                              label: Text(context.tr('Thử lại', 'Retry')),
                             ),
                           ],
                         ),
@@ -301,7 +314,10 @@ class _ProfileSavedListSheetContentState
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  'Chưa có Studio nào được lưu',
+                                  context.tr(
+                                    'Chưa có Studio nào được lưu',
+                                    'No saved Studios yet',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -310,7 +326,10 @@ class _ProfileSavedListSheetContentState
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Nhấn vào biểu tượng ♡ trên bất kỳ Studio nào để lưu lại.',
+                                  context.tr(
+                                    'Nhấn vào biểu tượng ♡ trên bất kỳ Studio nào để lưu lại.',
+                                    'Tap the ♡ icon on any Studio to save it here.',
+                                  ),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 13,
@@ -343,7 +362,12 @@ class _ProfileSavedListSheetContentState
                                                 strokeWidth: 2,
                                               ),
                                             )
-                                          : const Text('Tải thêm'),
+                                          : Text(
+                                              context.tr(
+                                                'Tải thêm',
+                                                'Load more',
+                                              ),
+                                            ),
                                     ),
                                   ),
                                 );
@@ -558,8 +582,11 @@ class _ProfileSavedListSheetContentState
                     : const Icon(Icons.delete_sweep_rounded, size: 18),
                 label: Text(
                   _isClearingAll
-                      ? 'Đang xóa...'
-                      : 'Xóa tất cả danh sách đã lưu',
+                      ? context.tr('Đang xóa...', 'Removing...')
+                      : context.tr(
+                          'Xóa tất cả danh sách đã lưu',
+                          'Clear all saved items',
+                        ),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,

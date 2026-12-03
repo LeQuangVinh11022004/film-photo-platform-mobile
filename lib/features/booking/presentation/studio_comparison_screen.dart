@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -84,17 +85,19 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
   BookingItem? get _currentItem2 =>
       _selectedSpaceTab == 0 ? _studio2 : _darkroom2;
 
-  String get _currentSpaceLabel =>
-      _selectedSpaceTab == 0 ? 'Studio' : 'Phòng Tối';
+  String _spaceLabel(BuildContext context) => _selectedSpaceTab == 0
+      ? context.tr('Studio', 'Studio')
+      : context.tr('Phòng Tối', 'Darkroom');
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('So Sánh Không Gian'),
+        title: Text(context.tr('So Sánh Không Gian', 'Compare Spaces')),
       ),
       body: SafeArea(
         child: _isLoading
@@ -123,11 +126,12 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
     final list = _currentList;
     final item1 = _currentItem1;
     final item2 = _currentItem2;
+    final spaceLabel = _spaceLabel(context);
 
     if (list.length < 2 || item1 == null || item2 == null) {
       return StudioComparisonEmptyState(
         selectedSpaceTab: _selectedSpaceTab,
-        spaceLabel: _currentSpaceLabel,
+        spaceLabel: spaceLabel,
         availableCount: list.length,
         onReload: _loadLiveSpaces,
       );
@@ -140,7 +144,10 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'So Sánh Trực Quan 2 $_currentSpaceLabel',
+            context.tr(
+              'So Sánh Trực Quan 2 $spaceLabel',
+              'Side-by-Side Comparison of 2 ${spaceLabel}s',
+            ),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -150,8 +157,14 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
           const SizedBox(height: 6),
           Text(
             _selectedSpaceTab == 0
-                ? 'Đối chiếu mức giá, diện tích, ánh sáng & phong cách giữa 2 Studio'
-                : 'Đối chiếu mức giá, quy trình tráng rọi, thông gió & tiện ích giữa 2 Phòng Tối',
+                ? context.tr(
+                    'Đối chiếu mức giá, diện tích, ánh sáng & phong cách giữa 2 Studio',
+                    'Compare pricing, dimensions, lighting & style between 2 Studios',
+                  )
+                : context.tr(
+                    'Đối chiếu mức giá, quy trình tráng rọi, thông gió & tiện ích giữa 2 Phòng Tối',
+                    'Compare pricing, processing workflows, ventilation & amenities between 2 Darkrooms',
+                  ),
             style: TextStyle(
               fontSize: 13,
               color: context.textSecColor,
@@ -184,7 +197,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
           const SizedBox(height: 24),
           StudioComparisonTable(
             selectedSpaceTab: _selectedSpaceTab,
-            spaceLabel: _currentSpaceLabel,
+            spaceLabel: spaceLabel,
             item1: item1,
             item2: item2,
           ),
@@ -204,7 +217,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
                     ),
                   ),
                   child: Text(
-                    'Đặt $_currentSpaceLabel 1',
+                    context.tr('Đặt $spaceLabel 1', 'Book $spaceLabel 1'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -235,7 +248,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
                     ),
                   ),
                   child: Text(
-                    'Đặt $_currentSpaceLabel 2',
+                    context.tr('Đặt $spaceLabel 2', 'Book $spaceLabel 2'),
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,

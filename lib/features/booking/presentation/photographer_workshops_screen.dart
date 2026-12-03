@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -138,8 +139,14 @@ class PhotographerWorkshopsScreenState
         style: ToastificationStyle.flatColored,
         title: Text(
           wasRegistered
-              ? 'Đã hủy đăng ký workshop'
-              : 'Đăng ký workshop thành công!',
+              ? context.tr(
+                  'Đã hủy đăng ký workshop',
+                  'Workshop registration cancelled',
+                )
+              : context.tr(
+                  'Đăng ký workshop thành công!',
+                  'Workshop registered successfully!',
+                ),
         ),
         description: Text(workshop.title),
         alignment: Alignment.topCenter,
@@ -152,8 +159,11 @@ class PhotographerWorkshopsScreenState
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Thao tác thất bại'),
-        description: Text(res['message']?.toString() ?? 'Vui lòng thử lại.'),
+        title: Text(context.tr('Thao tác thất bại', 'Action failed')),
+        description: Text(
+          res['message']?.toString() ??
+              context.tr('Vui lòng thử lại.', 'Please try again.'),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
         showProgressBar: false,
@@ -175,15 +185,25 @@ class PhotographerWorkshopsScreenState
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
-        title: const Text('Workshop Chuyên Gia'),
+        title: Text(context.tr('Workshop Chuyên Gia', 'Expert Workshops')),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
           labelColor: AppColors.primary,
           unselectedLabelColor: context.textSecColor,
           tabs: [
-            Tab(text: 'Sắp diễn ra ($_upcomingTotal)'),
-            Tab(text: 'Đã đăng ký ($_mineTotal)'),
+            Tab(
+              text: context.tr(
+                'Sắp diễn ra ($_upcomingTotal)',
+                'Upcoming ($_upcomingTotal)',
+              ),
+            ),
+            Tab(
+              text: context.tr(
+                'Đã đăng ký ($_mineTotal)',
+                'Registered ($_mineTotal)',
+              ),
+            ),
           ],
         ),
       ),
@@ -212,7 +232,12 @@ class PhotographerWorkshopsScreenState
         child: TextButton.icon(
           onPressed: () => _loadUpcoming(),
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Không thể tải workshop. Nhấn để thử lại'),
+          label: Text(
+            context.tr(
+              'Không thể tải workshop. Nhấn để thử lại',
+              'Unable to load workshops. Tap to retry',
+            ),
+          ),
         ),
       );
     }
@@ -228,7 +253,10 @@ class PhotographerWorkshopsScreenState
             const Icon(Icons.school_outlined, size: 60, color: AppColors.textHint),
             const SizedBox(height: 16),
             Text(
-              'Hiện chưa có workshop nào sắp diễn ra',
+              context.tr(
+                'Hiện chưa có workshop nào sắp diễn ra',
+                'No upcoming workshops right now',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -255,7 +283,7 @@ class PhotographerWorkshopsScreenState
               totalPages: totalPages,
               totalItems: _upcomingTotal,
               pageSize: _pageSize,
-              itemLabel: 'workshop',
+              itemLabel: context.tr('workshop', 'workshops'),
               onPageChanged: (p) => _loadUpcoming(page: p),
             );
           }
@@ -280,7 +308,12 @@ class PhotographerWorkshopsScreenState
         child: TextButton.icon(
           onPressed: () => _loadMine(),
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Không thể tải lịch đã đăng ký. Nhấn để thử lại'),
+          label: Text(
+            context.tr(
+              'Không thể tải lịch đã đăng ký. Nhấn để thử lại',
+              'Unable to load registrations. Tap to retry',
+            ),
+          ),
         ),
       );
     }
@@ -296,7 +329,10 @@ class PhotographerWorkshopsScreenState
             const Icon(Icons.event_note_outlined, size: 60, color: AppColors.textHint),
             const SizedBox(height: 16),
             Text(
-              'Bạn chưa đăng ký workshop nào',
+              context.tr(
+                'Bạn chưa đăng ký workshop nào',
+                'You have not registered for any workshops yet',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -323,7 +359,7 @@ class PhotographerWorkshopsScreenState
               totalPages: totalPages,
               totalItems: _mineTotal,
               pageSize: _pageSize,
-              itemLabel: 'đăng ký',
+              itemLabel: context.tr('đăng ký', 'registrations'),
               onPageChanged: (p) => _loadMine(page: p),
             );
           }
@@ -434,7 +470,10 @@ class PhotographerWorkshopsScreenState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Chuyên gia: ${workshop.expertName}',
+                  sheetCtx.tr(
+                    'Chuyên gia: ${workshop.expertName}',
+                    'Expert: ${workshop.expertName}',
+                  ),
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -494,8 +533,14 @@ class PhotographerWorkshopsScreenState
                     Expanded(
                       child: Text(
                         workshop.capacity != null
-                            ? '${workshop.registeredCount}/${workshop.capacity} người (Còn ${workshop.remainingSpots ?? 0} chỗ)'
-                            : '${workshop.registeredCount} người đã đăng ký',
+                            ? sheetCtx.tr(
+                                '${workshop.registeredCount}/${workshop.capacity} người (Còn ${workshop.remainingSpots ?? 0} chỗ)',
+                                '${workshop.registeredCount}/${workshop.capacity} attendees (${workshop.remainingSpots ?? 0} spots left)',
+                              )
+                            : sheetCtx.tr(
+                                '${workshop.registeredCount} người đã đăng ký',
+                                '${workshop.registeredCount} registered',
+                              ),
                         style: TextStyle(
                           fontSize: 13,
                           color: context.textSecColor,
@@ -542,9 +587,11 @@ class PhotographerWorkshopsScreenState
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            child: const Text(
-                              'Hủy Đăng Ký',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                            child: Text(
+                              sheetCtx.tr('Hủy Đăng Ký', 'Cancel Registration'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           )
                         : ElevatedButton(
@@ -563,7 +610,12 @@ class PhotographerWorkshopsScreenState
                               ),
                             ),
                             child: Text(
-                              isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia',
+                              isFull
+                                  ? sheetCtx.tr('Đã hết chỗ', 'Full')
+                                  : sheetCtx.tr(
+                                      'Đăng Ký Tham Gia',
+                                      'Register Now',
+                                    ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -593,19 +645,19 @@ class PhotographerWorkshopsScreenState
     String badgeText;
     Color badgeColor;
     if (w.isRegistered) {
-      badgeText = 'Đã đăng ký';
+      badgeText = context.tr('Đã đăng ký', 'Registered');
       badgeColor = Colors.green;
     } else if (regStatus == 'CANCELLED') {
-      badgeText = 'Đã hủy đăng ký';
+      badgeText = context.tr('Đã hủy đăng ký', 'Registration cancelled');
       badgeColor = Colors.orange;
     } else if (upperStatus == 'CANCELLED') {
-      badgeText = 'Đã hủy';
+      badgeText = context.tr('Đã hủy', 'Cancelled');
       badgeColor = Colors.redAccent;
     } else if (upperStatus == 'COMPLETED') {
-      badgeText = 'Đã hoàn thành';
+      badgeText = context.tr('Đã hoàn thành', 'Completed');
       badgeColor = Colors.blueGrey;
     } else {
-      badgeText = 'Sắp diễn ra';
+      badgeText = context.tr('Sắp diễn ra', 'Upcoming');
       badgeColor = AppColors.primary;
     }
 
@@ -659,7 +711,7 @@ class PhotographerWorkshopsScreenState
                       ),
                     ),
                     Text(
-                      'Chuyên gia hướng dẫn',
+                      context.tr('Chuyên gia hướng dẫn', 'Lead Expert'),
                       style: TextStyle(
                         fontSize: 11,
                         color: context.textSecColor,
@@ -744,8 +796,14 @@ class PhotographerWorkshopsScreenState
               const SizedBox(width: 6),
               Text(
                 w.capacity != null
-                    ? '${w.registeredCount}/${w.capacity} người (Còn ${w.remainingSpots ?? 0} chỗ)'
-                    : '${w.registeredCount} người đã đăng ký',
+                    ? context.tr(
+                        '${w.registeredCount}/${w.capacity} người (Còn ${w.remainingSpots ?? 0} chỗ)',
+                        '${w.registeredCount}/${w.capacity} attendees (${w.remainingSpots ?? 0} spots left)',
+                      )
+                    : context.tr(
+                        '${w.registeredCount} người đã đăng ký',
+                        '${w.registeredCount} registered',
+                      ),
                 style: TextStyle(fontSize: 12.5, color: context.textSecColor),
               ),
             ],
@@ -779,10 +837,16 @@ class PhotographerWorkshopsScreenState
                           )
                         : Text(
                             canModify
-                                ? 'Hủy Đăng Ký'
+                                ? context.tr(
+                                    'Hủy Đăng Ký',
+                                    'Cancel Registration',
+                                  )
                                 : (upperStatus == 'COMPLETED'
-                                      ? 'Đã tham gia'
-                                      : 'Đã chốt danh sách'),
+                                      ? context.tr('Đã tham gia', 'Attended')
+                                      : context.tr(
+                                          'Đã chốt danh sách',
+                                          'Registration closed',
+                                        )),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                   )
@@ -811,9 +875,20 @@ class PhotographerWorkshopsScreenState
                         : Text(
                             !canModify
                                 ? (upperStatus == 'CANCELLED'
-                                      ? 'Workshop đã hủy'
-                                      : 'Đã đóng đăng ký')
-                                : (isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia'),
+                                      ? context.tr(
+                                          'Workshop đã hủy',
+                                          'Workshop cancelled',
+                                        )
+                                      : context.tr(
+                                          'Đã đóng đăng ký',
+                                          'Registration closed',
+                                        ))
+                                : (isFull
+                                      ? context.tr('Đã hết chỗ', 'Full')
+                                      : context.tr(
+                                          'Đăng Ký Tham Gia',
+                                          'Register Now',
+                                        )),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                   ),

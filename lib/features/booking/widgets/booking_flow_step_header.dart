@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 
@@ -22,19 +23,19 @@ class BookingFlowStepHeader extends StatelessWidget
         children: [
           _StepIndicator(
             step: 0,
-            label: 'Ngày & Giờ',
+            label: context.tr('Ngày & Giờ', 'Date & Time'),
             isActive: currentStep >= 0,
           ),
           const _StepDivider(),
           _StepIndicator(
             step: 1,
-            label: 'Dịch vụ thêm',
+            label: context.tr('Dịch vụ thêm', 'Add-ons'),
             isActive: currentStep >= 1,
           ),
           const _StepDivider(),
           _StepIndicator(
             step: 2,
-            label: 'Thanh toán',
+            label: context.tr('Thanh toán', 'Checkout'),
             isActive: currentStep >= 2,
           ),
         ],
@@ -137,7 +138,12 @@ class BookingFlowBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         child: PrimaryButton(
-          text: currentStep < 2 ? 'Tiếp tục' : 'Xác nhận & Sang thanh toán',
+          text: currentStep < 2
+              ? context.tr('Tiếp tục', 'Continue')
+              : context.tr(
+                  'Xác nhận & Sang thanh toán',
+                  'Confirm & Proceed to Payment',
+                ),
           isLoading: isSubmitting,
           onPressed: onNextPressed,
         ),

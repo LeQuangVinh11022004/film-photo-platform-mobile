@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -32,6 +33,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   bool _packagesError = false;
   bool _subscriptionsError = false;
 
+  List<PhotographerServicePackageResponseDTO> _rawPackageDtos = [];
   List<ServicePackage> _packages = [];
   List<PhotographerPackageSubscriptionResponseDTO> _subscriptions = [];
 
@@ -64,6 +66,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       if (!mounted) return;
 
       setState(() {
+        _rawPackageDtos = apiDtos;
         _packages = apiDtos.map(ServicePackage.fromDto).toList();
         _isLoadingPackages = false;
       });
@@ -71,6 +74,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       debugPrint('Không thể tải gói dịch vụ: $e');
       if (!mounted) return;
       setState(() {
+        _rawPackageDtos = [];
         _packages = [];
         _packagesError = true;
         _isLoadingPackages = false;
@@ -115,8 +119,14 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   Future<void> _handlePurchasePackage(ServicePackage pkg) async {
     NotificationService().triggerLocalNotification(
       context: context,
-      title: 'Khởi Tạo Mua Gói Dịch Vụ! 📦',
-      body: 'Combo ${pkg.name} đã được chọn. Chuyển sang thanh toán VNPay.',
+      title: context.tr(
+        'Khởi Tạo Mua Gói Dịch Vụ! 📦',
+        'Service Package Purchase Started! 📦',
+      ),
+      body: context.tr(
+        'Combo ${pkg.name} đã được chọn. Chuyển sang thanh toán VNPay.',
+        'Combo ${pkg.name} selected. Proceeding to VNPay checkout.',
+      ),
       route: '/service-packages',
     );
 
@@ -208,9 +218,17 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
         context: context,
         type: ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: const Text('Gói chưa có cấu hình bước'),
-        description: const Text(
-          'Gói đăng ký này chưa có danh sách phòng hoặc thiết bị để đặt lịch.',
+        title: Text(
+          context.tr(
+            'Gói chưa có cấu hình bước',
+            'Package has no configured steps',
+          ),
+        ),
+        description: Text(
+          context.tr(
+            'Gói đăng ký này chưa có danh sách phòng hoặc thiết bị để đặt lịch.',
+            'This subscription does not have any spaces or equipment configured for booking yet.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -254,7 +272,12 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
             )
             .toList();
         if (rooms.length != 1) {
-          throw StateError('Bước $step phải có đúng một phòng trong gói.');
+          throw StateError(
+            appTr(
+              'Bước $step phải có đúng một phòng trong gói.',
+              'Step $step must contain exactly one space in the package.',
+            ),
+          );
         }
         final roomItem = rooms.single;
         final equipItems = stepItems
@@ -339,7 +362,10 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       }
     } catch (e) {
       debugPrint('Không thể tải lịch sử dụng gói: $e');
-      loadError = 'Không thể tải lịch sử dụng gói. Vui lòng thử lại.';
+      loadError = appTr(
+        'Không thể tải lịch sử dụng gói. Vui lòng thử lại.',
+        'Unable to load package availability. Please try again.',
+      );
     } finally {
       if (dialogCtx != null && dialogCtx!.mounted) {
         Navigator.of(dialogCtx!).pop();
@@ -352,7 +378,12 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể đặt lịch theo gói'),
+        title: Text(
+          context.tr(
+            'Không thể đặt lịch theo gói',
+            'Unable to book with package',
+          ),
+        ),
         description: Text(loadError),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -380,9 +411,17 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đặt lịch theo gói thành công!'),
-        description: const Text(
-          'Đơn đặt lịch đã được xác nhận ngay mà không cần đặt cọc.',
+        title: Text(
+          context.tr(
+            'Đặt lịch theo gói thành công!',
+            'Package booking confirmed!',
+          ),
+        ),
+        description: Text(
+          context.tr(
+            'Đơn đặt lịch đã được xác nhận ngay mà không cần đặt cọc.',
+            'Your booking has been confirmed immediately without a deposit.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -393,12 +432,21 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
+    if (_rawPackageDtos.isNotEmpty) {
+      _packages = _rawPackageDtos.map(ServicePackage.fromDto).toList();
+    }
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Gói Dịch Vụ & Subscription'),
+        title: Text(
+          context.tr(
+            'Gói Dịch Vụ & Subscription',
+            'Service Packages & Subscriptions',
+          ),
+        ),
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColors.primary,
@@ -410,8 +458,18 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
             fontSize: 13,
           ),
           tabs: [
-            Tab(text: 'Gói Combo (${_packages.length})'),
-            Tab(text: 'Gói Đã Đăng Ký (${_subscriptions.length})'),
+            Tab(
+              text: context.tr(
+                'Gói Combo (${_packages.length})',
+                'Combo Packages (${_packages.length})',
+              ),
+            ),
+            Tab(
+              text: context.tr(
+                'Gói Đã Đăng Ký (${_subscriptions.length})',
+                'My Subscriptions (${_subscriptions.length})',
+              ),
+            ),
           ],
         ),
       ),
@@ -438,14 +496,20 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
           children: [
             Text(
               _packagesError
-                  ? 'Không thể tải gói dịch vụ.'
-                  : 'Hiện chưa có gói dịch vụ khả dụng.',
+                  ? context.tr(
+                      'Không thể tải gói dịch vụ.',
+                      'Unable to load service packages.',
+                    )
+                  : context.tr(
+                      'Hiện chưa có gói dịch vụ khả dụng.',
+                      'No service packages available right now.',
+                    ),
               style: TextStyle(color: context.textSecColor),
             ),
             TextButton(
               onPressed: _fetchPackages,
               style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              child: const Text('Thử lại'),
+              child: Text(context.tr('Thử lại', 'Retry')),
             ),
           ],
         ),
@@ -487,13 +551,16 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Không thể tải gói đã đăng ký.',
+              context.tr(
+                'Không thể tải gói đã đăng ký.',
+                'Unable to load subscribed packages.',
+              ),
               style: TextStyle(color: context.textSecColor),
             ),
             TextButton(
               onPressed: _fetchSubscriptions,
               style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              child: const Text('Thử lại'),
+              child: Text(context.tr('Thử lại', 'Retry')),
             ),
           ],
         ),

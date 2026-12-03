@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_colors.dart';
@@ -92,7 +93,14 @@ class SocialLoginRow extends StatelessWidget {
           tooltip: 'Facebook',
           onTap: onFacebookTap ?? () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Đăng nhập Facebook chưa được hỗ trợ.')),
+              SnackBar(
+                content: Text(
+                  context.tr(
+                    'Đăng nhập Facebook chưa được hỗ trợ.',
+                    'Facebook sign-in is not supported yet.',
+                  ),
+                ),
+              ),
             );
           },
           icon: const Icon(
@@ -108,7 +116,14 @@ class SocialLoginRow extends StatelessWidget {
           tooltip: 'Apple',
           onTap: onAppleTap ?? () {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Đăng nhập Apple chưa được hỗ trợ.')),
+              SnackBar(
+                content: Text(
+                  context.tr(
+                    'Đăng nhập Apple chưa được hỗ trợ.',
+                    'Apple sign-in is not supported yet.',
+                  ),
+                ),
+              ),
             );
           },
           icon: Icon(

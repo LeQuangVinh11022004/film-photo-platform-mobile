@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
+
 import '../../../core/theme/app_colors.dart';
 
 class PaymentOrderSummaryCard extends StatelessWidget {
@@ -7,6 +9,7 @@ class PaymentOrderSummaryCard extends StatelessWidget {
   final String dateString;
   final String timeSlot;
   final String formattedAmount;
+  final bool? isDeposit;
 
   const PaymentOrderSummaryCard({
     super.key,
@@ -15,6 +18,7 @@ class PaymentOrderSummaryCard extends StatelessWidget {
     required this.dateString,
     required this.timeSlot,
     required this.formattedAmount,
+    this.isDeposit,
   });
 
   @override
@@ -36,9 +40,9 @@ class PaymentOrderSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'TỔNG QUAN ĐƠN HÀNG',
-            style: TextStyle(
+          Text(
+            context.tr('TỔNG QUAN ĐƠN HÀNG', 'ORDER SUMMARY'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
               color: AppColors.primary,
@@ -46,37 +50,41 @@ class PaymentOrderSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            'Mã đơn: $bookingId',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: context.textSecColor,
+          if (bookingId.isNotEmpty)
+            Text(
+              context.tr('Mã đơn: $bookingId', 'Order ID: $bookingId'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: context.textSecColor,
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           _SummaryRow(
-            label: 'Địa điểm:',
+            label: context.tr('Địa điểm:', 'Venue:'),
             value: itemName,
             fontWeight: FontWeight.bold,
           ),
           const SizedBox(height: 8),
           _SummaryRow(
-            label: 'Ngày đặt:',
+            label: context.tr('Ngày đặt:', 'Date:'),
             value: dateString,
             fontWeight: FontWeight.bold,
           ),
           const SizedBox(height: 8),
           _SummaryRow(
-            label: 'Khung giờ:',
+            label: context.tr('Khung giờ:', 'Time slot:'),
             value: timeSlot,
             fontWeight: FontWeight.bold,
           ),
           Divider(height: 24, color: context.dividerColor),
           _SummaryRow(
-            label: bookingId.isNotEmpty
-                ? 'Tiền đặt cọc (30%):'
-                : 'Tổng thanh toán:',
+            label: (isDeposit ?? bookingId.isNotEmpty)
+                ? (bookingId.isEmpty
+                    ? context.tr(
+                        'Tiền cọc dự kiến (30%):', 'Estimated deposit (30%):')
+                    : context.tr('Tiền đặt cọc (30%):', 'Deposit (30%):'))
+                : context.tr('Tổng thanh toán:', 'Total payment:'),
             value: formattedAmount,
             valueColor: AppColors.primary,
             fontSize: 15,

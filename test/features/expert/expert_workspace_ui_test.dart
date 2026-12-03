@@ -8,6 +8,7 @@ import 'package:film_photography_platform/features/expert/models/expert_workshop
 import 'package:film_photography_platform/features/expert/presentation/expert_navigation_screen.dart';
 import 'package:film_photography_platform/features/expert/presentation/schedules/widgets/workshop_form_sheet.dart';
 import 'package:film_photography_platform/features/home/presentation/main_navigation_screen.dart';
+import 'package:film_photography_platform/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -119,6 +120,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(
               context,
@@ -215,7 +219,12 @@ void main() {
       );
 
       await tester.pumpWidget(
-        const MaterialApp(home: MainNavigationScreen()),
+        const MaterialApp(
+          locale: Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: MainNavigationScreen(),
+        ),
       );
       await tester.pump(const Duration(milliseconds: 500));
 

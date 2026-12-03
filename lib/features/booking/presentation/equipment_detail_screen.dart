@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -155,12 +156,20 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     if (!_isInitialized) {
       return Scaffold(
         backgroundColor: context.bgColor,
-        appBar: AppBar(title: const Text('Chi tiết thiết bị')),
-        body: const Center(
-          child: Text('Không tìm thấy thông tin thiết bị.'),
+        appBar: AppBar(
+          title: Text(context.tr('Chi tiết thiết bị', 'Equipment Details')),
+        ),
+        body: Center(
+          child: Text(
+            context.tr(
+              'Không tìm thấy thông tin thiết bị.',
+              'Equipment information not found.',
+            ),
+          ),
         ),
       );
     }
@@ -248,7 +257,10 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'Không thể tải đầy đủ dữ liệu từ máy chủ.',
+                                  context.tr(
+                                    'Không thể tải đầy đủ dữ liệu từ máy chủ.',
+                                    'Unable to load full data from the server.',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: context.textColor,
@@ -257,7 +269,7 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
                               ),
                               TextButton(
                                 onPressed: _loadEquipmentApiData,
-                                child: const Text('Thử lại'),
+                                child: Text(context.tr('Thử lại', 'Retry')),
                               ),
                             ],
                           ),

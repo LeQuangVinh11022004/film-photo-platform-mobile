@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/services/favorite_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/services/auth_service.dart';
@@ -87,7 +88,7 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         .map((r) => <String, dynamic>{
               'name': r.customerName.isNotEmpty
                   ? r.customerName
-                  : 'Nhiếp ảnh gia',
+                  : appTr('Nhiếp ảnh gia', 'Photographer'),
               'avatar':
                   'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
               'rating': r.rating.toDouble(),
@@ -283,9 +284,14 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         context: context,
         type: ToastificationType.info,
         style: ToastificationStyle.flatColored,
-        title: const Text('Bạn đã đánh giá rồi'),
+        title: Text(
+          context.tr('Bạn đã đánh giá rồi', 'You have already reviewed'),
+        ),
         description: Text(
-          'Mỗi tài khoản chỉ được gửi 1 đánh giá cho "${_item.name}".',
+          context.tr(
+            'Mỗi tài khoản chỉ được gửi 1 đánh giá cho "${_item.name}".',
+            'Each account can only submit 1 review for "${_item.name}".',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -301,10 +307,16 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         context: context,
         type: ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: const Text('Chưa đủ điều kiện đánh giá'),
+        title: Text(
+          context.tr('Chưa đủ điều kiện đánh giá', 'Not eligible to review'),
+        ),
         description: Text(
-          'Bạn cần có đơn đặt chỗ hợp lệ tại "${_item.name}" để gửi đánh giá. '
-          'Đơn phải được thanh toán hoặc sử dụng lượt gói, lịch đã kết thúc và chưa được đánh giá.',
+          context.tr(
+            'Bạn cần có đơn đặt chỗ hợp lệ tại "${_item.name}" để gửi đánh giá. '
+            'Đơn phải được thanh toán hoặc sử dụng lượt gói, lịch đã kết thúc và chưa được đánh giá.',
+            'You need an eligible booking at "${_item.name}" to submit a review. '
+            'The booking must be paid or redeemed via a package, ended, and not yet reviewed.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -329,9 +341,12 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         context: this.context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Cảm ơn bạn!'),
-        description: const Text(
-          'Đánh giá của bạn đã được lưu lên hệ thống.',
+        title: Text(this.context.tr('Cảm ơn bạn!', 'Thank you!')),
+        description: Text(
+          this.context.tr(
+            'Đánh giá của bạn đã được lưu lên hệ thống.',
+            'Your review has been saved.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -343,12 +358,18 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     if (!_isInitialized) {
       return Scaffold(
         backgroundColor: context.bgColor,
-        appBar: AppBar(title: const Text('Chi tiết')),
-        body: const Center(
-          child: Text('Không tìm thấy thông tin dịch vụ.'),
+        appBar: AppBar(title: Text(context.tr('Chi tiết', 'Details'))),
+        body: Center(
+          child: Text(
+            context.tr(
+              'Không tìm thấy thông tin dịch vụ.',
+              'Service information not found.',
+            ),
+          ),
         ),
       );
     }

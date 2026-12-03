@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../utils/image_utils.dart';
@@ -34,9 +35,12 @@ class DeviceImagePicker {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Lỗi khi mở thư viện ảnh. Vui lòng cấp quyền truy cập.',
+              context.tr(
+                'Lỗi khi mở thư viện ảnh. Vui lòng cấp quyền truy cập.',
+                'Failed to open photo library. Please grant access permission.',
+              ),
             ),
             backgroundColor: Colors.red,
           ),

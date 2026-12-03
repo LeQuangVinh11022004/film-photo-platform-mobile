@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -109,11 +110,15 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => WorkshopFormSheet(
+      builder: (sheetCtx) => WorkshopFormSheet(
         initial: item,
         date: _selected,
         minCapacity: existingRaw?.registeredCount ?? 0,
         onSubmit: (draft) async {
+          final fallbackError = sheetCtx.tr(
+            'Không thể lưu workshop.',
+            'Could not save workshop.',
+          );
           final req = WorkshopWriteRequestDTO(
             title: draft.title,
             description: draft.description,
@@ -129,7 +134,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                 )
               : await _workshopApi.createWorkshop(req);
           if (res['success'] == true) return null;
-          return res['message']?.toString() ?? 'Không thể lưu workshop.';
+          return res['message']?.toString() ?? fallbackError;
         },
       ),
     );
@@ -138,7 +143,9 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          isExisting ? 'Đã cập nhật workshop!' : 'Đã tạo workshop mới!',
+          isExisting
+              ? context.tr('Đã cập nhật workshop!', 'Workshop updated!')
+              : context.tr('Đã tạo workshop mới!', 'New workshop created!'),
         ),
         backgroundColor: Colors.green,
       ),
@@ -173,7 +180,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Danh sách đăng ký (${regs?.length ?? 0})',
+                  ctx.tr(
+                    'Danh sách đăng ký (${regs?.length ?? 0})',
+                    'Registrations (${regs?.length ?? 0})',
+                  ),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -188,12 +198,22 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                 const SizedBox(height: 16),
                 Expanded(
                   child: regs == null
-                      ? const Center(
-                          child: Text('Không thể tải danh sách đăng ký.'),
+                      ? Center(
+                          child: Text(
+                            ctx.tr(
+                              'Không thể tải danh sách đăng ký.',
+                              'Could not load registrations.',
+                            ),
+                          ),
                         )
                       : regs.isEmpty
-                          ? const Center(
-                              child: Text('Chưa có nhiếp ảnh gia nào đăng ký.'),
+                          ? Center(
+                              child: Text(
+                                ctx.tr(
+                                  'Chưa có nhiếp ảnh gia nào đăng ký.',
+                                  'No photographers registered yet.',
+                                ),
+                              ),
                             )
                           : ListView.separated(
                               itemCount: regs.length,
@@ -288,8 +308,11 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
           SnackBar(
             content: Text(
               action == 'complete'
-                  ? 'Đã đánh dấu hoàn thành workshop!'
-                  : 'Đã hủy workshop!',
+                  ? context.tr(
+                      'Đã đánh dấu hoàn thành workshop!',
+                      'Workshop marked as completed!',
+                    )
+                  : context.tr('Đã hủy workshop!', 'Workshop cancelled!'),
             ),
             backgroundColor:
                 action == 'complete' ? Colors.green : Colors.orange,
@@ -301,7 +324,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
           SnackBar(
             content: Text(
               res['message']?.toString() ??
-                  'Không thể cập nhật trạng thái workshop.',
+                  context.tr(
+                    'Không thể cập nhật trạng thái workshop.',
+                    'Could not update workshop status.',
+                  ),
             ),
             backgroundColor: Colors.redAccent,
           ),
@@ -315,15 +341,23 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final today = TimezoneUtils.vietnamNow();
-    const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-    const fullDays = [
-      'Thứ 2',
-      'Thứ 3',
-      'Thứ 4',
-      'Thứ 5',
-      'Thứ 6',
-      'Thứ 7',
-      'Chủ nhật',
+    final days = [
+      context.tr('T2', 'Mon'),
+      context.tr('T3', 'Tue'),
+      context.tr('T4', 'Wed'),
+      context.tr('T5', 'Thu'),
+      context.tr('T6', 'Fri'),
+      context.tr('T7', 'Sat'),
+      context.tr('CN', 'Sun'),
+    ];
+    final fullDays = [
+      context.tr('Thứ 2', 'Monday'),
+      context.tr('Thứ 3', 'Tuesday'),
+      context.tr('Thứ 4', 'Wednesday'),
+      context.tr('Thứ 5', 'Thursday'),
+      context.tr('Thứ 6', 'Friday'),
+      context.tr('Thứ 7', 'Saturday'),
+      context.tr('Chủ nhật', 'Sunday'),
     ];
     return Scaffold(
       backgroundColor: context.bgColor,
@@ -342,7 +376,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       child: LinearProgressIndicator(minHeight: 3),
                     ),
                   Text(
-                  'Lịch trình',
+                  context.tr('Lịch trình', 'Schedule'),
                   style: TextStyle(
                     color: context.textColor,
                     fontSize: 28,
@@ -351,7 +385,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  'Quản lý lịch tổ chức workshop của bạn',
+                  context.tr(
+                    'Quản lý lịch tổ chức workshop của bạn',
+                    'Manage your workshop schedule',
+                  ),
                   style: TextStyle(color: context.textSecColor, fontSize: 13),
                 ),
                 const SizedBox(height: 20),
@@ -359,7 +396,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${_monthName(_monday.month)} ${_monday.year}',
+                        '${_monthName(context, _monday.month)} ${_monday.year}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -387,7 +424,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                     ),
                     IconButton(
                       visualDensity: VisualDensity.compact,
-                      tooltip: 'Về hôm nay',
+                      tooltip: context.tr('Về hôm nay', 'Go to today'),
                       onPressed: () => setState(() {
                         _monday = _startOfWeek(today);
                         _selected = DateTime(
@@ -472,7 +509,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${_sameDay(_selected, today) ? 'Hôm nay' : fullDays[_selected.weekday - 1]} · ${_date(_selected)}',
+                        '${_sameDay(_selected, today) ? context.tr('Hôm nay', 'Today') : fullDays[_selected.weekday - 1]} · ${_date(_selected)}',
                         style: TextStyle(
                           color: context.textColor,
                           fontSize: 17,
@@ -481,7 +518,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                       ),
                     ),
                     Text(
-                      '${_forSelected.length} lịch',
+                      context.tr(
+                        '${_forSelected.length} lịch',
+                        '${_forSelected.length} sessions',
+                      ),
                       style: TextStyle(
                         color: context.textSecColor,
                         fontSize: 12,
@@ -506,7 +546,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Chưa có lịch nào',
+                          context.tr('Chưa có lịch nào', 'No sessions scheduled'),
                           style: TextStyle(
                             color: context.textColor,
                             fontWeight: FontWeight.w800,
@@ -515,7 +555,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          'Tạo workshop hoặc thêm lịch tư vấn cho ngày này.',
+                          context.tr(
+                            'Tạo workshop hoặc thêm lịch tư vấn cho ngày này.',
+                            'Create a workshop or add a session for this day.',
+                          ),
                           textAlign: TextAlign.center,
                           style: TextStyle(color: context.textSecColor),
                         ),
@@ -523,7 +566,9 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                         OutlinedButton.icon(
                           onPressed: () => _edit(),
                           icon: const Icon(Icons.add),
-                          label: const Text('Tạo lịch mới'),
+                          label: Text(
+                            context.tr('Tạo lịch mới', 'Create new session'),
+                          ),
                         ),
                       ],
                     ),
@@ -541,7 +586,10 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
                   ),
                 const SizedBox(height: 14),
                 Text(
-                  'Các lịch khác trong tuần',
+                  context.tr(
+                    'Các lịch khác trong tuần',
+                    'Other sessions this week',
+                  ),
                   style: TextStyle(
                     color: context.textColor,
                     fontSize: 17,
@@ -607,18 +655,18 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
     );
   }
 
-  String _monthName(int month) => const [
-    'Tháng 1',
-    'Tháng 2',
-    'Tháng 3',
-    'Tháng 4',
-    'Tháng 5',
-    'Tháng 6',
-    'Tháng 7',
-    'Tháng 8',
-    'Tháng 9',
-    'Tháng 10',
-    'Tháng 11',
-    'Tháng 12',
+  String _monthName(BuildContext context, int month) => [
+    context.tr('Tháng 1', 'January'),
+    context.tr('Tháng 2', 'February'),
+    context.tr('Tháng 3', 'March'),
+    context.tr('Tháng 4', 'April'),
+    context.tr('Tháng 5', 'May'),
+    context.tr('Tháng 6', 'June'),
+    context.tr('Tháng 7', 'July'),
+    context.tr('Tháng 8', 'August'),
+    context.tr('Tháng 9', 'September'),
+    context.tr('Tháng 10', 'October'),
+    context.tr('Tháng 11', 'November'),
+    context.tr('Tháng 12', 'December'),
   ][month - 1];
 }

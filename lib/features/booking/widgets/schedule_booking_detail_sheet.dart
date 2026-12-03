@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
@@ -27,6 +28,7 @@ Future<void> showScheduleBookingDetailSheet({
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (sheetContext) {
+      sheetContext.isEnglish;
       final bottomInset = math.max(
         MediaQuery.paddingOf(sheetContext).bottom,
         MediaQuery.viewPaddingOf(sheetContext).bottom,
@@ -53,7 +55,7 @@ Future<void> showScheduleBookingDetailSheet({
             children: [
               Expanded(
                 child: Text(
-                  'Chi Tiết Đơn',
+                  sheetContext.tr('Chi Tiết Đơn', 'Booking Details'),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -82,7 +84,7 @@ Future<void> showScheduleBookingDetailSheet({
           ),
           const SizedBox(height: 4),
           Text(
-            'Mã đơn: #$shortId',
+            sheetContext.tr('Mã đơn: #$shortId', 'Order ID: #$shortId'),
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -154,9 +156,9 @@ Future<void> showScheduleBookingDetailSheet({
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'THÔNG TIN ĐẶT CHỖ',
-            style: TextStyle(
+          Text(
+            sheetContext.tr('THÔNG TIN ĐẶT CHỖ', 'BOOKING INFORMATION'),
+            style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppColors.textHint,
@@ -165,19 +167,22 @@ Future<void> showScheduleBookingDetailSheet({
           ),
           const SizedBox(height: 12),
           _DetailRow(
-            label: 'Ngày đặt:',
+            label: sheetContext.tr('Ngày đặt:', 'Date:'),
             value: ScheduleHelpers.formatBookingDateDisplay(booking),
           ),
           _DetailRow(
-            label: 'Khung giờ:',
+            label: sheetContext.tr('Khung giờ:', 'Time slot:'),
             value: ScheduleHelpers.formatTimeSlot(booking),
           ),
           _DetailRow(
-            label: 'Photographer:',
+            label: sheetContext.tr('Photographer:', 'Photographer:'),
             value: booking.photographerName,
           ),
           _DetailRow(
-            label: 'Tiền cọc (${booking.depositStatus}):',
+            label: sheetContext.tr(
+              'Tiền cọc (${booking.depositStatus}):',
+              'Deposit (${booking.depositStatus}):',
+            ),
             value: ScheduleHelpers.formatCurrency(booking.depositAmount),
           ),
           if (booking.status.toUpperCase() == 'AWAITING_DEPOSIT' &&
@@ -194,18 +199,21 @@ Future<void> showScheduleBookingDetailSheet({
                         '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}'
                     : booking.depositDueAt!;
                 return _DetailRow(
-                  label: 'Hạn đặt cọc:',
+                  label: sheetContext.tr('Hạn đặt cọc:', 'Deposit due:'),
                   value: dueText,
                 );
               },
             ),
           ],
           if (booking.qrCode.isNotEmpty)
-            _DetailRow(label: 'Mã QR check-in:', value: booking.qrCode),
+            _DetailRow(
+              label: sheetContext.tr('Mã QR check-in:', 'Check-in QR code:'),
+              value: booking.qrCode,
+            ),
           if (booking.equipment.isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Thiết bị đi kèm:',
+              label: sheetContext.tr('Thiết bị đi kèm:', 'Equipment:'),
               value: booking.equipment
                   .map((e) => '${e.name} (x${e.quantity})')
                   .join(', '),
@@ -214,14 +222,14 @@ Future<void> showScheduleBookingDetailSheet({
               booking.equipmentName!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Thiết bị đi kèm:',
+              label: sheetContext.tr('Thiết bị đi kèm:', 'Equipment:'),
               value: booking.equipmentName!.trim(),
             ),
           ],
           if (booking.chemicals.isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Hóa chất đi kèm:',
+              label: sheetContext.tr('Hóa chất đi kèm:', 'Chemicals:'),
               value: booking.chemicals
                   .map((c) =>
                       '${c.name} (x${c.quantity.toStringAsFixed(c.quantity % 1 == 0 ? 0 : 1)} ${c.stockUnit})')
@@ -231,7 +239,7 @@ Future<void> showScheduleBookingDetailSheet({
           if (booking.sessionStatus.isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Trạng thái phiên:',
+              label: sheetContext.tr('Trạng thái phiên:', 'Session status:'),
               value: booking.sessionStatus,
             ),
           ],
@@ -239,14 +247,17 @@ Future<void> showScheduleBookingDetailSheet({
               booking.actualDurationMinutes! > 0) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Thời lượng thực tế:',
-              value: '${booking.actualDurationMinutes} phút',
+              label: sheetContext.tr('Thời lượng thực tế:', 'Actual duration:'),
+              value: sheetContext.tr(
+                '${booking.actualDurationMinutes} phút',
+                '${booking.actualDurationMinutes} mins',
+              ),
             ),
           ],
           if (booking.segments.isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
-              label: 'Chặng dịch vụ gói:',
+              label: sheetContext.tr('Chặng dịch vụ gói:', 'Package segments:'),
               value: booking.segments.map((s) {
                 if (s.startAt != null && s.endAt != null) {
                   final start = TimezoneUtils.vietnamTime(s.startAt!);
@@ -268,7 +279,7 @@ Future<void> showScheduleBookingDetailSheet({
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Tổng thanh toán:',
+                sheetContext.tr('Tổng thanh toán:', 'Total amount:'),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
@@ -298,9 +309,9 @@ Future<void> showScheduleBookingDetailSheet({
                       onPayPressed();
                     },
                     icon: const Icon(Icons.payment_rounded, size: 20),
-                    label: const Text(
-                      'Thanh Toán',
-                      style: TextStyle(
+                    label: Text(
+                      sheetContext.tr('Thanh Toán', 'Pay Now'),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -327,9 +338,9 @@ Future<void> showScheduleBookingDetailSheet({
                       onReviewPressed();
                     },
                     icon: const Icon(Icons.star_rate_rounded, size: 20),
-                    label: const Text(
-                      'Đánh Giá Không Gian',
-                      style: TextStyle(
+                    label: Text(
+                      sheetContext.tr('Đánh Giá Không Gian', 'Review Space'),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -356,7 +367,9 @@ Future<void> showScheduleBookingDetailSheet({
                         onContactHostPressed();
                       },
                       icon: const Icon(Icons.phone_in_talk, size: 18),
-                      label: const Text('Liên Hệ Host'),
+                      label: Text(
+                        sheetContext.tr('Liên Hệ Host', 'Contact Host'),
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: context.textColor,
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -391,9 +404,14 @@ Future<void> showScheduleBookingDetailSheet({
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text(
-                                'Hủy Lịch Đặt',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                            : Text(
+                                sheetContext.tr(
+                                  'Hủy Lịch Đặt',
+                                  'Cancel Booking',
+                                ),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                       ),
                     ),

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/utils/timezone_utils.dart';
@@ -197,7 +198,12 @@ class BookingApiService {
       } else {
         if (kDebugMode) print('Failed to get slots: ${response.body}');
         if (throwOnError) {
-          throw StateError('Không thể tải lịch phòng (HTTP ${response.statusCode}).');
+          throw StateError(
+            appTr(
+              'Không thể tải lịch phòng (HTTP ${response.statusCode}).',
+              'Unable to load space availability (HTTP ${response.statusCode}).',
+            ),
+          );
         }
         return [];
       }
@@ -384,6 +390,7 @@ class BookingApiService {
   Future<List<PhotographerAvailableChemicalResponseDTO>>
       getAvailableDarkroomChemicals(
     String darkroomId,
+    {bool throwOnError = false}
   ) async {
     try {
       final response = await _apiClient.get(
@@ -402,9 +409,18 @@ class BookingApiService {
           'Failed to get darkroom chemicals (${response.statusCode}): ${response.body}',
         );
       }
+      if (throwOnError) {
+        throw StateError(
+          appTr(
+            'Không thể tải tồn kho hóa chất (HTTP ${response.statusCode}).',
+            'Unable to load chemical stock (HTTP ${response.statusCode}).',
+          ),
+        );
+      }
       return [];
     } catch (e) {
       if (kDebugMode) print('getDarkroomChemicals API Error: $e');
+      if (throwOnError) rethrow;
       return [];
     }
   }
@@ -444,7 +460,12 @@ class BookingApiService {
           print('Failed to get equipment slots (${response.statusCode}): ${response.body}');
         }
         if (throwOnError) {
-          throw StateError('Không thể tải lịch thiết bị (HTTP ${response.statusCode}).');
+          throw StateError(
+            appTr(
+              'Không thể tải lịch thiết bị (HTTP ${response.statusCode}).',
+              'Unable to load equipment availability (HTTP ${response.statusCode}).',
+            ),
+          );
         }
         return [];
       }
@@ -471,7 +492,12 @@ class BookingApiService {
                 e as Map<String, dynamic>))
             .toList();
       }
-      throw StateError('Không thể tải gói dịch vụ (HTTP ${response.statusCode}).');
+      throw StateError(
+        appTr(
+          'Không thể tải gói dịch vụ (HTTP ${response.statusCode}).',
+          'Unable to load service packages (HTTP ${response.statusCode}).',
+        ),
+      );
     } catch (e) {
       if (kDebugMode) print('getServicePackages API Error: $e');
       rethrow;
@@ -506,22 +532,36 @@ class BookingApiService {
       } else if (response.statusCode == 401) {
         return {
           'success': false,
-          'message': 'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+          'message': appTr(
+            'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+            'Your session has expired or you do not have permission. Please sign in again.',
+          ),
         };
       } else if (response.statusCode == 403) {
         return {
           'success': false,
-          'message': 'Chỉ tài khoản Photographer mới có thể mua gói dịch vụ.',
+          'message': appTr(
+            'Chỉ tài khoản Photographer mới có thể mua gói dịch vụ.',
+            'Only Photographer accounts can purchase service packages.',
+          ),
         };
       } else if (response.statusCode == 404) {
         return {
           'success': false,
-          'message': json['message'] ?? 'Gói dịch vụ không khả dụng hoặc không thể mua.',
+          'message': json['message'] ??
+              appTr(
+                'Gói dịch vụ không khả dụng hoặc không thể mua.',
+                'Service package is unavailable or cannot be purchased.',
+              ),
         };
       } else if (response.statusCode == 503) {
         return {
           'success': false,
-          'message': json['message'] ?? 'Cổng thanh toán VNPay hiện đang tạm ngưng (503).',
+          'message': json['message'] ??
+              appTr(
+                'Cổng thanh toán VNPay hiện đang tạm ngưng (503).',
+                'VNPay payment gateway is temporarily unavailable (503).',
+              ),
         };
       } else {
         return {
@@ -529,14 +569,20 @@ class BookingApiService {
           'message': json['message'] ??
               json['detail'] ??
               json['title'] ??
-              'Không thể khởi tạo mua gói dịch vụ (Mã lỗi: ${response.statusCode})',
+              appTr(
+                'Không thể khởi tạo mua gói dịch vụ (Mã lỗi: ${response.statusCode})',
+                'Unable to initiate package purchase (Error code: ${response.statusCode})',
+              ),
         };
       }
     } catch (e) {
       if (kDebugMode) print('purchaseServicePackage API Error: $e');
       return {
         'success': false,
-        'message': 'Đã xảy ra lỗi khi gọi API mua gói dịch vụ: $e',
+        'message': appTr(
+          'Đã xảy ra lỗi khi gọi API mua gói dịch vụ: $e',
+          'An error occurred while purchasing the service package: $e',
+        ),
       };
     }
   }
@@ -557,7 +603,12 @@ class BookingApiService {
                 e as Map<String, dynamic>))
             .toList();
       }
-      throw StateError('Không thể tải gói đã đăng ký (HTTP ${response.statusCode}).');
+      throw StateError(
+        appTr(
+          'Không thể tải gói đã đăng ký (HTTP ${response.statusCode}).',
+          'Unable to load subscribed packages (HTTP ${response.statusCode}).',
+        ),
+      );
     } catch (e) {
       if (kDebugMode) print('getPackageSubscriptions API Error: $e');
       rethrow;
@@ -648,7 +699,9 @@ class BookingApiService {
   }
 
   /// Tạo đơn đặt phòng mới (Photographer)
-  Future<Map<String, dynamic>> createBooking(BookingCreateRequestDTO request) async {
+  Future<Map<String, dynamic>> createBooking(
+    BookingCreateRequestDTO request,
+  ) async {
     try {
       final response = await _apiClient.post(
         '/api/photographer/bookings',
@@ -663,31 +716,46 @@ class BookingApiService {
       }
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        AppDataSyncService().notifyChanged(const {
-          DataSyncTopic.bookings,
-          DataSyncTopic.spaces,
-          DataSyncTopic.profile,
-        });
-        return {
-          'success': true,
-          'booking': json.isNotEmpty ? BookingResponseDTO.fromJson(json) : null,
-        };
+        final booking =
+            json.isNotEmpty ? BookingResponseDTO.fromJson(json) : null;
+        if (booking != null && booking.bookingId.isNotEmpty) {
+          AppDataSyncService().notifyBookingCreated(booking.bookingId);
+        } else {
+          AppDataSyncService().notifyChanged(const {
+            DataSyncTopic.bookings,
+            DataSyncTopic.spaces,
+            DataSyncTopic.profile,
+          });
+        }
+        return {'success': true, 'booking': booking};
       } else if (response.statusCode == 401) {
         return {
           'success': false,
-          'message': 'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+          'message': appTr(
+            'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+            'Your session has expired or you do not have permission. Please sign in again.',
+          ),
         };
       } else {
         return {
           'success': false,
-          'message': json['message'] ?? 'Đặt lịch thất bại (Mã lỗi: ${response.statusCode})',
+          'message': json['message'] ??
+              appTr(
+                'Đặt lịch thất bại (Mã lỗi: ${response.statusCode})',
+                'Booking failed (Error code: ${response.statusCode})',
+              ),
+          'outcomeUnknown': response.statusCode >= 500,
         };
       }
     } catch (e) {
       if (kDebugMode) print('createBooking API Error: $e');
       return {
         'success': false,
-        'message': 'Đã xảy ra lỗi khi gọi API: $e',
+        'outcomeUnknown': true,
+        'message': appTr(
+          'Đã xảy ra lỗi khi gọi API: $e',
+          'An API error occurred: $e',
+        ),
       };
     }
   }
@@ -720,12 +788,18 @@ class BookingApiService {
       } else if (response.statusCode == 401) {
         return {
           'success': false,
-          'message': 'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+          'message': appTr(
+            'Phiên đăng nhập hết hạn hoặc bạn không có quyền thực hiện. Vui lòng đăng nhập lại.',
+            'Your session has expired or you do not have permission. Please sign in again.',
+          ),
         };
       } else if (response.statusCode == 503) {
         return {
           'success': false,
-          'message': 'Cổng thanh toán hiện đang tạm ngưng (503). Vui lòng thử lại sau.',
+          'message': appTr(
+            'Cổng thanh toán hiện đang tạm ngưng (503). Vui lòng thử lại sau.',
+            'Payment gateway is temporarily unavailable (503). Please try again later.',
+          ),
         };
       } else {
         return {
@@ -733,14 +807,20 @@ class BookingApiService {
           'message': json['detail'] ??
               json['title'] ??
               json['message'] ??
-              'Khởi tạo thanh toán cọc thất bại (Mã lỗi: ${response.statusCode})',
+              appTr(
+                'Khởi tạo thanh toán cọc thất bại (Mã lỗi: ${response.statusCode})',
+                'Failed to initiate deposit payment (Error code: ${response.statusCode})',
+              ),
         };
       }
     } catch (e) {
       if (kDebugMode) print('payDeposit API Error: $e');
       return {
         'success': false,
-        'message': 'Đã xảy ra lỗi khi gọi API thanh toán cọc: $e',
+        'message': appTr(
+          'Đã xảy ra lỗi khi gọi API thanh toán cọc: $e',
+          'An error occurred while initiating deposit payment: $e',
+        ),
       };
     }
   }
@@ -756,7 +836,12 @@ class BookingApiService {
         return candidate;
       }
     }
-    throw const FormatException('Máy chủ trả về danh sách không hợp lệ.');
+    throw FormatException(
+      appTr(
+        'Máy chủ trả về danh sách không hợp lệ.',
+        'Server returned an invalid list.',
+      ),
+    );
   }
 
   /// Hủy đơn đặt phòng (Photographer)
@@ -787,7 +872,10 @@ class BookingApiService {
             'source': 'BE',
             'statusCode': response.statusCode,
             'rawBody': response.body,
-            'message': 'Máy chủ trả về dữ liệu hủy lịch không đúng định dạng.',
+            'message': appTr(
+              'Máy chủ trả về dữ liệu hủy lịch không đúng định dạng.',
+              'Server returned improperly formatted cancellation data.',
+            ),
           };
         }
 
@@ -810,8 +898,10 @@ class BookingApiService {
             'source': 'BE',
             'statusCode': response.statusCode,
             'rawBody': response.body,
-            'message':
-                'Máy chủ trả về thông tin hủy lịch không hợp lệ. Vui lòng kiểm tra lại lịch đặt.',
+            'message': appTr(
+              'Máy chủ trả về thông tin hủy lịch không hợp lệ. Vui lòng kiểm tra lại lịch đặt.',
+              'Server returned invalid cancellation details. Please check your bookings again.',
+            ),
           };
         }
         AppDataSyncService().notifyChanged(const {
@@ -822,7 +912,10 @@ class BookingApiService {
         return {'success': true, 'cancellation': cancellation};
       }
 
-      var message = 'Không thể hủy lịch đặt (Mã lỗi: ${response.statusCode}).';
+      var message = appTr(
+        'Không thể hủy lịch đặt (Mã lỗi: ${response.statusCode}).',
+        'Unable to cancel booking (Error code: ${response.statusCode}).',
+      );
       if (response.body.isNotEmpty) {
         try {
           final decoded = jsonDecode(response.body);
@@ -870,7 +963,10 @@ class BookingApiService {
         'success': false,
         'source': 'FE',
         'error': e.toString(),
-        'message': 'Lỗi phía ứng dụng khi hủy lịch đặt: $e',
+        'message': appTr(
+          'Lỗi phía ứng dụng khi hủy lịch đặt: $e',
+          'Client error while cancelling booking: $e',
+        ),
       };
     }
   }

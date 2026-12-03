@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../booking/models/booking_item.dart';
@@ -33,7 +34,10 @@ Future<void> showProfileMyReviewsSheet({
           ),
           const SizedBox(height: 20),
           Text(
-            'Đánh Giá Không Gian (${reviews.length})',
+            sheetCtx.tr(
+              'Đánh Giá Không Gian (${reviews.length})',
+              'Space Reviews (${reviews.length})',
+            ),
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -87,7 +91,10 @@ Future<void> showProfileMyReviewsSheet({
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Chỉ hiển thị đánh giá của bạn trong các không gian đã tải, không phải toàn bộ lịch sử.',
+                        sheetCtx.tr(
+                          'Chỉ hiển thị đánh giá của bạn trong các không gian đã tải, không phải toàn bộ lịch sử.',
+                          'Showing your reviews for currently loaded spaces only, not your entire history.',
+                        ),
                         style: TextStyle(
                           fontSize: 13,
                           color: context.textSecColor,
@@ -193,12 +200,15 @@ Future<void> showProfileMyReviewsSheet({
                                       children: [
                                         Row(
                                           children: [
-                                            const Expanded(
+                                            Expanded(
                                               child: Text(
-                                                'Phản hồi từ chủ không gian',
+                                                context.tr(
+                                                  'Phản hồi từ chủ không gian',
+                                                  'Reply from space owner',
+                                                ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
+                                                style: const TextStyle(
                                                   fontSize: 11.5,
                                                   fontWeight: FontWeight.bold,
                                                   color: AppColors.primary,

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -103,7 +104,10 @@ class HomePopularItemCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${_formatPrice(item.pricePerHour)}đ / giờ',
+                        context.tr(
+                          '${_formatPrice(item.pricePerHour)}đ / giờ',
+                          '${_formatPrice(item.pricePerHour)}đ / hr',
+                        ),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -112,7 +116,12 @@ class HomePopularItemCard extends StatelessWidget {
                       ),
                       if (item.bookingCount > 0)
                         Text(
-                          '${item.bookingCount} lượt đặt',
+                          context.tr(
+                            '${item.bookingCount} lượt đặt',
+                            item.bookingCount == 1
+                                ? '1 booking'
+                                : '${item.bookingCount} bookings',
+                          ),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,

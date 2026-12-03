@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/favorite_service.dart';
@@ -49,11 +50,21 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
             ? ToastificationType.success
             : ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: Text(result.isFavorite ? 'Đã lưu' : 'Đã bỏ lưu'),
+        title: Text(
+          result.isFavorite
+              ? context.tr('Đã lưu', 'Saved')
+              : context.tr('Đã bỏ lưu', 'Removed'),
+        ),
         description: Text(
           result.isFavorite
-              ? '${widget.item.name} đã thêm vào danh sách yêu thích.'
-              : '${widget.item.name} đã xóa khỏi danh sách yêu thích.',
+              ? context.tr(
+                  '${widget.item.name} đã thêm vào danh sách yêu thích.',
+                  '${widget.item.name} added to favorites.',
+                )
+              : context.tr(
+                  '${widget.item.name} đã xóa khỏi danh sách yêu thích.',
+                  '${widget.item.name} removed from favorites.',
+                ),
         ),
         alignment: Alignment.bottomCenter,
         autoCloseDuration: const Duration(seconds: 2),
@@ -64,9 +75,15 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể cập nhật yêu thích'),
+        title: Text(
+          context.tr(
+            'Không thể cập nhật yêu thích',
+            'Unable to update favorites',
+          ),
+        ),
         description: Text(
-          result.message ?? 'Vui lòng thử lại sau.',
+          result.message ??
+              context.tr('Vui lòng thử lại sau.', 'Please try again later.'),
         ),
         alignment: Alignment.bottomCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -206,7 +223,10 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${_formatPrice(item.pricePerHour)}đ / giờ',
+                    context.tr(
+                      '${_formatPrice(item.pricePerHour)}đ / giờ',
+                      '${_formatPrice(item.pricePerHour)}đ / hr',
+                    ),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,

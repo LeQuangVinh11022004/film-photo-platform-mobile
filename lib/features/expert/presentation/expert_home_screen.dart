@@ -1,13 +1,16 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/services/community_post_api_service.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../models/workshop_api_models.dart';
 import '../services/workshop_api_service.dart';
 import './forum/expert_forum_screen.dart';
@@ -15,8 +18,9 @@ import './schedules/expert_schedule_screen.dart';
 
 class ExpertHomeScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
+  final NotificationService? notificationService;
 
-  const ExpertHomeScreen({super.key, this.onSwitchTab});
+  const ExpertHomeScreen({super.key, this.onSwitchTab, this.notificationService});
 
   @override
   State<ExpertHomeScreen> createState() => _ExpertHomeScreenState();
@@ -26,6 +30,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
   static const Color _accent = Color(0xFF7C5CFC);
 
   final AppDataSyncService _syncService = AppDataSyncService();
+  late final NotificationService _notificationService;
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
   static const _syncTopics = [
     DataSyncTopic.community,
@@ -42,9 +47,11 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _notificationService = widget.notificationService ?? NotificationService();
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
     _syncService.addListener(_onDataSync);
     _fetchDashboardStats();
+    _notificationService.fetchUnreadCount();
   }
 
   @override
@@ -127,6 +134,25 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
     }
   }
 
+  Future<void> _openNotifications() async {
+    final destination = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NotificationsScreen(
+          expertMode: true,
+          notificationService: _notificationService,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _notificationService.fetchUnreadCount();
+    if (destination == 'workshops') {
+      _goToSchedule();
+    } else if (destination == 'community') {
+      _goToForum();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -134,12 +160,19 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Expert Workspace'),
+        title: Text(context.tr('Expert Workspace', 'Expert Workspace')),
         actions: [
-          IconButton(
-            tooltip: 'Thông báo',
-            onPressed: () => Navigator.pushNamed(context, '/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+          ValueListenableBuilder<int>(
+            valueListenable: _notificationService.unreadCount,
+            builder: (context, unread, _) => IconButton(
+              tooltip: context.tr('Thông báo', 'Notifications'),
+              onPressed: _openNotifications,
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text(unread > 99 ? '99+' : '$unread'),
+                child: const Icon(Icons.notifications_none_rounded),
+              ),
+            ),
           ),
         ],
       ),
@@ -147,7 +180,12 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
         bottom: false,
         child: RefreshIndicator(
           color: _accent,
-          onRefresh: _fetchDashboardStats,
+          onRefresh: () async {
+            await Future.wait([
+              _fetchDashboardStats(),
+              _notificationService.fetchUnreadCount(),
+            ]);
+          },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
@@ -160,8 +198,11 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                 const SizedBox(height: 24),
                 _buildSectionTitle(
                   context,
-                  'Tổng quan hoạt động',
-                  'Số liệu thực tế từ bài viết & workshop của bạn',
+                  context.tr('Tổng quan hoạt động', 'Activity Overview'),
+                  context.tr(
+                    'Số liệu thực tế từ bài viết & workshop của bạn',
+                    'Live metrics from your articles & workshops',
+                  ),
                 ),
                 const SizedBox(height: 14),
                 GridView(
@@ -175,30 +216,36 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                   ),
                   children: [
                     _MetricCard(
-                      title: 'Bài viết',
+                      title: context.tr('Bài viết', 'Articles'),
                       value: _articleCount?.toString() ?? '—',
-                      subtitle: 'Đã xuất bản',
+                      subtitle: context.tr('Đã xuất bản', 'Published'),
                       icon: Icons.article_outlined,
                       onTap: _goToForum,
                     ),
                     _MetricCard(
-                      title: 'Workshop',
+                      title: context.tr('Workshop', 'Workshops'),
                       value: _workshopCount?.toString() ?? '—',
-                      subtitle: 'Đang lên lịch',
+                      subtitle: context.tr('Đang lên lịch', 'Scheduled'),
                       icon: Icons.calendar_month_outlined,
                       onTap: _goToSchedule,
                     ),
                     _MetricCard(
-                      title: 'Tương tác',
+                      title: context.tr('Tương tác', 'Engagement'),
                       value: _interactionCount?.toString() ?? '—',
-                      subtitle: 'Thích & bình luận',
+                      subtitle: context.tr(
+                        'Thích & bình luận',
+                        'Likes & comments',
+                      ),
                       icon: Icons.favorite_border_rounded,
                       onTap: _goToForum,
                     ),
                     _MetricCard(
-                      title: 'Học viên',
+                      title: context.tr('Học viên', 'Attendees'),
                       value: _attendeeCount?.toString() ?? '—',
-                      subtitle: 'Đã đăng ký workshop',
+                      subtitle: context.tr(
+                        'Đã đăng ký workshop',
+                        'Registered for workshops',
+                      ),
                       icon: Icons.groups_2_outlined,
                       onTap: _goToSchedule,
                     ),
@@ -210,15 +257,21 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                     Expanded(
                       child: _buildSectionTitle(
                         context,
-                        'Workshop sắp diễn ra',
-                        'Các buổi hướng dẫn chuyên môn gần nhất của bạn',
+                        context.tr(
+                          'Workshop sắp diễn ra',
+                          'Upcoming Workshops',
+                        ),
+                        context.tr(
+                          'Các buổi hướng dẫn chuyên môn gần nhất của bạn',
+                          'Your nearest upcoming hands-on sessions',
+                        ),
                       ),
                     ),
                     TextButton(
                       onPressed: _goToSchedule,
-                      child: const Text(
-                        'Xem lịch',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('Xem lịch', 'View schedule'),
+                        style: const TextStyle(
                           color: _accent,
                           fontWeight: FontWeight.w700,
                         ),
@@ -245,7 +298,10 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Chưa có workshop nào sắp tới',
+                          context.tr(
+                            'Chưa có workshop nào sắp tới',
+                            'No upcoming workshops',
+                          ),
                           style: TextStyle(
                             color: context.textColor,
                             fontWeight: FontWeight.w700,
@@ -254,7 +310,10 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Mở mục Lịch trình để tạo buổi chia sẻ nhiếp ảnh film mới cho cộng đồng.',
+                          context.tr(
+                            'Mở mục Lịch trình để tạo buổi chia sẻ nhiếp ảnh film mới cho cộng đồng.',
+                            'Open Schedule to create a new film photography workshop for the community.',
+                          ),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: context.textSecColor,
@@ -272,7 +331,12 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                             ),
                           ),
                           icon: const Icon(Icons.add_rounded, size: 18),
-                          label: const Text('Tạo workshop ngay'),
+                          label: Text(
+                            context.tr(
+                              'Tạo workshop ngay',
+                              'Create workshop now',
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -290,31 +354,49 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                 const SizedBox(height: 26),
                 _buildSectionTitle(
                   context,
-                  'Truy cập nhanh',
-                  'Công cụ làm việc dành cho Chuyên gia',
+                  context.tr('Truy cập nhanh', 'Quick Access'),
+                  context.tr(
+                    'Công cụ làm việc dành cho Chuyên gia',
+                    'Workspace tools for Experts',
+                  ),
                 ),
                 const SizedBox(height: 14),
                 _QuickAction(
                   icon: Icons.calendar_month_rounded,
-                  title: 'Quản lý & Tạo Workshop',
-                  subtitle:
-                      'Lên lịch buổi hướng dẫn, chỉnh sửa thông tin và xem học viên đăng ký',
+                  title: context.tr(
+                    'Quản lý & Tạo Workshop',
+                    'Manage & Create Workshops',
+                  ),
+                  subtitle: context.tr(
+                    'Lên lịch buổi hướng dẫn, chỉnh sửa thông tin và xem học viên đăng ký',
+                    'Schedule sessions, edit details, and view registered attendees',
+                  ),
                   onTap: _goToSchedule,
                 ),
                 const SizedBox(height: 10),
                 _QuickAction(
                   icon: Icons.forum_rounded,
-                  title: 'Diễn đàn Chuyên gia & Bài viết',
-                  subtitle:
-                      'Xuất bản bài chia sẻ kỹ thuật và trao đổi trực tiếp cùng cộng đồng',
+                  title: context.tr(
+                    'Diễn đàn Chuyên gia & Bài viết',
+                    'Expert Forum & Articles',
+                  ),
+                  subtitle: context.tr(
+                    'Xuất bản bài chia sẻ kỹ thuật và trao đổi trực tiếp cùng cộng đồng',
+                    'Publish technical guides and engage directly with the community',
+                  ),
                   onTap: _goToForum,
                 ),
                 const SizedBox(height: 10),
                 _QuickAction(
                   icon: Icons.auto_awesome_rounded,
-                  title: 'Trợ lý AI Nhiếp ảnh Film',
-                  subtitle:
-                      'Gợi ý thông số phơi sáng, ánh sáng & công thức tráng film',
+                  title: context.tr(
+                    'Trợ lý AI Nhiếp ảnh Film',
+                    'Film Photography AI Assistant',
+                  ),
+                  subtitle: context.tr(
+                    'Gợi ý thông số phơi sáng, ánh sáng & công thức tráng film',
+                    'Exposure settings, lighting tips & film developing recipes',
+                  ),
                   onTap: () => Navigator.pushNamed(context, '/ai-assistant'),
                 ),
               ],
@@ -327,8 +409,9 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
 
   Widget _buildWelcomeCard(BuildContext context) {
     final expertName = AuthService().currentUser?.fullName.trim();
-    final greetingName =
-        (expertName != null && expertName.isNotEmpty) ? expertName : 'Chuyên gia';
+    final greetingName = (expertName != null && expertName.isNotEmpty)
+        ? expertName
+        : context.tr('Chuyên gia', 'Expert');
 
     return Container(
       width: double.infinity,
@@ -380,7 +463,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Xin chào, $greetingName!',
+            context.tr('Xin chào, $greetingName!', 'Hello, $greetingName!'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -391,7 +474,10 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Chia sẻ kiến thức chuyên sâu, tổ chức workshop và đồng hành cùng cộng đồng nhiếp ảnh film.',
+            context.tr(
+              'Chia sẻ kiến thức chuyên sâu, tổ chức workshop và đồng hành cùng cộng đồng nhiếp ảnh film.',
+              'Share in-depth knowledge, host workshops, and support the film photography community.',
+            ),
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.92),
               fontSize: 13.5,
@@ -574,8 +660,14 @@ class _UpcomingWorkshopTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       workshop.capacity != null
-                          ? '${workshop.registeredCount}/${workshop.capacity} học viên • ${workshop.location}'
-                          : '${workshop.registeredCount} học viên • ${workshop.location}',
+                          ? context.tr(
+                              '${workshop.registeredCount}/${workshop.capacity} học viên • ${workshop.location}',
+                              '${workshop.registeredCount}/${workshop.capacity} attendees • ${workshop.location}',
+                            )
+                          : context.tr(
+                              '${workshop.registeredCount} học viên • ${workshop.location}',
+                              '${workshop.registeredCount} attendees • ${workshop.location}',
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

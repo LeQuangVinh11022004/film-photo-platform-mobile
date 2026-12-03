@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'booking_api_models.dart';
 
 class ServicePackage {
@@ -41,17 +42,29 @@ class ServicePackage {
 
     final includesList = dto.items.map((item) {
       final durationStr = item.includedDurationMinutes != null
-          ? ' (${item.includedDurationMinutes} phút)'
+          ? appTr(
+              ' (${item.includedDurationMinutes} phút)',
+              ' (${item.includedDurationMinutes} mins)',
+            )
           : '';
       final chemStr = item.includedChemicalQuantity != null
-          ? ' (${item.includedChemicalQuantity} đv)'
+          ? appTr(
+              ' (${item.includedChemicalQuantity} đv)',
+              ' (${item.includedChemicalQuantity} units)',
+            )
           : '';
       final qtyStr = item.quantity > 1 ? ' x${item.quantity}' : '';
       final roomLabel = (item.availableResources != null &&
               item.availableResources!.length > 1)
-          ? '${item.resourceName} (+${item.availableResources!.length - 1} phòng)'
+          ? appTr(
+              '${item.resourceName} (+${item.availableResources!.length - 1} phòng)',
+              '${item.resourceName} (+${item.availableResources!.length - 1} rooms)',
+            )
           : item.resourceName;
-      return 'Bước ${item.stepOrder}: [${item.componentType}] $roomLabel$qtyStr$durationStr$chemStr';
+      return appTr(
+        'Bước ${item.stepOrder}: [${item.componentType}] $roomLabel$qtyStr$durationStr$chemStr',
+        'Step ${item.stepOrder}: [${item.componentType}] $roomLabel$qtyStr$durationStr$chemStr',
+      );
     }).toList();
 
     return ServicePackage(
@@ -59,15 +72,28 @@ class ServicePackage {
       name: dto.name,
       category: dto.providerName.isNotEmpty
           ? dto.providerName
-          : (hasDarkroom ? 'Gói Phòng Tối & Thiết Bị' : 'Gói Studio & Thiết Bị'),
+          : (hasDarkroom
+                ? appTr('Gói Phòng Tối & Thiết Bị', 'Darkroom & Equipment Package')
+                : appTr('Gói Studio & Thiết Bị', 'Studio & Equipment Package')),
       price: dto.price,
-      durationText: '${dto.usesPerMonth} lượt/tháng • ${dto.validityMonths} tháng',
+      durationText: appTr(
+        '${dto.usesPerMonth} lượt/tháng • ${dto.validityMonths} tháng',
+        '${dto.usesPerMonth} uses/mo • ${dto.validityMonths} mos',
+      ),
       description: (dto.description != null && dto.description!.isNotEmpty)
           ? dto.description!
-          : 'Gói dịch vụ combo chính hãng từ ${dto.providerName}.',
+          : appTr(
+              'Gói dịch vụ combo chính hãng từ ${dto.providerName}.',
+              'Official combo service package from ${dto.providerName}.',
+            ),
       includes: includesList.isNotEmpty
           ? includesList
-          : ['Sử dụng dịch vụ theo cấu hình gói (${dto.usesPerMonth} lượt/tháng)'],
+          : [
+              appTr(
+                'Sử dụng dịch vụ theo cấu hình gói (${dto.usesPerMonth} lượt/tháng)',
+                'Use services per package configuration (${dto.usesPerMonth} uses/mo)',
+              ),
+            ],
       imageUrl: defaultImage,
       isPopular: dto.usesPerMonth >= 2,
       providerName: dto.providerName,

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/favorite_service.dart';
@@ -39,41 +40,54 @@ class _HomeScreenState extends State<HomeScreen> {
   int _popularPage = 1;
 
   // Quick Banners Slider Data
-  final List<Map<String, dynamic>> _quickBanners = [
-    {
-      'title': 'Trợ Lý AI Film 24/7',
-      'subtitle': 'Hỏi đáp kỹ thuật chọn film, tráng rửa & phơi sáng',
-      'icon': Icons.auto_awesome_rounded,
-      'gradient': AppColors.aiGradient,
-      'route': '/ai-assistant',
-      'badge': 'HOT AI',
-    },
-    {
-      'title': 'Gói Combo Bundle',
-      'subtitle': 'Tiết kiệm tới 30% khi đặt trọn gói Studio & Máy',
-      'icon': Icons.card_giftcard_rounded,
-      'gradient': AppColors.primaryGradient,
-      'route': '/service-packages',
-      'badge': 'PROMO',
-    },
-    {
-      'title': 'Workshop Chuyên Gia',
-      'subtitle': 'Đăng ký lớp thực hành tráng rọi & chụp film cùng Expert',
-      'icon': Icons.school_rounded,
-      'gradient': AppColors.goldGradient,
-      'route': '/workshops',
-      'badge': 'WORKSHOP',
-    },
-    {
-      'title': 'So Sánh Studio & Lab',
-      'subtitle': 'Đối chiếu thông số phòng, thiết bị & mức giá',
-      'icon': Icons.compare_arrows_rounded,
-      'gradient':
-          const LinearGradient(colors: [Color(0xFF2C3E50), Color(0xFF4CA1AF)]),
-      'route': '/studio-comparison',
-      'badge': 'COMPARE',
-    },
-  ];
+  List<Map<String, dynamic>> _buildQuickBanners(BuildContext context) => [
+        {
+          'title': context.tr('Trợ Lý AI Film 24/7', '24/7 Film AI Assistant'),
+          'subtitle': context.tr(
+            'Hỏi đáp kỹ thuật chọn film, tráng rửa & phơi sáng',
+            'Q&A on film selection, developing & exposure',
+          ),
+          'icon': Icons.auto_awesome_rounded,
+          'gradient': AppColors.aiGradient,
+          'route': '/ai-assistant',
+          'badge': 'HOT AI',
+        },
+        {
+          'title': context.tr('Gói Combo Bundle', 'Combo Bundle Packages'),
+          'subtitle': context.tr(
+            'Tiết kiệm tới 30% khi đặt trọn gói Studio & Máy',
+            'Save up to 30% when booking Studio & Camera bundles',
+          ),
+          'icon': Icons.card_giftcard_rounded,
+          'gradient': AppColors.primaryGradient,
+          'route': '/service-packages',
+          'badge': 'PROMO',
+        },
+        {
+          'title': context.tr('Workshop Chuyên Gia', 'Expert Workshops'),
+          'subtitle': context.tr(
+            'Đăng ký lớp thực hành tráng rọi & chụp film cùng Expert',
+            'Join hands-on darkroom & film shooting classes with Experts',
+          ),
+          'icon': Icons.school_rounded,
+          'gradient': AppColors.goldGradient,
+          'route': '/workshops',
+          'badge': 'WORKSHOP',
+        },
+        {
+          'title': context.tr('So Sánh Studio & Lab', 'Compare Studios & Labs'),
+          'subtitle': context.tr(
+            'Đối chiếu thông số phòng, thiết bị & mức giá',
+            'Compare room specs, equipment & pricing side by side',
+          ),
+          'icon': Icons.compare_arrows_rounded,
+          'gradient': const LinearGradient(
+            colors: [Color(0xFF2C3E50), Color(0xFF4CA1AF)],
+          ),
+          'route': '/studio-comparison',
+          'badge': 'COMPARE',
+        },
+      ];
 
   // Filter Modal State
   static const double _minPriceFilter = 100000;
@@ -89,13 +103,13 @@ class _HomeScreenState extends State<HomeScreen> {
     'Cần Thơ, Việt Nam',
   ];
 
-  final List<String> _categories = [
-    'Tất cả',
-    '📸 Studio',
-    '🎞️ Phòng tối',
-    '🎥 Thiết bị',
-    '❤️ Yêu thích',
-  ];
+  List<String> _buildCategories(BuildContext context) => [
+        context.tr('Tất cả', 'All'),
+        context.tr('📸 Studio', '📸 Studio'),
+        context.tr('🎞️ Phòng tối', '🎞️ Darkroom'),
+        context.tr('🎥 Thiết bị', '🎥 Equipment'),
+        context.tr('❤️ Yêu thích', '❤️ Favorites'),
+      ];
 
   final FavoriteService _favoriteService = FavoriteService();
   final NotificationService _notificationService = NotificationService();
@@ -367,7 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               SliverToBoxAdapter(
                 child: HomeBannerSlider(
-                  banners: _quickBanners,
+                  banners: _buildQuickBanners(context),
                   currentIndex: _currentBannerIndex,
                   onPageChanged: (index) {
                     setState(() => _currentBannerIndex = index);
@@ -377,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               SliverToBoxAdapter(
                 child: HomeCategoryChips(
-                  categories: _categories,
+                  categories: _buildCategories(context),
                   selectedIndex: _selectedCategoryIndex,
                   onCategorySelected: (index) {
                     setState(() {
@@ -403,7 +417,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Gần vị trí của bạn (${filteredItems.length})',
+                          context.tr(
+                            'Gần vị trí của bạn (${filteredItems.length})',
+                            'Near your location (${filteredItems.length})',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -425,9 +442,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             _sortBy = 'default';
                           });
                         },
-                        child: const Text(
-                          'Xóa bộ lọc',
-                          style: TextStyle(
+                        child: Text(
+                          context.tr('Xóa bộ lọc', 'Clear filters'),
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -455,8 +472,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: TextButton.icon(
                               onPressed: _fetchApiResources,
                               icon: const Icon(Icons.refresh_rounded),
-                              label: const Text(
-                                'Không thể tải dữ liệu. Nhấn để thử lại',
+                              label: Text(
+                                context.tr(
+                                  'Không thể tải dữ liệu. Nhấn để thử lại',
+                                  'Unable to load data. Tap to retry',
+                                ),
                               ),
                             ),
                           )
@@ -466,8 +486,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 alignment: Alignment.center,
                                 child: Text(
                                   _selectedCategoryIndex == 4
-                                      ? 'Chưa có không gian yêu thích nào'
-                                      : 'Không tìm thấy kết quả phù hợp',
+                                      ? context.tr(
+                                          'Chưa có không gian yêu thích nào',
+                                          'No favorite spaces yet',
+                                        )
+                                      : context.tr(
+                                          'Không tìm thấy kết quả phù hợp',
+                                          'No matching results found',
+                                        ),
                                 ),
                               )
                             : SizedBox(
@@ -506,7 +532,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Phổ biến & Được yêu thích',
+                          context.tr(
+                            'Phổ biến & Được yêu thích',
+                            'Popular & Most Loved',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -519,9 +548,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: _openItemList,
-                        child: const Text(
-                          'Tất cả',
-                          style: TextStyle(
+                        child: Text(
+                          context.tr('Tất cả', 'See all'),
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                             color: AppColors.primary,
@@ -558,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               totalPages: totalPages,
                               totalItems: popularItems.length,
                               pageSize: _popularPageSize,
-                              itemLabel: 'mục',
+                              itemLabel: context.tr('mục', 'items'),
                               onPageChanged: (page) {
                                 setState(() => _popularPage = page);
                               },

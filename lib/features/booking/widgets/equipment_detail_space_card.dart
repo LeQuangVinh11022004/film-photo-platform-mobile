@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../models/booking_api_models.dart';
@@ -32,6 +33,7 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     final spaceName = (parentSpace?.name.trim().isNotEmpty ?? false)
         ? parentSpace!.name.trim()
         : fallbackSpaceName.trim();
@@ -45,7 +47,7 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
         if (spaceName.isNotEmpty) ...[
           const SizedBox(height: 26),
           Text(
-            'Không gian sở hữu thiết bị',
+            context.tr('Không gian sở hữu thiết bị', 'Host Space'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -109,7 +111,9 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                isDarkroom ? 'Phòng tối' : 'Studio',
+                                isDarkroom
+                                    ? context.tr('Phòng tối', 'Darkroom')
+                                    : context.tr('Studio', 'Studio'),
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
@@ -178,7 +182,10 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
                             parentSpace!.providerName.trim().isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Nhà cung cấp: ${parentSpace!.providerName}',
+                            context.tr(
+                              'Nhà cung cấp: ${parentSpace!.providerName}',
+                              'Provider: ${parentSpace!.providerName}',
+                            ),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -192,9 +199,12 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              const Text(
-                                'Xem chi tiết không gian',
-                                style: TextStyle(
+                              Text(
+                                context.tr(
+                                  'Xem chi tiết không gian',
+                                  'View space details',
+                                ),
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
@@ -220,7 +230,10 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
         if (siblingEquipments.isNotEmpty) ...[
           const SizedBox(height: 26),
           Text(
-            'Thiết bị khác tại không gian (${siblingEquipments.length})',
+            context.tr(
+              'Thiết bị khác tại không gian (${siblingEquipments.length})',
+              'Other Equipment in This Space (${siblingEquipments.length})',
+            ),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -283,7 +296,10 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? ' • ${eq.variant}' : ''} • SL: ${eq.quantityTotal}',
+                              context.tr(
+                                '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? ' • ${eq.variant}' : ''} • SL: ${eq.quantityTotal}',
+                                '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? ' • ${eq.variant}' : ''} • Qty: ${eq.quantityTotal}',
+                              ),
                               style: TextStyle(
                                 fontSize: 12,
                                 color: context.textSecColor,

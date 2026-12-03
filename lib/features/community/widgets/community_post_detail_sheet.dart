@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -18,9 +19,10 @@ Future<void> showCommunityPostDetailSheet({
 }) {
   final displayTitle = loadedCommunityPost?.title ?? post?.title ?? '';
   final displayContent = loadedCommunityPost?.content ?? post?.content ?? '';
-  final displayAuthor =
-      loadedCommunityPost?.authorName ?? post?.authorName ?? 'Thành viên Film';
-  final displayCategory =
+  final displayAuthor = loadedCommunityPost?.authorName ??
+      post?.authorName ??
+      context.tr('Thành viên Film', 'Film Member');
+  final rawCategory =
       loadedCommunityPost?.category ?? post?.category ?? 'Kỹ thuật Film';
   final displayStatus =
       loadedCommunityPost?.status ?? post?.status ?? 'PUBLISHED';
@@ -28,7 +30,7 @@ Future<void> showCommunityPostDetailSheet({
       ? CommunityPostResponseDTO.formatTimeAgo(
           loadedCommunityPost.updatedAt ?? loadedCommunityPost.createdAt,
         )
-      : (post?.timeAgo ?? 'Vừa xong');
+      : (post?.timeAgo ?? context.tr('Vừa xong', 'Just now'));
 
   final sortedCommunityImages =
       loadedCommunityPost != null && loadedCommunityPost.images.isNotEmpty
@@ -100,7 +102,10 @@ Future<void> showCommunityPostDetailSheet({
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            displayCategory,
+                            CommunityPostResponseDTO.localizeCategoryOf(
+                              ctx,
+                              rawCategory,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -166,7 +171,10 @@ Future<void> showCommunityPostDetailSheet({
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Tác giả: $displayAuthor',
+                      ctx.tr(
+                        'Tác giả: $displayAuthor',
+                        'Author: $displayAuthor',
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -298,7 +306,10 @@ Future<void> showCommunityPostDetailSheet({
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '${loadedCommunityPost.likeCount} lượt thích',
+                                ctx.tr(
+                                  '${loadedCommunityPost.likeCount} lượt thích',
+                                  '${loadedCommunityPost.likeCount} likes',
+                                ),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -317,7 +328,10 @@ Future<void> showCommunityPostDetailSheet({
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                '${loadedCommunityPost.commentCount} bình luận',
+                                ctx.tr(
+                                  '${loadedCommunityPost.commentCount} bình luận',
+                                  '${loadedCommunityPost.commentCount} comments',
+                                ),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -346,7 +360,7 @@ Future<void> showCommunityPostDetailSheet({
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       icon: const Icon(Icons.forum_outlined, size: 17),
-                      label: const Text('Mở Bình Luận'),
+                      label: Text(ctx.tr('Mở Bình Luận', 'Open Comments')),
                     ),
                   ],
                 ),
@@ -367,14 +381,14 @@ Future<void> showCommunityPostDetailSheet({
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.edit_outlined, size: 18),
-                            SizedBox(width: 8),
+                            const Icon(Icons.edit_outlined, size: 18),
+                            const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                'Sửa bài đăng',
+                                ctx.tr('Sửa bài đăng', 'Edit post'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -396,14 +410,14 @@ Future<void> showCommunityPostDetailSheet({
                           minimumSize: const Size(0, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.delete_outline, size: 18),
-                            SizedBox(width: 8),
+                            const Icon(Icons.delete_outline, size: 18),
+                            const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                'Xóa bài đăng',
+                                ctx.tr('Xóa bài đăng', 'Delete post'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

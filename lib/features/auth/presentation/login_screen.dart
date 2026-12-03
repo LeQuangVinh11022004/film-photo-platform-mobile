@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/app_update_service.dart';
@@ -43,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final strings = context.l10n;
     setState(() => _isLoading = true);
 
     final LoginResponse res = await _authService.login(
@@ -65,10 +67,8 @@ class _LoginScreenState extends State<LoginScreen> {
           context: context,
           type: ToastificationType.error,
           style: ToastificationStyle.flatColored,
-          title: const Text('Vai trò không được hỗ trợ'),
-          description: const Text(
-            'Ứng dụng di động chỉ hỗ trợ đăng nhập cho Photographer và Expert.',
-          ),
+          title: Text(strings.loginRoleUnsupported),
+          description: Text(strings.loginMobileRoles),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 4),
           showProgressBar: false,
@@ -81,7 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
         title: Text(res.message),
-        description: res.user != null ? Text('Xin chào ${res.user!.fullName}') : null,
+        description: res.user != null ? Text(strings.loginGreeting(res.user!.fullName)) : null,
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đăng nhập thất bại'),
+        title: Text(strings.loginFailed),
         description: Text(res.message),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -108,12 +108,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _handleGoogleSignIn() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đăng nhập Google chưa được hỗ trợ.')),
+      SnackBar(content: Text(context.l10n.googleLoginUnsupported)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.l10n;
     return Scaffold(
       backgroundColor: context.bgColor,
       body: SafeArea(
@@ -153,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Header Title & Subtitle
                   Text(
-                    'Đăng Nhập',
+                    strings.loginTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 32,
@@ -164,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Chào mừng bạn quay trở lại!\nKhám phá thế giới Nhiếp ảnh Film',
+                    strings.loginWelcome,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -178,24 +179,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Username Input
                   CustomTextField(
                     controller: _usernameController,
-                    hintText: 'Nhập tên đăng nhập',
+                    hintText: strings.loginUsername,
                     prefixIcon: Icons.person_outline,
-                    validator: validateUsername,
+                    validator: (value) => validateUsername(value) == null
+                        ? null
+                        : strings.loginUsernameInvalid,
                   ),
                   const SizedBox(height: 18),
 
                   // Password Input
                   CustomTextField(
                     controller: _passwordController,
-                    hintText: 'Nhập mật khẩu',
+                    hintText: strings.loginPassword,
                     prefixIcon: Icons.lock_outline,
                     isPassword: true,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu';
+                        return strings.loginPasswordRequired;
                       }
                       if (value.length > 128) {
-                        return 'Mật khẩu không được quá 128 ký tự';
+                        return strings.loginPasswordTooLong;
                       }
                       return null;
                     },
@@ -215,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Text(
-                        'Quên mật khẩu?',
+                        strings.loginForgotPassword,
                         style: TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -228,7 +231,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Sign In Primary Button
                   PrimaryButton(
-                    text: 'Đăng nhập',
+                    text: strings.loginButton,
                     isLoading: _isLoading,
                     onPressed: _handleLogin,
                   ),
@@ -238,11 +241,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     children: [
                       Expanded(child: Divider(color: context.borderColor, thickness: 1)),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
-                          'Hoặc tiếp tục với',
-                          style: TextStyle(
+                          strings.loginOrContinue,
+                          style: const TextStyle(
                             color: AppColors.textHint,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -265,7 +268,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Chưa có tài khoản? ',
+                        strings.loginNoAccount,
                         style: TextStyle(
                           color: context.textSecColor,
                           fontSize: 14,
@@ -275,9 +278,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () {
                           Navigator.pushNamed(context, '/register');
                         },
-                        child: const Text(
-                          'Tạo tài khoản mới',
-                          style: TextStyle(
+                        child: Text(
+                          strings.loginCreateAccount,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,

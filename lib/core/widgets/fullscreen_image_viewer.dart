@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -214,7 +215,7 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                         children: [
                           _OverlayCircleButton(
                             icon: Icons.close_rounded,
-                            tooltip: 'Đóng',
+                            tooltip: context.tr('Đóng', 'Close'),
                             onPressed: _closeViewer,
                           ),
                           const Spacer(),
@@ -246,7 +247,10 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                               onTap: _toggleQuickZoom,
                               borderRadius: BorderRadius.circular(20),
                               child: Tooltip(
-                                message: 'Đặt lại thu phóng',
+                                message: context.tr(
+                                  'Đặt lại thu phóng',
+                                  'Reset zoom',
+                                ),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -285,7 +289,7 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                           else
                             _OverlayCircleButton(
                               icon: Icons.zoom_in_rounded,
-                              tooltip: 'Phóng to',
+                              tooltip: context.tr('Phóng to', 'Zoom in'),
                               onPressed: _toggleQuickZoom,
                             ),
                         ],
@@ -346,7 +350,10 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                               children: [
                                 _OverlayCircleButton(
                                   icon: Icons.chevron_left_rounded,
-                                  tooltip: 'Ảnh trước',
+                                  tooltip: context.tr(
+                                    'Ảnh trước',
+                                    'Previous photo',
+                                  ),
                                   onPressed: _currentIndex > 0
                                       ? () => _goToPage(_currentIndex - 1)
                                       : null,
@@ -392,7 +399,10 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                                 const SizedBox(width: 12),
                                 _OverlayCircleButton(
                                   icon: Icons.chevron_right_rounded,
-                                  tooltip: 'Ảnh tiếp theo',
+                                  tooltip: context.tr(
+                                    'Ảnh tiếp theo',
+                                    'Next photo',
+                                  ),
                                   onPressed:
                                       _currentIndex < widget.images.length - 1
                                           ? () => _goToPage(_currentIndex + 1)
@@ -404,8 +414,14 @@ class _FullscreenImageViewerState extends State<FullscreenImageViewer> {
                           ],
                           Text(
                             hasMultiple
-                                ? 'Vuốt để chuyển ảnh • Chụm hoặc chạm đúp để phóng to'
-                                : 'Chụm hoặc chạm đúp để phóng to / thu nhỏ',
+                                ? context.tr(
+                                    'Vuốt để chuyển ảnh • Chụm hoặc chạm đúp để phóng to',
+                                    'Swipe to switch photos • Pinch or double-tap to zoom',
+                                  )
+                                : context.tr(
+                                    'Chụm hoặc chạm đúp để phóng to / thu nhỏ',
+                                    'Pinch or double-tap to zoom in / out',
+                                  ),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.68),

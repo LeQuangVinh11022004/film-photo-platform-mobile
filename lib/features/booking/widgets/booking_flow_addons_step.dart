@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 
@@ -16,7 +18,8 @@ class BookingFlowAddonsStep extends StatelessWidget {
   final Map<String, int> selectedChemicalQuantities;
   final Future<void> Function() onRefresh;
   final ValueChanged<String> onToggleAddon;
-  final void Function(String chemicalId, int quantity)? onChemicalQuantityChanged;
+  final void Function(String chemicalId, int quantity)?
+  onChemicalQuantityChanged;
 
   const BookingFlowAddonsStep({
     super.key,
@@ -48,7 +51,7 @@ class BookingFlowAddonsStep extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Trang thiết bị đi kèm',
+                  context.tr('Trang thiết bị đi kèm', 'Add-on Equipment'),
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -67,8 +70,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
                 )
               else if (hasLoadedLiveEquipment && liveEquipmentCount > 0)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: context.isDark
                         ? AppColors.primary.withValues(alpha: 0.16)
@@ -76,7 +81,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '$liveEquipmentCount thiết bị sẵn sàng',
+                    context.tr(
+                      '$liveEquipmentCount thiết bị sẵn sàng',
+                      '$liveEquipmentCount available',
+                    ),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -88,7 +96,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
           ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1),
           const SizedBox(height: 8),
           Text(
-            'Chọn thêm các trang thiết bị của không gian này để đính kèm trực tiếp vào đơn đặt chỗ.',
+            context.tr(
+              'Chọn thêm các trang thiết bị của không gian này để đính kèm trực tiếp vào đơn đặt chỗ.',
+              'Select additional equipment from this space to attach directly to your booking.',
+            ),
             style: TextStyle(
               fontSize: 14,
               color: context.textSecColor,
@@ -117,7 +128,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Không có thiết bị khả dụng cho không gian hoặc khung giờ này.',
+                      context.tr(
+                        'Không có thiết bị khả dụng cho không gian hoặc khung giờ này.',
+                        'No equipment available for this space or time slot.',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color: context.textSecColor,
@@ -127,28 +141,34 @@ class BookingFlowAddonsStep extends StatelessWidget {
                 ],
               ),
             ),
-          ...availableAddons.map((addon) {
-            final eqId = addon['equipmentId']?.toString() ?? '';
-            final addonKey =
-                eqId.isNotEmpty ? eqId : (addon['name']?.toString() ?? '');
-            final isSelected = selectedAddons.contains(addonKey);
-            final availabilityCount =
-                equipmentAvailabilityCounts[addon['equipmentId']];
+          ...availableAddons
+              .map((addon) {
+                final eqId = addon['equipmentId']?.toString() ?? '';
+                final addonKey = eqId.isNotEmpty
+                    ? eqId
+                    : (addon['name']?.toString() ?? '');
+                final isSelected = selectedAddons.contains(addonKey);
+                final availabilityCount =
+                    equipmentAvailabilityCounts[addon['equipmentId']];
 
-            return _BookingFlowAddonCard(
-              addon: addon,
-              isSelected: isSelected,
-              availabilityCount: availabilityCount,
-              onTap: () => onToggleAddon(addonKey),
-            );
-          }).toList().animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),
+                return _BookingFlowAddonCard(
+                  addon: addon,
+                  isSelected: isSelected,
+                  availabilityCount: availabilityCount,
+                  onTap: () => onToggleAddon(addonKey),
+                );
+              })
+              .toList()
+              .animate()
+              .fadeIn(delay: 200.ms)
+              .slideY(begin: 0.1),
           if (availableChemicals.isNotEmpty) ...[
             const SizedBox(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Hóa chất phòng tối',
+                  context.tr('Hóa chất phòng tối', 'Darkroom Chemicals'),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -156,8 +176,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: context.isDark
                         ? AppColors.primary.withValues(alpha: 0.16)
@@ -165,7 +187,10 @@ class BookingFlowAddonsStep extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${availableChemicals.length} loại sẵn sàng',
+                    context.tr(
+                      '${availableChemicals.length} loại sẵn sàng',
+                      '${availableChemicals.length} types available',
+                    ),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -178,7 +203,7 @@ class BookingFlowAddonsStep extends StatelessWidget {
             const SizedBox(height: 12),
             ...availableChemicals.map((chem) {
               final qty = selectedChemicalQuantities[chem.chemicalId] ?? 0;
-              final maxQty = chem.stockQuantity.floor();
+              final amounts = chem.availableMilliliterAmounts;
               final priceStr = NumberFormat.currency(
                 locale: 'vi',
                 symbol: 'đ',
@@ -191,8 +216,8 @@ class BookingFlowAddonsStep extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? (context.isDark
-                          ? AppColors.primary.withValues(alpha: 0.14)
-                          : AppColors.primarySoft.withValues(alpha: 0.45))
+                            ? AppColors.primary.withValues(alpha: 0.14)
+                            : AppColors.primarySoft.withValues(alpha: 0.45))
                       : context.cardColor,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
@@ -200,102 +225,106 @@ class BookingFlowAddonsStep extends StatelessWidget {
                     width: isSelected ? 1.5 : 1,
                   ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primary
-                            : context.inputColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.science_outlined,
-                        color: isSelected ? Colors.white : context.textSecColor,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            chem.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: context.textColor,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${chem.chemicalType}${chem.brand != null && chem.brand!.isNotEmpty ? ' • ${chem.brand}' : ''} • Tồn: ${chem.stockQuantity.toStringAsFixed(chem.stockQuantity % 1 == 0 ? 0 : 1)} ${chem.stockUnit}',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: context.textSecColor,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '+$priceStr / ${chem.stockUnit.isNotEmpty ? chem.stockUnit : 'đơn vị'}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          onPressed: qty > 0 && onChemicalQuantityChanged != null
-                              ? () => onChemicalQuantityChanged!(
-                                    chem.chemicalId,
-                                    qty - 1,
-                                  )
-                              : null,
-                          icon: const Icon(
-                            Icons.remove_circle_outline_rounded,
-                            size: 22,
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : context.inputColor,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(
-                          width: 24,
-                          child: Text(
-                            '$qty',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: context.textColor,
-                            ),
+                          child: Icon(
+                            Icons.science_outlined,
+                            color: isSelected
+                                ? Colors.white
+                                : context.textSecColor,
+                            size: 20,
                           ),
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          onPressed: maxQty > 0 &&
-                                  qty < maxQty &&
-                                  onChemicalQuantityChanged != null
-                              ? () => onChemicalQuantityChanged!(
-                                    chem.chemicalId,
-                                    qty + 1,
-                                  )
-                              : null,
-                          icon: const Icon(
-                            Icons.add_circle_outline_rounded,
-                            size: 22,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                chem.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: context.textColor,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                context.tr(
+                                  '${chem.chemicalType}${chem.brand != null && chem.brand!.isNotEmpty ? ' • ${chem.brand}' : ''} • Tồn: ${chem.stockQuantity % 1 == 0 ? chem.stockQuantity.toStringAsFixed(0) : chem.stockQuantity.toString()} ${chem.stockUnit}',
+                                  '${chem.chemicalType}${chem.brand != null && chem.brand!.isNotEmpty ? ' • ${chem.brand}' : ''} • Stock: ${chem.stockQuantity % 1 == 0 ? chem.stockQuantity.toStringAsFixed(0) : chem.stockQuantity.toString()} ${chem.stockUnit}',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: context.textSecColor,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '+$priceStr / ${chem.stockUnit.isNotEmpty ? chem.stockUnit : context.tr('đơn vị', 'unit')}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ],
                           ),
-                          color: AppColors.primary,
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    if (chem.millilitersPerStockUnit == null)
+                      Text(
+                        context.tr(
+                          'Không thể chọn theo ml: đơn vị tồn kho không hỗ trợ quy đổi.',
+                          'Cannot select in ml: stock unit does not support conversion.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
+                      )
+                    else if (amounts.isEmpty)
+                      Text(
+                        context.tr(
+                          'Không còn đủ 1 ml.',
+                          'Less than 1 ml remaining.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontSize: 12,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        children: amounts
+                            .map(
+                              (amount) => ChoiceChip(
+                                label: Text('$amount ml'),
+                                selected: qty == amount,
+                                onSelected: onChemicalQuantityChanged == null
+                                    ? null
+                                    : (selected) => onChemicalQuantityChanged!(
+                                        chem.chemicalId,
+                                        selected ? amount : 0,
+                                      ),
+                              ),
+                            )
+                            .toList(),
+                      ),
                   ],
                 ),
               );
@@ -327,8 +356,10 @@ class _BookingFlowAddonCard extends StatelessWidget {
     final description = addon['description']?.toString() ?? '';
     final quantityTotal = (addon['quantityTotal'] as num?)?.toInt();
     final isPerHour = addon['isPerHour'] == true;
-    final priceStr =
-        NumberFormat.currency(locale: 'vi', symbol: 'đ').format(addon['price']);
+    final priceStr = NumberFormat.currency(
+      locale: 'vi',
+      symbol: 'đ',
+    ).format(addon['price']);
 
     return GestureDetector(
       onTap: onTap,
@@ -339,8 +370,8 @@ class _BookingFlowAddonCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? (context.isDark
-                  ? AppColors.primary.withValues(alpha: 0.12)
-                  : AppColors.primarySoft.withValues(alpha: 0.55))
+                    ? AppColors.primary.withValues(alpha: 0.12)
+                    : AppColors.primarySoft.withValues(alpha: 0.55))
               : context.cardColor,
           border: Border.all(
             color: isSelected ? AppColors.primary : context.borderColor,
@@ -381,7 +412,10 @@ class _BookingFlowAddonCard extends StatelessWidget {
                   if (availabilityCount != null && availabilityCount! > 0) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '$availabilityCount slot trống',
+                      context.tr(
+                        '$availabilityCount slot trống',
+                        '$availabilityCount open slots',
+                      ),
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -437,7 +471,10 @@ class _BookingFlowAddonCard extends StatelessWidget {
                           ),
                         if (quantityTotal != null && quantityTotal > 0)
                           Text(
-                            '• SL: $quantityTotal',
+                            context.tr(
+                              '• SL: $quantityTotal',
+                              '• Qty: $quantityTotal',
+                            ),
                             style: TextStyle(
                               fontSize: 11,
                               color: context.textSecColor,
@@ -461,7 +498,9 @@ class _BookingFlowAddonCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    isPerHour ? '+$priceStr / giờ' : '+$priceStr',
+                    isPerHour
+                        ? context.tr('+$priceStr / giờ', '+$priceStr / hr')
+                        : '+$priceStr',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

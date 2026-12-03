@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class ProfileSettingsMenu extends StatelessWidget {
@@ -25,13 +26,14 @@ class ProfileSettingsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 8.0, bottom: 12.0),
           child: Text(
-            'Tùy Chọn & Cài Đặt',
+            l10n.profileOptions,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -59,7 +61,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               children: [
               _ProfileTile(
                 icon: Icons.person_outline_rounded,
-                title: 'Thông tin cá nhân',
+                title: l10n.profilePersonalInfo,
                 onTap: onEditProfile,
               ),
               if (!isExpertRole) ...[
@@ -71,7 +73,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 ),
                 _ProfileTile(
                   icon: Icons.history_rounded,
-                  title: 'Lịch sử đặt phòng & thiết bị',
+                  title: l10n.profileBookingHistory,
                   onTap: onBookingHistory,
                 ),
                 Divider(
@@ -82,7 +84,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 ),
                 _ProfileTile(
                   icon: Icons.card_membership_rounded,
-                  title: 'Gói dịch vụ & Subscription của tôi',
+                  title: l10n.profilePackages,
                   onTap: onServicePackages,
                 ),
                 Divider(
@@ -93,7 +95,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 ),
                 _ProfileTile(
                   icon: Icons.favorite_border_rounded,
-                  title: 'Danh sách Studio đã lưu',
+                  title: l10n.profileSavedStudios,
                   onTap: onSavedList,
                 ),
               ],
@@ -105,7 +107,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               ),
               _ProfileTile(
                 icon: Icons.history_rounded,
-                title: 'Lịch sử bài đăng',
+                title: l10n.profilePostHistory,
                 onTap: onMyPosts,
               ),
               Divider(
@@ -116,7 +118,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               ),
               _ProfileTile(
                 icon: Icons.settings_outlined,
-                title: 'Cài đặt ứng dụng',
+                title: l10n.profileAppSettings,
                 onTap: onAccountSettings,
               ),
               Divider(
@@ -127,7 +129,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               ),
               _ProfileTile(
                 icon: Icons.logout_rounded,
-                title: 'Đăng xuất tài khoản',
+                title: l10n.profileLogout,
                 isDestructive: true,
                 onTap: onLogout,
               ),

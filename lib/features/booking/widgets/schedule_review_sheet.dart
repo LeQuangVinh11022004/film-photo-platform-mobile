@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import '../models/review_api_models.dart';
@@ -58,7 +59,10 @@ Future<bool?> showScheduleReviewSheet({
               ),
               const SizedBox(height: 18),
               Text(
-                'Đánh Giá Không Gian Đặt Chỗ',
+                modalCtx.tr(
+                  'Đánh Giá Không Gian Đặt Chỗ',
+                  'Review Booked Space',
+                ),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -99,8 +103,10 @@ Future<bool?> showScheduleReviewSheet({
                 maxLines: 4,
                 maxLength: 2000,
                 decoration: InputDecoration(
-                  hintText:
-                      'Chia sẻ nhận xét về không gian, thiết bị và chất lượng phục vụ...',
+                  hintText: modalCtx.tr(
+                    'Chia sẻ nhận xét về không gian, thiết bị và chất lượng phục vụ...',
+                    'Share your thoughts on the space, equipment, and service quality...',
+                  ),
                   filled: true,
                   fillColor: context.inputColor,
                   border: OutlineInputBorder(
@@ -138,10 +144,18 @@ Future<bool?> showScheduleReviewSheet({
                               context: modalCtx,
                               type: ToastificationType.warning,
                               style: ToastificationStyle.flatColored,
-                              title: const Text('Chưa thể gửi đánh giá'),
+                              title: Text(
+                                modalCtx.tr(
+                                  'Chưa thể gửi đánh giá',
+                                  'Unable to submit review',
+                                ),
+                              ),
                               description: Text(
                                 res['message']?.toString() ??
-                                    'Vui lòng thử lại sau khi kết thúc buổi chụp.',
+                                    modalCtx.tr(
+                                      'Vui lòng thử lại sau khi kết thúc buổi chụp.',
+                                      'Please try again after your session ends.',
+                                    ),
                               ),
                               alignment: Alignment.topCenter,
                               autoCloseDuration: const Duration(seconds: 4),
@@ -165,9 +179,9 @@ Future<bool?> showScheduleReviewSheet({
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
-                          'Gửi Đánh Giá',
-                          style: TextStyle(
+                      : Text(
+                          modalCtx.tr('Gửi Đánh Giá', 'Submit Review'),
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
                           ),
