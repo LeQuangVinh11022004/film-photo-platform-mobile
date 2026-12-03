@@ -5,6 +5,7 @@ import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../expert/models/workshop_api_models.dart';
 import '../../expert/services/workshop_api_service.dart';
@@ -161,8 +162,8 @@ class PhotographerWorkshopsScreenState
   }
 
   String _formatSchedule(DateTime start, DateTime end) {
-    final s = start.toLocal();
-    final e = end.toLocal();
+    final s = TimezoneUtils.vietnamTime(start);
+    final e = TimezoneUtils.vietnamTime(end);
     final dateStr = DateFormat('dd/MM/yyyy').format(s);
     final startStr = DateFormat('HH:mm').format(s);
     final endStr = DateFormat('HH:mm').format(e);
@@ -353,6 +354,230 @@ class PhotographerWorkshopsScreenState
     );
   }
 
+  Future<void> _openWorkshopDetail(WorkshopResponseDTO initialWorkshop) async {
+    WorkshopResponseDTO workshop = initialWorkshop;
+    if (initialWorkshop.workshopId.length >= 32) {
+      final fresh = await _workshopApi.getPhotographerWorkshopById(
+        initialWorkshop.workshopId,
+      );
+      if (fresh != null) {
+        workshop = WorkshopResponseDTO(
+          workshopId: fresh.workshopId,
+          expertUserId: fresh.expertUserId,
+          expertName: fresh.expertName,
+          expertAvatarUrl: fresh.expertAvatarUrl,
+          title: fresh.title,
+          description: fresh.description,
+          startsAt: fresh.startsAt,
+          endsAt: fresh.endsAt,
+          location: fresh.location,
+          capacity: fresh.capacity,
+          registeredCount: fresh.registeredCount,
+          remainingSpots: fresh.remainingSpots,
+          status: fresh.status,
+          myRegistrationStatus:
+              fresh.myRegistrationStatus ?? initialWorkshop.myRegistrationStatus,
+          createdAt: fresh.createdAt,
+          updatedAt: fresh.updatedAt,
+        );
+      }
+    }
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: context.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) {
+        final safeBottom = math.max(
+          MediaQuery.paddingOf(sheetCtx).bottom,
+          MediaQuery.viewPaddingOf(sheetCtx).bottom,
+        );
+        final upperStatus = workshop.status.trim().toUpperCase();
+        final canModify =
+            upperStatus == 'SCHEDULED' &&
+            workshop.startsAt.toUtc().isAfter(DateTime.now().toUtc());
+        final isFull =
+            workshop.remainingSpots != null && workshop.remainingSpots! <= 0;
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.82,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(22, 16, 22, 24 + safeBottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: context.borderColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  workshop.title,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: context.textColor,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Chuyên gia: ${workshop.expertName}',
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 16,
+                      color: context.textSecColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _formatSchedule(workshop.startsAt, workshop.endsAt),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: context.textColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 16,
+                      color: context.textSecColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        workshop.location,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: context.textSecColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.people_outline_rounded,
+                      size: 16,
+                      color: context.textSecColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        workshop.capacity != null
+                            ? '${workshop.registeredCount}/${workshop.capacity} người (Còn ${workshop.remainingSpots ?? 0} chỗ)'
+                            : '${workshop.registeredCount} người đã đăng ký',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: context.textSecColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (workshop.description.trim().isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: context.bgColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Text(
+                      workshop.description,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: context.textColor,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                if (canModify)
+                  SizedBox(
+                    width: double.infinity,
+                    child: workshop.isRegistered
+                        ? OutlinedButton(
+                            onPressed: () {
+                              Navigator.pop(sheetCtx);
+                              _toggleRegistration(workshop);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              side: const BorderSide(color: Colors.redAccent),
+                              minimumSize: const Size(double.infinity, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: const Text(
+                              'Hủy Đăng Ký',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          )
+                        : ElevatedButton(
+                            onPressed: isFull
+                                ? null
+                                : () {
+                                    Navigator.pop(sheetCtx);
+                                    _toggleRegistration(workshop);
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(double.infinity, 46),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            child: Text(
+                              isFull ? 'Đã hết chỗ' : 'Đăng Ký Tham Gia',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildWorkshopCard(WorkshopResponseDTO w) {
     final isBusy = _busyWorkshopIds.contains(w.workshopId);
     final isFull = w.remainingSpots != null && w.remainingSpots! <= 0;
@@ -386,15 +611,22 @@ class PhotographerWorkshopsScreenState
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.cardColor,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: context.borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => _openWorkshopDetail(w),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
           Row(
             children: [
               CircleAvatar(
@@ -586,7 +818,10 @@ class PhotographerWorkshopsScreenState
                           ),
                   ),
           ),
-        ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

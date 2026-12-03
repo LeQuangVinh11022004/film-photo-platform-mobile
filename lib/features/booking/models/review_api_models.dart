@@ -48,7 +48,7 @@ class SpaceReviewResponseDTO {
     if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
     if (diff.inHours < 24) return '${diff.inHours} giờ trước';
     if (diff.inDays < 30) return '${diff.inDays} ngày trước';
-    final local = dateTime.toLocal();
+    final local = TimezoneUtils.vietnamTime(dateTime);
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 }

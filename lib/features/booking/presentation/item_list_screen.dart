@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -114,12 +115,12 @@ class _ItemListScreenState extends State<ItemListScreen>
         List<ResourceItemResponseDTO> list,
       ) {
         if (_selectedFromDate == null || _selectedToDate == null) return list;
-        final startDay = DateTime(
+        final startDay = TimezoneUtils.vietnamDateTime(
           _selectedFromDate!.year,
           _selectedFromDate!.month,
           _selectedFromDate!.day,
         );
-        final endExclusive = DateTime(
+        final endExclusive = TimezoneUtils.vietnamDateTime(
           _selectedToDate!.year,
           _selectedToDate!.month,
           _selectedToDate!.day,
@@ -128,7 +129,9 @@ class _ItemListScreenState extends State<ItemListScreen>
         final filtered = <ResourceItemResponseDTO>[];
         for (final r in list) {
           final matchingSlots = r.availableSlots.where((s) {
-            final localStart = s.startAt?.toLocal();
+            final localStart = s.startAt == null
+                ? null
+                : TimezoneUtils.vietnamTime(s.startAt!);
             if (localStart == null) return false;
             return !localStart.isBefore(startDay) &&
                 localStart.isBefore(endExclusive);
@@ -201,8 +204,8 @@ class _ItemListScreenState extends State<ItemListScreen>
   Future<void> _pickDateRange() async {
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 90)),
+      firstDate: TimezoneUtils.vietnamNow(),
+      lastDate: TimezoneUtils.vietnamNow().add(const Duration(days: 90)),
       initialDateRange: _selectedFromDate != null && _selectedToDate != null
           ? DateTimeRange(start: _selectedFromDate!, end: _selectedToDate!)
           : null,

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/services/app_data_sync_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/image_utils.dart';
+import '../../../../core/utils/timezone_utils.dart';
 import '../../models/expert_workshop.dart';
 import '../../models/workshop_api_models.dart';
 import '../../services/workshop_api_service.dart';
@@ -30,7 +31,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = TimezoneUtils.vietnamNow();
     _monday = _startOfWeek(now);
     _selected = DateTime(now.year, now.month, now.day);
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
@@ -58,8 +59,8 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
   }
 
   ExpertWorkshop _mapDtoToWorkshop(WorkshopResponseDTO dto) {
-    final startLocal = dto.startsAt.toLocal();
-    final endLocal = dto.endsAt.toLocal();
+    final startLocal = TimezoneUtils.vietnamTime(dto.startsAt);
+    final endLocal = TimezoneUtils.vietnamTime(dto.endsAt);
     return ExpertWorkshop(
       id: dto.workshopId,
       title: dto.title,
@@ -77,7 +78,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
     final parts = hhmm.split(':');
     final h = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 9) : 9;
     final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-    return DateTime(date.year, date.month, date.day, h, m);
+    return TimezoneUtils.vietnamDateTime(date.year, date.month, date.day, h, m);
   }
 
   Future<void> _loadWorkshops() async {
@@ -250,13 +251,23 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
   }
 
   Future<void> _details(ExpertWorkshop item) async {
-    final raw = _rawById[item.id];
+    WorkshopResponseDTO? raw = _rawById[item.id];
+    ExpertWorkshop displayItem = item;
+    if (item.id.length >= 32) {
+      final fresh = await _workshopApi.getExpertWorkshopById(item.id);
+      if (fresh != null && mounted) {
+        raw = fresh;
+        _rawById[fresh.workshopId] = fresh;
+        displayItem = _mapDtoToWorkshop(fresh);
+      }
+    }
+    if (!mounted) return;
     final action = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => WorkshopDetailSheet(
-        item: item,
+        item: displayItem,
         rawStartsAt: raw?.startsAt,
         rawEndsAt: raw?.endsAt,
         registeredCount: raw?.registeredCount,
@@ -303,7 +314,7 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
+    final today = TimezoneUtils.vietnamNow();
     const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
     const fullDays = [
       'Thứ 2',

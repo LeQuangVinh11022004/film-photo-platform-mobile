@@ -38,7 +38,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   int _equipmentRequestGeneration = 0;
 
   // Step 2: Date & Time state
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  DateTime _selectedDate = TimezoneUtils.vietnamNow().add(const Duration(days: 1));
   int _selectedTimeSlotIndex = 0;
   List<Map<String, dynamic>> _liveAvailableSlots = [];
   List<PhotographerPackageSubscriptionResponseDTO> _matchingSubscriptions = [];
@@ -73,8 +73,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       }
 
       if (startAt != null && endAt != null) {
-        final localStart = startAt.toLocal();
-        final localEnd = endAt.toLocal();
+        final localStart = TimezoneUtils.vietnamTime(startAt);
+        final localEnd = TimezoneUtils.vietnamTime(endAt);
 
         if (localStart.year == _selectedDate.year &&
             localStart.month == _selectedDate.month &&
@@ -343,9 +343,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         if (distinctSteps.length != 1) {
           return false;
         }
-        return sub.items.any(
-          (i) => i.resourceId.toLowerCase() == spaceId.toLowerCase(),
-        );
+        return sub.items.any((i) => i.matchesSpace(spaceId));
       }).toList();
 
       if (mounted) {
@@ -450,7 +448,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (!mounted || generation != _equipmentRequestGeneration) return;
       if (equipPage != null) {
         _applyLiveEquipmentList(equipPage.items);
-        final startWindow = DateTime(
+        final startWindow = TimezoneUtils.vietnamDateTime(
           _selectedDate.year,
           _selectedDate.month,
           _selectedDate.day,
@@ -463,7 +461,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             toDate: toDate,
           );
           final localFiltered = slots.where((s) {
-            final localStart = s.startAt?.toLocal();
+            final localStart = s.startAt == null
+                ? null
+                : TimezoneUtils.vietnamTime(s.startAt!);
             if (localStart == null) return false;
             return !localStart.isBefore(startWindow) &&
                 localStart.isBefore(endWindow);
@@ -503,7 +503,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         startAt = TimezoneUtils.parseUtcIsoDate(rawStart);
       }
       if (startAt != null) {
-        final localStart = startAt.toLocal();
+        final localStart = TimezoneUtils.vietnamTime(startAt);
         setState(() {
           _selectedDate =
               DateTime(localStart.year, localStart.month, localStart.day);
@@ -653,7 +653,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final BookingCreateRequestDTO request;
     if (_selectedSubscription != null) {
       final stepItem = _selectedSubscription!.items.firstWhere(
-        (i) => i.resourceId.toLowerCase() == _resolvedSpaceId.toLowerCase(),
+        (i) => i.matchesSpace(_resolvedSpaceId),
         orElse: () => _selectedSubscription!.items.first,
       );
       final slotMinutes = (durationHours * 60).round();

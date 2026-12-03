@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../models/auth_models.dart';
+import '../services/auth_service.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -12,40 +16,81 @@ class ResetPasswordScreen extends StatefulWidget {
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _codeController = TextEditingController();
+  final _tokenController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _isEmailInitialized = false;
+  final _authService = AuthService();
+  bool _isArgsInitialized = false;
+  bool _isLoading = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_isEmailInitialized) {
+    if (!_isArgsInitialized) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      if (args is String && args.isNotEmpty) {
-        _emailController.text = args;
+      if (args is String && args.trim().isNotEmpty && !args.contains('@')) {
+        _tokenController.text = extractPasswordResetToken(args);
+      } else if (args is Map && args['token'] != null) {
+        _tokenController.text =
+            extractPasswordResetToken(args['token'].toString());
       }
-      _isEmailInitialized = true;
+      _isArgsInitialized = true;
     }
   }
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _codeController.dispose();
+    _tokenController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  void _handleResetPassword() {
+  Future<void> _handleResetPassword() async {
     if (!_formKey.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đặt lại mật khẩu chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.'),
-      ),
+
+    setState(() => _isLoading = true);
+    final res = await _authService.resetPassword(
+      token: _tokenController.text,
+      newPassword: _newPasswordController.text,
     );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res['success'] == true) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Đặt lại mật khẩu thành công'),
+        description: Text(
+          res['message']?.toString() ??
+              'Bạn có thể đăng nhập bằng mật khẩu mới.',
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+      if (_authService.currentUser != null && Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+      }
+    } else {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Đặt lại mật khẩu thất bại'),
+        description: Text(
+          res['message']?.toString() ??
+              'Liên kết/token không hợp lệ hoặc đã hết hạn.',
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+    }
   }
 
   void _navigateBack() {
@@ -122,7 +167,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Đặt lại mật khẩu hiện chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.',
+                    'Dán liên kết hoặc mã token từ email khôi phục, sau đó nhập mật khẩu mới của bạn.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -133,30 +178,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  // Email Field
+                  // Reset Token / Link Field
                   CustomTextField(
-                    controller: _emailController,
-                    hintText: 'Email của bạn',
-                    prefixIcon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
+                    controller: _tokenController,
+                    hintText: 'Mã token hoặc đường dẫn từ email',
+                    prefixIcon: Icons.vpn_key_outlined,
+                    keyboardType: TextInputType.text,
                     validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập Email';
+                      final token = extractPasswordResetToken(value ?? '');
+                      if (token.isEmpty) {
+                        return 'Vui lòng nhập mã token khôi phục';
                       }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // OTP Code Field
-                  CustomTextField(
-                    controller: _codeController,
-                    hintText: 'Mã xác minh (OTP)',
-                    prefixIcon: Icons.pin_outlined,
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập mã xác minh';
+                      if (token.length > 4096) {
+                        return 'Mã token vượt quá độ dài cho phép';
                       }
                       return null;
                     },
@@ -173,7 +207,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Vui lòng nhập mật khẩu mới';
                       }
-                      if (value.length < 8 || value.length > 72) {
+                      if (value.length < 8 ||
+                          value.length > 72 ||
+                          utf8.encode(value).length > 72) {
                         return 'Mật khẩu phải có từ 8 đến 72 ký tự';
                       }
                       return null;
@@ -202,6 +238,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   // Reset Password Button
                   PrimaryButton(
                     text: 'Cập nhật mật khẩu',
+                    isLoading: _isLoading,
                     onPressed: _handleResetPassword,
                   ),
                   const SizedBox(height: 32),

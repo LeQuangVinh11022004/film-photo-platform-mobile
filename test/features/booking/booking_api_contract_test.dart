@@ -16,6 +16,7 @@ void main() {
   final paths = <String>[];
   var statusCode = 200;
   Object responseBody = {};
+  String requestBody = '';
 
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -23,7 +24,7 @@ void main() {
     ApiClient().baseUrl = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
       paths.add(request.uri.path);
-      await request.drain<void>();
+      requestBody = await utf8.decoder.bind(request).join();
       request.response.statusCode = statusCode;
       request.response.headers.contentType = ContentType.json;
       request.response.write(jsonEncode(responseBody));
@@ -35,6 +36,7 @@ void main() {
     paths.clear();
     statusCode = 200;
     responseBody = {};
+    requestBody = '';
   });
 
   tearDownAll(() async {
@@ -42,31 +44,34 @@ void main() {
     await server.close(force: true);
   });
 
-  test('cancellation accepts backend refund response and surfaces errors',
-      () async {
-    responseBody = {
-      'bookingId': 'booking-id',
-      'status': 'CANCELLED',
-      'refundAmount': 150000,
-      'refundStatus': 'PENDING_MANUAL',
-      'packageUseRestored': false,
-    };
-    final success = await BookingApiService().cancelBooking('booking-id');
-    expect(success['success'], isTrue);
-    final cancellation = success['cancellation'] as BookingCancellationResponseDTO;
-    expect(cancellation.refundAmount, 150000);
-    expect(cancellation.refundStatus, 'PENDING_MANUAL');
+  test(
+    'cancellation accepts backend refund response and surfaces errors',
+    () async {
+      responseBody = {
+        'bookingId': 'booking-id',
+        'status': 'CANCELLED',
+        'refundAmount': 150000,
+        'refundStatus': 'PENDING_MANUAL',
+        'packageUseRestored': false,
+      };
+      final success = await BookingApiService().cancelBooking('booking-id');
+      expect(success['success'], isTrue);
+      final cancellation =
+          success['cancellation'] as BookingCancellationResponseDTO;
+      expect(cancellation.refundAmount, 150000);
+      expect(cancellation.refundStatus, 'PENDING_MANUAL');
 
-    responseBody = {'bookingId': 'booking-id', 'status': 'CANCELLED'};
-    final incomplete = await BookingApiService().cancelBooking('booking-id');
-    expect(incomplete['success'], isFalse);
+      responseBody = {'bookingId': 'booking-id', 'status': 'CANCELLED'};
+      final incomplete = await BookingApiService().cancelBooking('booking-id');
+      expect(incomplete['success'], isFalse);
 
-    statusCode = 409;
-    responseBody = {'message': 'Cannot cancel'};
-    final failure = await BookingApiService().cancelBooking('booking-id');
-    expect(failure['success'], isFalse);
-    expect(failure['message'], 'Cannot cancel');
-  });
+      statusCode = 409;
+      responseBody = {'message': 'Cannot cancel'};
+      final failure = await BookingApiService().cancelBooking('booking-id');
+      expect(failure['success'], isFalse);
+      expect(failure['message'], 'Cannot cancel');
+    },
+  );
 
   test('review failures and missing review ID never report success', () async {
     const request = SpaceReviewWriteRequestDTO(
@@ -87,15 +92,109 @@ void main() {
 
   test('availability preserves absent price and explicit zero', () {
     expect(ProviderSpaceAvailabilityResponseDTO.fromJson({}).price, isNull);
-    expect(ProviderSpaceAvailabilityResponseDTO.fromJson({'price': 0}).price, 0);
+    expect(
+      ProviderSpaceAvailabilityResponseDTO.fromJson({'price': 0}).price,
+      0,
+    );
+    expect(
+      PhotographerEquipmentAvailabilityResponseDTO.fromJson({}).price,
+      isNull,
+    );
+    expect(
+      PhotographerEquipmentAvailabilityResponseDTO.fromJson({'price': 0}).price,
+      0,
+    );
   });
+
+  test('package resources follow the backend response', () {
+    final item = PhotographerServicePackageItemResponseDTO.fromJson({
+      'componentType': 'STUDIO',
+      'resourceId': 'room-a',
+      'availableResources': [
+        {'resourceId': 'room-b', 'resourceType': 'STUDIO', 'name': 'Room B'},
+      ],
+    });
+
+    expect(item.availableResources!.single.resourceId, 'room-b');
+    expect(item.availableResources!.single.name, 'Room B');
+    expect(item.matchesSpace('room-b'), isTrue);
+    expect(item.matchesSpace('room-a'), isFalse);
+    expect(
+      PhotographerServicePackageItemResponseDTO.fromJson({
+        'componentType': 'STUDIO',
+        'resourceId': 'room-a',
+        'availableResources': [],
+      }).availableResources,
+      isEmpty,
+    );
+    expect(
+      PhotographerServicePackageItemResponseDTO.fromJson({
+        'componentType': 'STUDIO',
+        'resourceId': 'room-a',
+      }).matchesSpace('room-a'),
+      isTrue,
+    );
+    expect(
+      PhotographerServicePackageItemResponseDTO.fromJson({}).availableResources,
+      isNull,
+    );
+  });
+
+  test('package availability loading surfaces server failures', () async {
+    statusCode = 500;
+    await expectLater(
+      BookingApiService().getAvailableSlots(
+        spaceId: 'room',
+        throwOnError: true,
+      ),
+      throwsStateError,
+    );
+    await expectLater(
+      BookingApiService().getEquipmentAvailability(
+        equipmentId: 'equipment',
+        throwOnError: true,
+      ),
+      throwsStateError,
+    );
+  });
+
+  test(
+    'package booking sends the selected availability for each step',
+    () async {
+      statusCode = 201;
+      final result = await BookingApiService().createPackageBooking(
+        subscriptionId: 'sub',
+        segments: [
+          PackageBookingSegmentRequestDTO(
+            stepOrder: 1,
+            availabilityId: 'slot-b',
+            equipmentIds: ['equipment'],
+          ),
+        ],
+      );
+      expect(result['success'], isTrue);
+      final body = jsonDecode(requestBody) as Map<String, dynamic>;
+      expect(body['subscriptionId'], 'sub');
+      expect(body['segments'], [
+        {
+          'stepOrder': 1,
+          'availabilityId': 'slot-b',
+          'equipmentIds': ['equipment'],
+        },
+      ]);
+    },
+  );
 
   test('AI photography guide renders structured backend response', () {
     final result = formatPhotographyGuide({
       'concept': 'Chân dung',
       'compositionTips': ['Quy tắc một phần ba'],
       'lightingSetup': ['Ánh sáng cửa sổ'],
-      'cameraSettings': {'aperture': 'f/2', 'shutterSpeed': '1/125', 'iso': '400'},
+      'cameraSettings': {
+        'aperture': 'f/2',
+        'shutterSpeed': '1/125',
+        'iso': '400',
+      },
       'shotList': ['Toàn cảnh'],
       'safetyNote': 'Bảo vệ thiết bị',
     });
@@ -108,9 +207,11 @@ void main() {
 
   test('pending VNPay return remains pending and does not call IPN', () async {
     responseBody = {'status': 'Pending', 'message': 'Browser return is valid'};
-    final result = await PaymentApiService().verifyReturnEndpoint(Uri.parse(
-      '${ApiClient().baseUrl}/api/payments/vnpay/return?vnp_ResponseCode=00&vnp_SecureHash=abc',
-    ));
+    final result = await PaymentApiService().verifyReturnEndpoint(
+      Uri.parse(
+        '${ApiClient().baseUrl}/api/payments/vnpay/return?vnp_ResponseCode=00&vnp_SecureHash=abc',
+      ),
+    );
     expect(result?.isConfirmed, isFalse);
     expect(paths, ['/api/payments/vnpay/return']);
     expect(
@@ -119,48 +220,54 @@ void main() {
     );
   });
 
-  test('subscription confirmation matches purchase order, not package', () async {
-    responseBody = [
-      {
-        'subscriptionId': 'old',
+  test(
+    'subscription confirmation matches purchase order, not package',
+    () async {
+      responseBody = [
+        {
+          'subscriptionId': 'old',
+          'packageId': 'package',
+          'purchaseOrderId': 'old-order',
+          'status': 'ACTIVE',
+        },
+      ];
+      expect(
+        await PaymentApiService().refreshPackageSubscriptionStatus('new-order'),
+        isNull,
+      );
+      (responseBody as List).add({
+        'subscriptionId': 'new',
         'packageId': 'package',
-        'purchaseOrderId': 'old-order',
+        'purchaseOrderId': 'new-order',
         'status': 'ACTIVE',
-      },
-    ];
-    expect(
-      await PaymentApiService().refreshPackageSubscriptionStatus('new-order'),
-      isNull,
-    );
-    (responseBody as List).add({
-      'subscriptionId': 'new',
-      'packageId': 'package',
-      'purchaseOrderId': 'new-order',
-      'status': 'ACTIVE',
-    });
-    final match = await PaymentApiService()
-        .refreshPackageSubscriptionStatus('new-order');
-    expect(match?.subscriptionId, 'new');
-  });
+      });
+      final match = await PaymentApiService().refreshPackageSubscriptionStatus(
+        'new-order',
+      );
+      expect(match?.subscriptionId, 'new');
+    },
+  );
 
-  test('package and subscription failures are not empty successful lists',
-      () async {
-    statusCode = 500;
-    await expectLater(
-      BookingApiService().getServicePackages(),
-      throwsStateError,
-    );
-    await expectLater(
-      BookingApiService().getPackageSubscriptions(),
-      throwsStateError,
-    );
-    statusCode = 200;
-    responseBody = {'unexpected': 'shape'};
-    await expectLater(
-      BookingApiService().getServicePackages(),
-      throwsFormatException,
-    );
-    responseBody = [];
-    expect(await BookingApiService().getServicePackages(), isEmpty);
-  });
+  test(
+    'package and subscription failures are not empty successful lists',
+    () async {
+      statusCode = 500;
+      await expectLater(
+        BookingApiService().getServicePackages(),
+        throwsStateError,
+      );
+      await expectLater(
+        BookingApiService().getPackageSubscriptions(),
+        throwsStateError,
+      );
+      statusCode = 200;
+      responseBody = {'unexpected': 'shape'};
+      await expectLater(
+        BookingApiService().getServicePackages(),
+        throwsFormatException,
+      );
+      responseBody = [];
+      expect(await BookingApiService().getServicePackages(), isEmpty);
+    },
+  );
 }

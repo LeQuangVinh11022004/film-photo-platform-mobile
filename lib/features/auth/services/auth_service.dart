@@ -198,7 +198,7 @@ class AuthService {
 
   /// Gọi API thực tế: POST /api/auth/login
   Future<LoginResponse> login(String username, String password) async {
-    final requestDto = LoginRequest(username: username, password: password);
+    final requestDto = LoginRequest(username: username.trim(), password: password);
 
     try {
       final response = await _apiClient.post(
@@ -277,13 +277,97 @@ class AuthService {
     }
   }
 
-  /// Gọi API thực tế: POST /api/auth/register/photographer
+  /// Gọi API: POST /api/auth/forgot-password
+  Future<Map<String, dynamic>> forgotPassword(String email) async {
+    final requestDto = ForgotPasswordRequest(email: email.trim());
+    try {
+      final response = await _apiClient.post(
+        '/api/auth/forgot-password',
+        body: requestDto.toJson(),
+      );
+      if (response.statusCode == 200) {
+        final json = ApiClient.tryDecodeMap(response);
+        return {
+          'success': true,
+          'message': json?['message']?.toString() ??
+              'Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi.',
+        };
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: 'Không thể gửi yêu cầu khôi phục mật khẩu.',
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('ForgotPassword API Error: $e');
+      return {
+        'success': false,
+        'message': 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+      };
+    }
+  }
+
+  /// Gọi API: POST /api/auth/reset-password
+  Future<Map<String, dynamic>> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final extractedToken = extractPasswordResetToken(token);
+    if (extractedToken.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Vui lòng nhập mã token hoặc đường dẫn đặt lại mật khẩu.',
+      };
+    }
+    final requestDto = ResetPasswordRequest(
+      token: extractedToken,
+      newPassword: newPassword,
+    );
+    try {
+      final response = await _apiClient.post(
+        '/api/auth/reset-password',
+        body: requestDto.toJson(),
+      );
+      if (response.statusCode == 200) {
+        final json = ApiClient.tryDecodeMap(response);
+        return {
+          'success': true,
+          'message': json?['message']?.toString() ??
+              'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+        };
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback:
+              'Liên kết/token đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.',
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('ResetPassword API Error: $e');
+      return {
+        'success': false,
+        'message': 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+      };
+    }
+  }
+
+  /// Gọi API thực tế: POST /api/auth/register/photographer hoặc POST /api/auth/register/expert
   Future<RegisterResponse> register({
     required String name,
     required String username,
     required String email,
     required String password,
+    String role = 'PHOTOGRAPHER',
   }) async {
+    final normalizedRole = role.trim().toUpperCase();
+    final isExpert = normalizedRole == 'EXPERT';
+    final endpoint = isExpert
+        ? '/api/auth/register/expert'
+        : '/api/auth/register/photographer';
     final requestDto = RegisterRequest(
       fullName: name,
       username: username,
@@ -293,7 +377,7 @@ class AuthService {
 
     try {
       final response = await _apiClient.post(
-        '/api/auth/register/photographer',
+        endpoint,
         body: requestDto.toJson(),
       );
 
@@ -302,7 +386,9 @@ class AuthService {
         final user = json != null ? UserDTO.fromJson(json) : null;
         return RegisterResponse(
           success: true,
-          message: 'Đăng ký tài khoản Photographer thành công!',
+          message: isExpert
+              ? 'Đăng ký tài khoản Expert thành công!'
+              : 'Đăng ký tài khoản Photographer thành công!',
           user: user,
         );
       } else if (response.statusCode == 409) {
@@ -330,6 +416,22 @@ class AuthService {
         message: 'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
       );
     }
+  }
+
+  /// Gọi API thực tế: POST /api/auth/register/expert
+  Future<RegisterResponse> registerExpert({
+    required String name,
+    required String username,
+    required String email,
+    required String password,
+  }) {
+    return register(
+      name: name,
+      username: username,
+      email: email,
+      password: password,
+      role: 'EXPERT',
+    );
   }
 
   /// Đồng bộ lại thông tin hồ sơ người dùng hiện tại (tên, email, avatar) vào bộ nhớ phiên & SharedPreferences.

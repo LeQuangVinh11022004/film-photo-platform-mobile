@@ -172,6 +172,7 @@ class BookingApiService {
     required String spaceId,
     String? fromDate,
     String? toDate,
+    bool throwOnError = false,
   }) async {
     try {
       String queryParams = '';
@@ -195,10 +196,14 @@ class BookingApiService {
             .toList();
       } else {
         if (kDebugMode) print('Failed to get slots: ${response.body}');
+        if (throwOnError) {
+          throw StateError('Không thể tải lịch phòng (HTTP ${response.statusCode}).');
+        }
         return [];
       }
     } catch (e) {
       if (kDebugMode) print('getAvailableSlots API Error: $e');
+      if (throwOnError) rethrow;
       return [];
     }
   }
@@ -410,6 +415,7 @@ class BookingApiService {
     required String equipmentId,
     String? fromDate,
     String? toDate,
+    bool throwOnError = false,
   }) async {
     try {
       String queryParams = '';
@@ -437,10 +443,14 @@ class BookingApiService {
         if (kDebugMode) {
           print('Failed to get equipment slots (${response.statusCode}): ${response.body}');
         }
+        if (throwOnError) {
+          throw StateError('Không thể tải lịch thiết bị (HTTP ${response.statusCode}).');
+        }
         return [];
       }
     } catch (e) {
       if (kDebugMode) print('getEquipmentAvailability API Error: $e');
+      if (throwOnError) rethrow;
       return [];
     }
   }

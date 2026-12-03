@@ -84,12 +84,13 @@ class BookingResponseDTO {
       sessionStatus: json['sessionStatus']?.toString() ?? '',
       checkInAt: TimezoneUtils.parseUtcIsoDate(json['checkInAt']?.toString()),
       checkOutAt: TimezoneUtils.parseUtcIsoDate(json['checkOutAt']?.toString()),
-      actualStartAt:
-          TimezoneUtils.parseUtcIsoDate(json['actualStartAt']?.toString()),
-      actualEndAt:
-          TimezoneUtils.parseUtcIsoDate(json['actualEndAt']?.toString()),
-      actualDurationMinutes:
-          (json['actualDurationMinutes'] as num?)?.toInt(),
+      actualStartAt: TimezoneUtils.parseUtcIsoDate(
+        json['actualStartAt']?.toString(),
+      ),
+      actualEndAt: TimezoneUtils.parseUtcIsoDate(
+        json['actualEndAt']?.toString(),
+      ),
+      actualDurationMinutes: (json['actualDurationMinutes'] as num?)?.toInt(),
       qrCode: json['qrCode']?.toString() ?? '',
       photographerName: json['photographerName']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
@@ -98,26 +99,38 @@ class BookingResponseDTO {
       packageName: json['packageName']?.toString(),
       createdAt:
           TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
-              DateTime.now().toUtc(),
-      segments: (json['segments'] as List<dynamic>?)
-              ?.map((e) =>
-                  BookingSegmentResponseDTO.fromJson(e as Map<String, dynamic>))
+          DateTime.now().toUtc(),
+      segments:
+          (json['segments'] as List<dynamic>?)
+              ?.map(
+                (e) => BookingSegmentResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
               .toList() ??
           [],
-      equipment: (json['equipment'] as List<dynamic>?)
-          ?.map((e) =>
-          BookingEquipmentResponseDTO.fromJson(e as Map<String, dynamic>))
-          .toList() ??
+      equipment:
+          (json['equipment'] as List<dynamic>?)
+              ?.map(
+                (e) => BookingEquipmentResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .toList() ??
           [],
-      chemicals: (json['chemicals'] as List<dynamic>?)
-          ?.map((e) =>
-          BookingChemicalResponseDTO.fromJson(e as Map<String, dynamic>))
-          .toList() ??
+      chemicals:
+          (json['chemicals'] as List<dynamic>?)
+              ?.map(
+                (e) => BookingChemicalResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .toList() ??
           [],
     );
   }
 
-  /// Khung giờ theo múi giờ local của người dùng (quy đổi từ UTC của BE).
+  /// Khung giờ Việt Nam, quy đổi từ UTC của BE.
   ({DateTime start, DateTime end})? get localTimeRange {
     final fromSlot = TimezoneUtils.utcSlotToLocalRange(
       bookingDate,
@@ -130,8 +143,8 @@ class BookingResponseDTO {
       final last = segments.last;
       if (first.startAt != null && last.endAt != null) {
         return (
-          start: first.startAt!.toLocal(),
-          end: last.endAt!.toLocal(),
+          start: TimezoneUtils.vietnamTime(first.startAt!),
+          end: TimezoneUtils.vietnamTime(last.endAt!),
         );
       }
     }
@@ -156,6 +169,8 @@ class BookingSegmentResponseDTO {
   final String status;
   final DateTime? checkInAt;
   final DateTime? checkOutAt;
+  final DateTime? actualStartAt;
+  final DateTime? actualEndAt;
   final int? actualDurationMinutes;
   final List<BookingEquipmentResponseDTO> equipment;
 
@@ -170,6 +185,8 @@ class BookingSegmentResponseDTO {
     required this.status,
     this.checkInAt,
     this.checkOutAt,
+    this.actualStartAt,
+    this.actualEndAt,
     this.actualDurationMinutes,
     this.equipment = const [],
   });
@@ -186,11 +203,20 @@ class BookingSegmentResponseDTO {
       status: json['status']?.toString() ?? '',
       checkInAt: TimezoneUtils.parseUtcIsoDate(json['checkInAt']?.toString()),
       checkOutAt: TimezoneUtils.parseUtcIsoDate(json['checkOutAt']?.toString()),
-      actualDurationMinutes:
-          (json['actualDurationMinutes'] as num?)?.toInt(),
-      equipment: (json['equipment'] as List<dynamic>?)
-              ?.map((e) => BookingEquipmentResponseDTO.fromJson(
-                  e as Map<String, dynamic>))
+      actualStartAt: TimezoneUtils.parseUtcIsoDate(
+        json['actualStartAt']?.toString(),
+      ),
+      actualEndAt: TimezoneUtils.parseUtcIsoDate(
+        json['actualEndAt']?.toString(),
+      ),
+      actualDurationMinutes: (json['actualDurationMinutes'] as num?)?.toInt(),
+      equipment:
+          (json['equipment'] as List<dynamic>?)
+              ?.map(
+                (e) => BookingEquipmentResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
               .toList() ??
           [],
     );
@@ -281,7 +307,8 @@ class PhotographerAvailableChemicalResponseDTO {
   });
 
   factory PhotographerAvailableChemicalResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PhotographerAvailableChemicalResponseDTO(
       chemicalId: json['chemicalId']?.toString() ?? '',
       darkroomId: json['darkroomId']?.toString() ?? '',
@@ -307,24 +334,28 @@ class BookingChemicalRequestDTO {
   });
 
   Map<String, dynamic> toJson() => {
-        'chemicalId': chemicalId,
-        'quantity': quantity,
-      };
+    'chemicalId': chemicalId,
+    'quantity': quantity,
+  };
 }
 
 class BookingCancellationResponseDTO {
   final String bookingId;
   final String status;
   final double refundAmount;
+  final String? refundTransactionId;
   final String refundStatus;
   final bool packageUseRestored;
+  final String policy;
 
   const BookingCancellationResponseDTO({
     required this.bookingId,
     required this.status,
     required this.refundAmount,
+    this.refundTransactionId,
     required this.refundStatus,
     required this.packageUseRestored,
+    this.policy = '',
   });
 
   factory BookingCancellationResponseDTO.fromJson(Map<String, dynamic> json) {
@@ -332,8 +363,10 @@ class BookingCancellationResponseDTO {
       bookingId: json['bookingId']?.toString() ?? '',
       status: json['status']?.toString() ?? '',
       refundAmount: (json['refundAmount'] as num?)?.toDouble() ?? 0,
+      refundTransactionId: json['refundTransactionId']?.toString(),
       refundStatus: json['refundStatus']?.toString() ?? '',
       packageUseRestored: json['packageUseRestored'] == true,
+      policy: json['policy']?.toString() ?? '',
     );
   }
 }
@@ -382,9 +415,7 @@ class BookingCreateRequestDTO {
   }
 
   Map<String, dynamic> toJson() {
-    final map = <String, dynamic>{
-      'equipmentIds': equipmentIds,
-    };
+    final map = <String, dynamic>{'equipmentIds': equipmentIds};
     if (chemicals.isNotEmpty) {
       map['chemicals'] = chemicals.map((c) => c.toJson()).toList();
     }
@@ -406,7 +437,7 @@ class PhotographerEquipmentAvailabilityResponseDTO {
   final String equipmentId;
   final DateTime? startAt;
   final DateTime? endAt;
-  final double price;
+  final double? price;
 
   PhotographerEquipmentAvailabilityResponseDTO({
     required this.availabilityId,
@@ -417,13 +448,14 @@ class PhotographerEquipmentAvailabilityResponseDTO {
   });
 
   factory PhotographerEquipmentAvailabilityResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PhotographerEquipmentAvailabilityResponseDTO(
       availabilityId: json['availabilityId']?.toString() ?? '',
       equipmentId: json['equipmentId']?.toString() ?? '',
       startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()),
       endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()),
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
+      price: (json['price'] as num?)?.toDouble(),
     );
   }
 }
@@ -461,8 +493,7 @@ class PhotographerEquipmentResponseDTO {
     this.priceForSelectedSlot,
   });
 
-  factory PhotographerEquipmentResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+  factory PhotographerEquipmentResponseDTO.fromJson(Map<String, dynamic> json) {
     return PhotographerEquipmentResponseDTO(
       equipmentId: json['equipmentId']?.toString() ?? '',
       spaceId: json['spaceId']?.toString() ?? '',
@@ -477,8 +508,7 @@ class PhotographerEquipmentResponseDTO {
       imageUrl: json['imageUrl']?.toString(),
       quantityTotal: (json['quantityTotal'] as num?)?.toInt() ?? 1,
       rentalPrice: (json['rentalPrice'] as num?)?.toDouble(),
-      priceForSelectedSlot:
-          (json['priceForSelectedSlot'] as num?)?.toDouble(),
+      priceForSelectedSlot: (json['priceForSelectedSlot'] as num?)?.toDouble(),
     );
   }
 }
@@ -493,6 +523,7 @@ class PhotographerServicePackageItemResponseDTO {
   final int? includedDurationMinutes;
   final double? includedChemicalQuantity;
   final String? notes;
+  final List<PhotographerPackageResourceOptionDTO>? availableResources;
 
   PhotographerServicePackageItemResponseDTO({
     required this.packageItemId,
@@ -504,10 +535,12 @@ class PhotographerServicePackageItemResponseDTO {
     this.includedDurationMinutes,
     this.includedChemicalQuantity,
     this.notes,
+    this.availableResources,
   });
 
   factory PhotographerServicePackageItemResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PhotographerServicePackageItemResponseDTO(
       packageItemId: json['packageItemId']?.toString() ?? '',
       componentType: json['componentType']?.toString() ?? '',
@@ -515,11 +548,51 @@ class PhotographerServicePackageItemResponseDTO {
       resourceName: json['resourceName']?.toString() ?? '',
       stepOrder: (json['stepOrder'] as num?)?.toInt() ?? 1,
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-      includedDurationMinutes:
-          (json['includedDurationMinutes'] as num?)?.toInt(),
-      includedChemicalQuantity:
-          (json['includedChemicalQuantity'] as num?)?.toDouble(),
+      includedDurationMinutes: (json['includedDurationMinutes'] as num?)
+          ?.toInt(),
+      includedChemicalQuantity: (json['includedChemicalQuantity'] as num?)
+          ?.toDouble(),
       notes: json['notes']?.toString(),
+      availableResources: (json['availableResources'] as List<dynamic>?)
+          ?.whereType<Map<String, dynamic>>()
+          .map(PhotographerPackageResourceOptionDTO.fromJson)
+          .toList(),
+    );
+  }
+
+  /// Kiểm tra mục phòng (STUDIO/DARKROOM) trong gói có áp dụng được cho [spaceId] hay không.
+  bool matchesSpace(String spaceId) {
+    final type = componentType.trim().toUpperCase();
+    if (type != 'STUDIO' && type != 'DARKROOM') return false;
+    final target = spaceId.trim().toLowerCase();
+    if (target.isEmpty) return false;
+    if (availableResources != null) {
+      return availableResources!.any(
+        (r) => r.resourceId.trim().toLowerCase() == target,
+      );
+    }
+    return resourceId.trim().toLowerCase() == target;
+  }
+}
+
+class PhotographerPackageResourceOptionDTO {
+  final String resourceId;
+  final String resourceType;
+  final String name;
+
+  const PhotographerPackageResourceOptionDTO({
+    required this.resourceId,
+    required this.resourceType,
+    required this.name,
+  });
+
+  factory PhotographerPackageResourceOptionDTO.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PhotographerPackageResourceOptionDTO(
+      resourceId: json['resourceId']?.toString() ?? '',
+      resourceType: json['resourceType']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
     );
   }
 }
@@ -548,7 +621,8 @@ class PhotographerServicePackageResponseDTO {
   });
 
   factory PhotographerServicePackageResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PhotographerServicePackageResponseDTO(
       packageId: json['packageId']?.toString() ?? '',
       providerId: json['providerId']?.toString() ?? '',
@@ -558,9 +632,13 @@ class PhotographerServicePackageResponseDTO {
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       usesPerMonth: (json['usesPerMonth'] as num?)?.toInt() ?? 1,
       validityMonths: (json['validityMonths'] as num?)?.toInt() ?? 1,
-      items: (json['items'] as List<dynamic>?)
-              ?.map((e) => PhotographerServicePackageItemResponseDTO.fromJson(
-                  e as Map<String, dynamic>))
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map(
+                (e) => PhotographerServicePackageItemResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
               .toList() ??
           [],
     );
@@ -603,7 +681,8 @@ class PhotographerPackageSubscriptionResponseDTO {
   });
 
   factory PhotographerPackageSubscriptionResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PhotographerPackageSubscriptionResponseDTO(
       subscriptionId: json['subscriptionId']?.toString() ?? '',
       packageId: json['packageId']?.toString() ?? '',
@@ -612,8 +691,9 @@ class PhotographerPackageSubscriptionResponseDTO {
       providerName: json['providerName']?.toString() ?? '',
       startsAt:
           TimezoneUtils.parseUtcIsoDate(json['startsAt']?.toString()) ??
-              DateTime.now().toUtc(),
-      endsAt: TimezoneUtils.parseUtcIsoDate(json['endsAt']?.toString()) ??
+          DateTime.now().toUtc(),
+      endsAt:
+          TimezoneUtils.parseUtcIsoDate(json['endsAt']?.toString()) ??
           DateTime.now().toUtc(),
       usesPerMonth: (json['usesPerMonth'] as num?)?.toInt() ?? 0,
       usedThisPeriod: (json['usedThisPeriod'] as num?)?.toInt() ?? 0,
@@ -622,14 +702,18 @@ class PhotographerPackageSubscriptionResponseDTO {
           (json['remainingUsesThisPeriod'] as num?)?.toInt() ?? 0,
       usagePeriodStart:
           TimezoneUtils.parseUtcIsoDate(json['usagePeriodStart']?.toString()) ??
-              DateTime.now().toUtc(),
+          DateTime.now().toUtc(),
       usagePeriodEnd:
           TimezoneUtils.parseUtcIsoDate(json['usagePeriodEnd']?.toString()) ??
-              DateTime.now().toUtc(),
+          DateTime.now().toUtc(),
       status: json['status']?.toString() ?? '',
-      items: (json['items'] as List<dynamic>?)
-              ?.map((e) => PhotographerServicePackageItemResponseDTO.fromJson(
-                  e as Map<String, dynamic>))
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map(
+                (e) => PhotographerServicePackageItemResponseDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
               .toList() ??
           [],
     );
@@ -656,7 +740,8 @@ class PackagePurchasePaymentResponseDTO {
   });
 
   factory PackagePurchasePaymentResponseDTO.fromJson(
-      Map<String, dynamic> json) {
+    Map<String, dynamic> json,
+  ) {
     return PackagePurchasePaymentResponseDTO(
       orderId: json['orderId']?.toString() ?? '',
       transactionId: json['transactionId']?.toString() ?? '',
@@ -687,9 +772,9 @@ class ProviderSpaceAvailabilityResponseDTO {
   });
 
   factory ProviderSpaceAvailabilityResponseDTO.fromJson(
-      Map<String, dynamic> json) {
-    final resolvedDate =
-        json['availableDate'] ?? json['date'] ?? '';
+    Map<String, dynamic> json,
+  ) {
+    final resolvedDate = json['availableDate'] ?? json['date'] ?? '';
     return ProviderSpaceAvailabilityResponseDTO(
       availabilityId: json['availabilityId']?.toString() ?? '',
       spaceId: json['spaceId']?.toString() ?? '',
@@ -704,7 +789,7 @@ class ProviderSpaceAvailabilityResponseDTO {
   ({DateTime start, DateTime end})? get utcTimeRange =>
       TimezoneUtils.utcSlotToUtcRange(date, startTime, endTime);
 
-  /// Khoảng thời gian quy đổi sang múi giờ local để hiển thị UI.
+  /// Khoảng thời gian theo giờ Việt Nam để hiển thị UI.
   ({DateTime start, DateTime end})? get localTimeRange =>
       TimezoneUtils.utcSlotToLocalRange(date, startTime, endTime);
 
@@ -726,17 +811,18 @@ class PagedResponseDTO<T> {
   });
 
   factory PagedResponseDTO.fromJson(
-      Map<String, dynamic> json,
-      T Function(Map<String, dynamic>) fromJsonT,
-      ) {
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) fromJsonT,
+  ) {
     final rawTotal = json['totalItems'] ?? json['totalCount'];
     return PagedResponseDTO(
       totalCount: (rawTotal as num?)?.toInt() ?? 0,
       page: (json['page'] as num?)?.toInt() ?? 1,
       pageSize: (json['pageSize'] as num?)?.toInt() ?? 20,
-      items: (json['items'] as List<dynamic>?)
-          ?.map((item) => fromJsonT(item as Map<String, dynamic>))
-          .toList() ??
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map((item) => fromJsonT(item as Map<String, dynamic>))
+              .toList() ??
           [],
     );
   }
@@ -1009,14 +1095,19 @@ class ResourceItemResponseDTO {
       details: json['details'] != null
           ? ResourceDetailDTO.fromJson(json['details'] as Map<String, dynamic>)
           : null,
-      images: (json['images'] as List<dynamic>?)
-          ?.map((e) => ResourceImageDTO.fromJson(e as Map<String, dynamic>))
-          .toList() ??
+      images:
+          (json['images'] as List<dynamic>?)
+              ?.map((e) => ResourceImageDTO.fromJson(e as Map<String, dynamic>))
+              .toList() ??
           [],
-      availableSlots: (json['availableSlots'] as List<dynamic>?)
-          ?.map((e) =>
-          ResourceAvailableSlotDTO.fromJson(e as Map<String, dynamic>))
-          .toList() ??
+      availableSlots:
+          (json['availableSlots'] as List<dynamic>?)
+              ?.map(
+                (e) => ResourceAvailableSlotDTO.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .toList() ??
           [],
     );
   }
@@ -1071,8 +1162,8 @@ class ResourceItemResponseDTO {
       description: description.isNotEmpty
           ? description
           : (details?.artisticStyle.isNotEmpty == true
-          ? 'Phong cách: ${details!.artisticStyle}. ${details!.usagePolicies}'
-          : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.'),
+                ? 'Phong cách: ${details!.artisticStyle}. ${details!.usagePolicies}'
+                : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.'),
       amenities: parsedAmenities,
       previewImages: allPreviews,
       isFavorite: false,
@@ -1089,12 +1180,14 @@ class ResourceItemResponseDTO {
       operatingHours: details?.operatingHours ?? '',
       usagePolicies: details?.usagePolicies ?? '',
       availableSlots: availableSlots
-          .map((s) => {
-        'availabilityId': s.availabilityId,
-        'startAt': s.startAt?.toIso8601String(),
-        'endAt': s.endAt?.toIso8601String(),
-        'price': s.price,
-      })
+          .map(
+            (s) => {
+              'availabilityId': s.availabilityId,
+              'startAt': s.startAt?.toIso8601String(),
+              'endAt': s.endAt?.toIso8601String(),
+              'price': s.price,
+            },
+          )
           .toList(),
     );
   }

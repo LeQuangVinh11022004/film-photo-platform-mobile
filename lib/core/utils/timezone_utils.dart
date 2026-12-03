@@ -1,10 +1,34 @@
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
 /// Timezone conversion utilities for availability slots and booking schedules.
 ///
 /// The backend stores `availableDate`/`bookingDate` + `startTime`/`endTime` as UTC
 /// and compares `segments[].startAt`/`endAt` against `DateTime.UtcNow`.
-/// These helpers convert between the user's local timezone (UI) and UTC (API).
+/// The UI uses Vietnam time (Asia/Ho_Chi_Minh), independently of the device.
 class TimezoneUtils {
   TimezoneUtils._();
+
+  static final tz.Location _vietnam = _loadVietnam();
+
+  static tz.Location _loadVietnam() {
+    tz_data.initializeTimeZones();
+    return tz.getLocation('Asia/Ho_Chi_Minh');
+  }
+
+  static DateTime vietnamTime(DateTime instant) =>
+      tz.TZDateTime.from(instant, _vietnam);
+
+  static DateTime vietnamNow() => tz.TZDateTime.now(_vietnam);
+
+  static DateTime vietnamDateTime(
+    int year,
+    int month,
+    int day, [
+    int hour = 0,
+    int minute = 0,
+    int second = 0,
+  ]) => tz.TZDateTime(_vietnam, year, month, day, hour, minute, second);
 
   static String _pad2(int value) => value.toString().padLeft(2, '0');
 
@@ -55,7 +79,7 @@ class TimezoneUtils {
   }
 
   static String formatLocalDate(DateTime date) {
-    final local = date.toLocal();
+    final local = vietnamTime(date);
     return _formatDate(local.year, local.month, local.day);
   }
 
@@ -73,7 +97,7 @@ class TimezoneUtils {
       utcIsoToLocalParts(String value) {
     final parsed = parseUtcIsoDate(value);
     if (parsed == null) return null;
-    final local = parsed.toLocal();
+    final local = vietnamTime(parsed);
     return (
       date: formatLocalDate(local),
       time: _formatTime(
@@ -101,8 +125,8 @@ class TimezoneUtils {
   }
 
   static String formatUtcDateTimeWindowLocal(DateTime startAt, DateTime endAt) {
-    final localStart = startAt.toLocal();
-    final localEnd = endAt.toLocal();
+    final localStart = vietnamTime(startAt);
+    final localEnd = vietnamTime(endAt);
     final startDate = formatLocalDate(localStart);
     final endDate = formatLocalDate(localEnd);
     final startTime = _formatTime(
@@ -156,8 +180,7 @@ class TimezoneUtils {
     return (start: startUtc, end: endUtc);
   }
 
-  /// Converts a UTC `date` + `startTime`/`endTime` received from the backend
-  /// into local [DateTime] bounds for UI rendering.
+  /// Converts a UTC slot into Vietnam-time [DateTime] bounds for UI rendering.
   static ({DateTime start, DateTime end})? utcSlotToLocalRange(
     String date,
     String startTime,
@@ -166,13 +189,12 @@ class TimezoneUtils {
     final utcRange = utcSlotToUtcRange(date, startTime, endTime);
     if (utcRange == null) return null;
     return (
-      start: utcRange.start.toLocal(),
-      end: utcRange.end.toLocal(),
+      start: vietnamTime(utcRange.start),
+      end: vietnamTime(utcRange.end),
     );
   }
 
-  /// Converts a UTC date + time range received from the backend into the user's
-  /// local timezone string parts.
+  /// Converts a UTC date and time range into Vietnam-time string parts.
   static ({String date, String startTime, String endTime}) utcSlotToLocal(
     String date,
     String startTime,
@@ -204,7 +226,7 @@ class TimezoneUtils {
     );
   }
 
-  /// Converts a local date + time range into UTC for sending to the backend.
+  /// Converts a Vietnam date and time range into UTC for the backend.
   /// Throws a [FormatException] if the converted range crosses UTC midnight on
   /// a single-date API.
   static ({String date, String startTime, String endTime}) localSlotToUtc(
@@ -219,7 +241,7 @@ class TimezoneUtils {
       return (date: date, startTime: startTime, endTime: endTime);
     }
 
-    final startLocal = DateTime(
+    final startLocal = vietnamDateTime(
       d.year,
       d.month,
       d.day,
@@ -227,7 +249,7 @@ class TimezoneUtils {
       s.minute,
       s.second,
     );
-    var endLocal = DateTime(
+    var endLocal = vietnamDateTime(
       d.year,
       d.month,
       d.day,
@@ -270,8 +292,7 @@ class TimezoneUtils {
     );
   }
 
-  /// Expands a local `[fromDate, toDate]` query range (`YYYY-MM-DD`) to the UTC
-  /// date range covering `[fromDate 00:00:00 local, toDate 23:59:59 local]`.
+  /// Expands Vietnam calendar dates to the UTC dates covering those days.
   static ({String? fromDate, String? toDate}) expandLocalDateRangeToUtcQuery(
     String? fromDate,
     String? toDate,
@@ -290,7 +311,7 @@ class TimezoneUtils {
       return (fromDate: fromDate, toDate: toDate);
     }
 
-    final startLocal = DateTime(
+    final startLocal = vietnamDateTime(
       fromParts.year,
       fromParts.month,
       fromParts.day,
@@ -298,7 +319,7 @@ class TimezoneUtils {
       0,
       0,
     );
-    final endLocal = DateTime(
+    final endLocal = vietnamDateTime(
       toParts.year,
       toParts.month,
       toParts.day,
