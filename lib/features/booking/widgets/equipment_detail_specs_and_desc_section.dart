@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class EquipmentSpecEntry {
@@ -62,7 +63,12 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
           } else {
             final v = _formatSpecValue(item);
             if (v.isNotEmpty) {
-              entries.add(EquipmentSpecEntry(label: 'Thông số ${i + 1}', value: v));
+              entries.add(
+                EquipmentSpecEntry(
+                  label: appTr('Thông số ${i + 1}', 'Spec ${i + 1}'),
+                  value: v,
+                ),
+              );
             }
           }
         }
@@ -71,7 +77,10 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
     } catch (_) {
       // Nếu không phải JSON chuẩn, hiển thị dạng văn bản thuần
       return [
-        EquipmentSpecEntry(label: 'Chi tiết kỹ thuật', value: trimmed),
+        EquipmentSpecEntry(
+          label: appTr('Chi tiết kỹ thuật', 'Technical details'),
+          value: trimmed,
+        ),
       ];
     }
 
@@ -80,7 +89,9 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
 
   static String _formatSpecValue(dynamic value) {
     if (value == null) return '';
-    if (value is bool) return value ? 'Có' : 'Không';
+    if (value is bool) {
+      return value ? appTr('Có', 'Yes') : appTr('Không', 'No');
+    }
     if (value is List) {
       return value
           .map(_formatSpecValue)
@@ -100,27 +111,27 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
     final cleaned = rawKey.trim();
     if (cleaned.isEmpty) return '';
     final normalized = cleaned.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
-    const knownLabels = <String, String>{
-      'brand': 'Thương hiệu',
-      'model': 'Model',
-      'format': 'Định dạng film',
-      'filmformat': 'Định dạng film',
-      'mount': 'Ngàm ống kính',
-      'lensmount': 'Ngàm ống kính',
-      'focallength': 'Tiêu cự',
-      'aperture': 'Khẩu độ',
-      'maxaperture': 'Khẩu độ tối đa',
-      'shutterspeed': 'Tốc độ màn trập',
-      'weight': 'Trọng lượng',
-      'power': 'Công suất',
-      'colortemperature': 'Nhiệt độ màu',
-      'cri': 'Chỉ số CRI',
-      'battery': 'Pin / Nguồn',
-      'condition': 'Tình trạng',
-      'material': 'Chất liệu',
-      'dimensions': 'Kích thước',
-      'iso': 'Dải ISO',
-      'notes': 'Ghi chú',
+    final knownLabels = <String, String>{
+      'brand': appTr('Thương hiệu', 'Brand'),
+      'model': appTr('Model', 'Model'),
+      'format': appTr('Định dạng film', 'Film format'),
+      'filmformat': appTr('Định dạng film', 'Film format'),
+      'mount': appTr('Ngàm ống kính', 'Lens mount'),
+      'lensmount': appTr('Ngàm ống kính', 'Lens mount'),
+      'focallength': appTr('Tiêu cự', 'Focal length'),
+      'aperture': appTr('Khẩu độ', 'Aperture'),
+      'maxaperture': appTr('Khẩu độ tối đa', 'Max aperture'),
+      'shutterspeed': appTr('Tốc độ màn trập', 'Shutter speed'),
+      'weight': appTr('Trọng lượng', 'Weight'),
+      'power': appTr('Công suất', 'Power'),
+      'colortemperature': appTr('Nhiệt độ màu', 'Color temperature'),
+      'cri': appTr('Chỉ số CRI', 'CRI'),
+      'battery': appTr('Pin / Nguồn', 'Battery / Power'),
+      'condition': appTr('Tình trạng', 'Condition'),
+      'material': appTr('Chất liệu', 'Material'),
+      'dimensions': appTr('Kích thước', 'Dimensions'),
+      'iso': appTr('Dải ISO', 'ISO range'),
+      'notes': appTr('Ghi chú', 'Notes'),
     };
     if (knownLabels.containsKey(normalized)) {
       return knownLabels[normalized]!;
@@ -140,6 +151,7 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     final specs = parseSpecifications(specificationsJson);
     final trimmedDesc = description.trim();
 
@@ -149,7 +161,7 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
         if (trimmedDesc.isNotEmpty) ...[
           const SizedBox(height: 26),
           Text(
-            'Mô tả thiết bị',
+            context.tr('Mô tả thiết bị', 'Equipment Description'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -178,7 +190,7 @@ class EquipmentDetailSpecsAndDescSection extends StatelessWidget {
         if (specs.isNotEmpty) ...[
           const SizedBox(height: 26),
           Text(
-            'Thông số kỹ thuật',
+            context.tr('Thông số kỹ thuật', 'Specifications'),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,

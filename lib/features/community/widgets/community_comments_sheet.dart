@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -104,9 +105,12 @@ class _CommunityCommentsSheetContentState
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Bình luận quá dài'),
-        description: const Text(
-          'Nội dung bình luận tối đa $_maxCommentLength ký tự.',
+        title: Text(context.tr('Bình luận quá dài', 'Comment too long')),
+        description: Text(
+          context.tr(
+            'Nội dung bình luận tối đa $_maxCommentLength ký tự.',
+            'Comment cannot exceed $_maxCommentLength characters.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -150,7 +154,9 @@ class _CommunityCommentsSheetContentState
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể gửi bình luận'),
+        title: Text(
+          context.tr('Không thể gửi bình luận', 'Could not post comment'),
+        ),
         description: Text(res['message']?.toString() ?? ''),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
@@ -199,7 +205,10 @@ class _CommunityCommentsSheetContentState
               children: [
                 Expanded(
                   child: Text(
-                    'Bình Luận ($totalDisplayCount)',
+                    context.tr(
+                      'Bình Luận ($totalDisplayCount)',
+                      'Comments ($totalDisplayCount)',
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -211,7 +220,10 @@ class _CommunityCommentsSheetContentState
                 ),
                 if (_isLiveCommunityPost)
                   IconButton(
-                    tooltip: 'Tải lại bình luận',
+                    tooltip: context.tr(
+                      'Tải lại bình luận',
+                      'Reload comments',
+                    ),
                     onPressed: _fetchLiveComments,
                     icon: const Icon(
                       Icons.refresh_rounded,
@@ -229,15 +241,21 @@ class _CommunityCommentsSheetContentState
                           ? Center(
                               child: TextButton(
                                 onPressed: _fetchLiveComments,
-                                child: const Text(
-                                  'Không thể tải bình luận. Nhấn để thử lại.',
+                                child: Text(
+                                  context.tr(
+                                    'Không thể tải bình luận. Nhấn để thử lại.',
+                                    'Could not load comments. Tap to retry.',
+                                  ),
                                 ),
                               ),
                             )
                           : _apiComments.isEmpty
                               ? Center(
                                   child: Text(
-                                    'Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ ý kiến!',
+                                    context.tr(
+                                      'Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ ý kiến!',
+                                      'No comments yet. Be the first to share your thoughts!',
+                                    ),
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: context.textSecColor,
@@ -280,10 +298,13 @@ class _CommunityCommentsSheetContentState
                                     );
                                   },
                                 ))
-                  : const Center(
+                  : Center(
                       child: Text(
-                        'Chưa có bình luận nào cho bài viết này.',
-                        style: TextStyle(color: AppColors.textSecondary),
+                        context.tr(
+                          'Chưa có bình luận nào cho bài viết này.',
+                          'No comments for this post yet.',
+                        ),
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
             ),
@@ -311,8 +332,14 @@ class _CommunityCommentsSheetContentState
                     Expanded(
                       child: Text(
                         _editingComment != null
-                            ? 'Đang sửa bình luận của bạn'
-                            : 'Đang trả lời ${_replyingTo!.authorName}',
+                            ? context.tr(
+                                'Đang sửa bình luận của bạn',
+                                'Editing your comment',
+                              )
+                            : context.tr(
+                                'Đang trả lời ${_replyingTo!.authorName}',
+                                'Replying to ${_replyingTo!.authorName}',
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -356,10 +383,19 @@ class _CommunityCommentsSheetContentState
                           maxLines: 4,
                           decoration: InputDecoration(
                             hintText: _editingComment != null
-                                ? 'Nhập nội dung bình luận mới...'
+                                ? context.tr(
+                                    'Nhập nội dung bình luận mới...',
+                                    'Enter updated comment...',
+                                  )
                                 : (_replyingTo != null
-                                    ? 'Trả lời ${_replyingTo!.authorName}...'
-                                    : 'Viết bình luận...'),
+                                    ? context.tr(
+                                        'Trả lời ${_replyingTo!.authorName}...',
+                                        'Reply to ${_replyingTo!.authorName}...',
+                                      )
+                                    : context.tr(
+                                        'Viết bình luận...',
+                                        'Write a comment...',
+                                      )),
                             hintStyle: const TextStyle(
                               fontSize: 14,
                               color: AppColors.textHint,
@@ -526,12 +562,15 @@ class _CommentItemTile extends StatelessWidget {
                               comment.authorRole
                                       .toUpperCase()
                                       .contains('EXPERT')
-                                  ? 'Chuyên gia'
+                                  ? context.tr('Chuyên gia', 'Expert')
                                   : comment.authorRole
                                           .toUpperCase()
                                           .contains('PROVIDER')
-                                      ? 'Nhà cung cấp'
-                                      : 'Photographer',
+                                      ? context.tr('Nhà cung cấp', 'Provider')
+                                      : context.tr(
+                                          'Photographer',
+                                          'Photographer',
+                                        ),
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
@@ -568,9 +607,9 @@ class _CommentItemTile extends StatelessWidget {
                   children: [
                     GestureDetector(
                       onTap: onReplyTap,
-                      child: const Text(
-                        'Trả lời',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('Trả lời', 'Reply'),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: AppColors.primary,
@@ -581,7 +620,7 @@ class _CommentItemTile extends StatelessWidget {
                       GestureDetector(
                         onTap: onEditTap,
                         child: Text(
-                          'Sửa',
+                          context.tr('Sửa', 'Edit'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -591,9 +630,9 @@ class _CommentItemTile extends StatelessWidget {
                       ),
                       GestureDetector(
                         onTap: onDeleteTap,
-                        child: const Text(
-                          'Xóa',
-                          style: TextStyle(
+                        child: Text(
+                          context.tr('Xóa', 'Delete'),
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: Colors.redAccent,

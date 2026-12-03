@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 
@@ -67,13 +68,15 @@ class ServiceSubscriptionCard extends StatelessWidget {
           ),
           Divider(height: 22, color: context.dividerColor),
           ServicePackageInfoRow(
-            label: 'Hạn sử dụng:',
+            label: context.tr('Hạn sử dụng:', 'Valid period:'),
             value: validityText,
           ),
           ServicePackageInfoRow(
-            label: 'Lượt dùng trong kỳ:',
-            value:
-                'Đã dùng ${subscription.usedThisPeriod}/${subscription.usesPerMonth} (Còn ${subscription.remainingUsesThisPeriod} lượt)',
+            label: context.tr('Lượt dùng trong kỳ:', 'Uses this period:'),
+            value: context.tr(
+              'Đã dùng ${subscription.usedThisPeriod}/${subscription.usesPerMonth} (Còn ${subscription.remainingUsesThisPeriod} lượt)',
+              'Used ${subscription.usedThisPeriod}/${subscription.usesPerMonth} (${subscription.remainingUsesThisPeriod} left)',
+            ),
             highlight: true,
           ),
           const SizedBox(height: 12),
@@ -96,9 +99,9 @@ class ServiceSubscriptionCard extends StatelessWidget {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text(
-                    'Chi Tiết Gói',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Text(
+                    context.tr('Chi Tiết Gói', 'Package Details'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -115,9 +118,9 @@ class ServiceSubscriptionCard extends StatelessWidget {
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    child: const Text(
-                      'Đặt Lịch Theo Gói',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    child: Text(
+                      context.tr('Đặt Lịch Theo Gói', 'Book with Package'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -150,11 +153,13 @@ class ServicePackageInfoRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              color: context.textSecColor,
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                color: context.textSecColor,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -193,15 +198,17 @@ class ServicePackageStatusChip extends StatelessWidget {
     if (upper == 'ACTIVE') {
       bg = AppColors.success.withValues(alpha: context.isDark ? 0.18 : 0.1);
       fg = AppColors.success;
-      label = 'Đang hoạt động';
+      label = context.tr('Đang hoạt động', 'Active');
     } else if (upper == 'PENDING_PAYMENT') {
       bg = AppColors.warning.withValues(alpha: context.isDark ? 0.18 : 0.12);
       fg = AppColors.warning;
-      label = 'Chờ thanh toán';
+      label = context.tr('Chờ thanh toán', 'Pending payment');
     } else if (upper == 'EXPIRED' || upper == 'CANCELLED') {
       bg = AppColors.error.withValues(alpha: context.isDark ? 0.18 : 0.1);
       fg = AppColors.error;
-      label = upper == 'EXPIRED' ? 'Hết hạn' : 'Đã hủy';
+      label = upper == 'EXPIRED'
+          ? context.tr('Hết hạn', 'Expired')
+          : context.tr('Đã hủy', 'Cancelled');
     }
 
     return Container(

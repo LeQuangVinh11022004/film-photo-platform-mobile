@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
@@ -24,15 +25,16 @@ class WorkshopFormSheet extends StatefulWidget {
 
 class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
   static const Color _accent = Color(0xFF7C5CFC);
-  static const List<String> _weekdays = [
-    'Thứ 2',
-    'Thứ 3',
-    'Thứ 4',
-    'Thứ 5',
-    'Thứ 6',
-    'Thứ 7',
-    'Chủ nhật',
-  ];
+
+  List<String> _weekdays(BuildContext context) => [
+        context.tr('Thứ 2', 'Monday'),
+        context.tr('Thứ 3', 'Tuesday'),
+        context.tr('Thứ 4', 'Wednesday'),
+        context.tr('Thứ 5', 'Thursday'),
+        context.tr('Thứ 6', 'Friday'),
+        context.tr('Thứ 7', 'Saturday'),
+        context.tr('Chủ nhật', 'Sunday'),
+      ];
 
   final _key = GlobalKey<FormState>();
   late final TextEditingController _title, _description, _location, _capacity;
@@ -90,14 +92,26 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
   int get _durationMinutes =>
       (_end.hour * 60 + _end.minute) - (_start.hour * 60 + _start.minute);
 
-  String get _durationLabel {
+  String _durationLabel(BuildContext context) {
     final mins = _durationMinutes;
-    if (mins <= 0) return 'Giờ kết thúc cần sau giờ bắt đầu';
+    if (mins <= 0) {
+      return context.tr(
+        'Giờ kết thúc cần sau giờ bắt đầu',
+        'End time must be after start time',
+      );
+    }
     final h = mins ~/ 60;
     final m = mins % 60;
-    if (h > 0 && m > 0) return 'Thời lượng: $h giờ $m phút';
-    if (h > 0) return 'Thời lượng: $h giờ';
-    return 'Thời lượng: $m phút';
+    if (h > 0 && m > 0) {
+      return context.tr(
+        'Thời lượng: $h giờ $m phút',
+        'Duration: ${h}h ${m}m',
+      );
+    }
+    if (h > 0) {
+      return context.tr('Thời lượng: $h giờ', 'Duration: ${h}h');
+    }
+    return context.tr('Thời lượng: $m phút', 'Duration: ${m}m');
   }
 
   @override
@@ -181,7 +195,14 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     if (!_key.currentState!.validate()) return;
     if (_durationMinutes <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Giờ kết thúc phải sau giờ bắt đầu.')),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Giờ kết thúc phải sau giờ bắt đầu.',
+              'End time must be after start time.',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -194,8 +215,13 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     );
     if (!startDateTime.isAfter(DateTime.now())) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thời gian bắt đầu workshop phải ở tương lai.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Thời gian bắt đầu workshop phải ở tương lai.',
+              'Workshop start time must be in the future.',
+            ),
+          ),
         ),
       );
       return;
@@ -247,7 +273,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.90;
     final dateFormatted =
-        '${_weekdays[_date.weekday - 1]}, ${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year}';
+        '${_weekdays(context)[_date.weekday - 1]}, ${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year}';
     final validDuration = _durationMinutes > 0;
 
     return Padding(
@@ -296,8 +322,14 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                         children: [
                           Text(
                             _editing
-                                ? 'Chỉnh Sửa Workshop'
-                                : 'Tạo Workshop Mới',
+                                ? context.tr(
+                                    'Chỉnh Sửa Workshop',
+                                    'Edit Workshop',
+                                  )
+                                : context.tr(
+                                    'Tạo Workshop Mới',
+                                    'Create New Workshop',
+                                  ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -308,7 +340,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Thiết lập buổi chia sẻ kỹ thuật dành cho Photographer',
+                            context.tr(
+                              'Thiết lập buổi chia sẻ kỹ thuật dành cho Photographer',
+                              'Set up a technical workshop session for Photographers',
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -339,7 +374,9 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _fieldLabel('Chủ đề Workshop'),
+                        _fieldLabel(
+                          context.tr('Chủ đề Workshop', 'Workshop Topic'),
+                        ),
                         TextFormField(
                           controller: _title,
                           textInputAction: TextInputAction.next,
@@ -348,15 +385,26 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             fontSize: 14,
                           ),
                           decoration: _dec(
-                            hint: 'VD: Kỹ thuật tráng film đen trắng D-76 cơ bản',
+                            hint: context.tr(
+                              'VD: Kỹ thuật tráng film đen trắng D-76 cơ bản',
+                              'E.g. Intro to B&W D-76 Film Developing',
+                            ),
                             icon: Icons.title_rounded,
                           ),
                           validator: (v) => v == null || v.trim().isEmpty
-                              ? 'Vui lòng nhập tiêu đề workshop.'
+                              ? context.tr(
+                                  'Vui lòng nhập tiêu đề workshop.',
+                                  'Please enter a workshop title.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 14),
-                        _fieldLabel('Nội dung & Mô tả chi tiết'),
+                        _fieldLabel(
+                          context.tr(
+                            'Nội dung & Mô tả chi tiết',
+                            'Content & Description',
+                          ),
+                        ),
                         TextFormField(
                           controller: _description,
                           minLines: 3,
@@ -366,17 +414,24 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             fontSize: 14,
                           ),
                           decoration: _dec(
-                            hint:
-                                'Tóm tắt kiến thức sẽ hướng dẫn, dụng cụ cần chuẩn bị...',
+                            hint: context.tr(
+                              'Tóm tắt kiến thức sẽ hướng dẫn, dụng cụ cần chuẩn bị...',
+                              'Summarize key topics covered, required equipment...',
+                            ),
                             icon: Icons.notes_rounded,
                             alignTop: true,
                           ),
                           validator: (v) => v == null || v.trim().isEmpty
-                              ? 'Vui lòng nhập mô tả nội dung.'
+                              ? context.tr(
+                                  'Vui lòng nhập mô tả nội dung.',
+                                  'Please enter a description.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 16),
-                        _fieldLabel('Thời gian tổ chức'),
+                        _fieldLabel(
+                          context.tr('Thời gian tổ chức', 'Schedule'),
+                        ),
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -407,7 +462,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'Ngày diễn ra',
+                                              context.tr('Ngày diễn ra', 'Date'),
                                               style: TextStyle(
                                                 color: context.textSecColor,
                                                 fontSize: 11.5,
@@ -425,9 +480,9 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                           ],
                                         ),
                                       ),
-                                      const Text(
-                                        'Đổi ngày',
-                                        style: TextStyle(
+                                      Text(
+                                        context.tr('Đổi ngày', 'Change'),
+                                        style: const TextStyle(
                                           color: _accent,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 12.5,
@@ -450,7 +505,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                 children: [
                                   Expanded(
                                     child: _TimeSelectBox(
-                                      label: 'Giờ bắt đầu',
+                                      label: context.tr(
+                                        'Giờ bắt đầu',
+                                        'Start time',
+                                      ),
                                       value: _time(_start),
                                       onTap: _pickStart,
                                     ),
@@ -458,7 +516,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: _TimeSelectBox(
-                                      label: 'Giờ kết thúc',
+                                      label: context.tr(
+                                        'Giờ kết thúc',
+                                        'End time',
+                                      ),
                                       value: _time(_end),
                                       onTap: _pickEnd,
                                     ),
@@ -494,7 +555,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                     const SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
-                                        _durationLabel,
+                                        _durationLabel(context),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -513,7 +574,12 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        _fieldLabel('Địa điểm hoặc Link trực tuyến'),
+                        _fieldLabel(
+                          context.tr(
+                            'Địa điểm hoặc Link trực tuyến',
+                            'Location or Online Link',
+                          ),
+                        ),
                         TextFormField(
                           controller: _location,
                           textInputAction: TextInputAction.next,
@@ -522,15 +588,26 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             fontSize: 14,
                           ),
                           decoration: _dec(
-                            hint: 'VD: Saigon Analog Lab - Q.1 hoặc Google Meet',
+                            hint: context.tr(
+                              'VD: Saigon Analog Lab - Q.1 hoặc Google Meet',
+                              'E.g. Saigon Analog Lab - Dist. 1 or Google Meet',
+                            ),
                             icon: Icons.location_on_outlined,
                           ),
                           validator: (v) => v == null || v.trim().isEmpty
-                              ? 'Vui lòng nhập địa điểm tổ chức.'
+                              ? context.tr(
+                                  'Vui lòng nhập địa điểm tổ chức.',
+                                  'Please enter a location.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 14),
-                        _fieldLabel('Số lượng học viên tối đa'),
+                        _fieldLabel(
+                          context.tr(
+                            'Số lượng học viên tối đa',
+                            'Maximum Attendees',
+                          ),
+                        ),
                         Row(
                           children: [
                             Expanded(
@@ -543,17 +620,26 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                                   fontWeight: FontWeight.w700,
                                 ),
                                 decoration: _dec(
-                                  hint: 'Số người tối đa',
+                                  hint: context.tr(
+                                    'Số người tối đa',
+                                    'Max attendees',
+                                  ),
                                   icon: Icons.groups_2_outlined,
                                 ),
                                 validator: (v) {
                                   final n = int.tryParse((v ?? '').trim());
                                   if (n == null || n < 1) {
-                                    return 'Nhập số lớn hơn 0.';
+                                    return context.tr(
+                                      'Nhập số lớn hơn 0.',
+                                      'Enter a number greater than 0.',
+                                    );
                                   }
                                   if (widget.minCapacity > 0 &&
                                       n < widget.minCapacity) {
-                                    return 'Không nhỏ hơn ${widget.minCapacity} người đã đăng ký.';
+                                    return context.tr(
+                                      'Không nhỏ hơn ${widget.minCapacity} người đã đăng ký.',
+                                      'Cannot be less than ${widget.minCapacity} already registered.',
+                                    );
                                   }
                                   return null;
                                 },
@@ -562,12 +648,18 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             const SizedBox(width: 8),
                             IconButton.outlined(
                               onPressed: () => _stepCapacity(-5),
-                              tooltip: 'Giảm 5 người',
+                              tooltip: context.tr(
+                                'Giảm 5 người',
+                                'Decrease by 5',
+                              ),
                               icon: const Icon(Icons.remove_rounded, size: 18),
                             ),
                             IconButton.outlined(
                               onPressed: () => _stepCapacity(5),
-                              tooltip: 'Tăng 5 người',
+                              tooltip: context.tr(
+                                'Tăng 5 người',
+                                'Increase by 5',
+                              ),
                               icon: const Icon(Icons.add_rounded, size: 18),
                             ),
                           ],
@@ -593,8 +685,14 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             ),
                             label: Text(
                               _editing
-                                  ? 'Lưu Thay Đổi Workshop'
-                                  : 'Tạo Lịch Workshop',
+                                  ? context.tr(
+                                      'Lưu Thay Đổi Workshop',
+                                      'Save Workshop Changes',
+                                    )
+                                  : context.tr(
+                                      'Tạo Lịch Workshop',
+                                      'Schedule Workshop',
+                                    ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 15,
@@ -695,14 +793,17 @@ class WorkshopDetailSheet extends StatelessWidget {
     this.registeredCount,
   });
 
-  static (String, Color) _statusStyle(String rawStatus) {
+  static (String, Color) _statusStyle(BuildContext context, String rawStatus) {
     switch (rawStatus.trim().toUpperCase()) {
       case 'COMPLETED':
-        return ('Đã hoàn thành', Colors.green);
+        return (context.tr('Đã hoàn thành', 'Completed'), Colors.green);
       case 'CANCELLED':
-        return ('Đã hủy', Colors.orange);
+        return (context.tr('Đã hủy', 'Cancelled'), Colors.orange);
       default:
-        return ('Sắp diễn ra', const Color(0xFF7C5CFC));
+        return (
+          context.tr('Sắp diễn ra', 'Upcoming'),
+          const Color(0xFF7C5CFC),
+        );
     }
   }
 
@@ -720,17 +821,29 @@ class WorkshopDetailSheet extends StatelessWidget {
         isScheduled &&
         rawEndsAt != null &&
         !rawEndsAt!.toUtc().isAfter(nowUtc);
-    final (statusLabel, statusColor) = _statusStyle(upperStatus);
+    final (statusLabel, statusColor) = _statusStyle(context, upperStatus);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     final capacityText = item.capacity > 0
         ? (registeredCount != null
-              ? '$registeredCount/${item.capacity} học viên đã đăng ký'
-              : 'Tối đa ${item.capacity} học viên')
+              ? context.tr(
+                  '$registeredCount/${item.capacity} học viên đã đăng ký',
+                  '$registeredCount/${item.capacity} attendees registered',
+                )
+              : context.tr(
+                  'Tối đa ${item.capacity} học viên',
+                  'Up to ${item.capacity} attendees',
+                ))
         : (registeredCount != null
-              ? '$registeredCount học viên đã đăng ký'
-              : 'Không giới hạn số lượng');
+              ? context.tr(
+                  '$registeredCount học viên đã đăng ký',
+                  '$registeredCount attendees registered',
+                )
+              : context.tr(
+                  'Không giới hạn số lượng',
+                  'Unlimited capacity',
+                ));
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -832,9 +945,12 @@ class WorkshopDetailSheet extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.people_outline_rounded, size: 19),
-                  label: const Text(
-                    'Xem danh sách người đăng ký',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  label: Text(
+                    context.tr(
+                      'Xem danh sách người đăng ký',
+                      'View registered attendees',
+                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -854,11 +970,11 @@ class WorkshopDetailSheet extends StatelessWidget {
                           ),
                         ),
                         icon: const Icon(Icons.cancel_outlined, size: 18),
-                        label: const Text(
-                          'Hủy lịch',
+                        label: Text(
+                          context.tr('Hủy lịch', 'Cancel'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -876,11 +992,11 @@ class WorkshopDetailSheet extends StatelessWidget {
                             ),
                           ),
                           icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const Text(
-                            'Chỉnh sửa',
+                          label: Text(
+                            context.tr('Chỉnh sửa', 'Edit'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -901,11 +1017,11 @@ class WorkshopDetailSheet extends StatelessWidget {
                             Icons.check_circle_outline_rounded,
                             size: 18,
                           ),
-                          label: const Text(
-                            'Hoàn thành',
+                          label: Text(
+                            context.tr('Hoàn thành', 'Complete'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),

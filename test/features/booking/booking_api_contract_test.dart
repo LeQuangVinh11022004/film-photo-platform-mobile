@@ -106,6 +106,51 @@ void main() {
     );
   });
 
+  test('chemical portions use stock units and respect available stock', () {
+    PhotographerAvailableChemicalResponseDTO chemical(double stock, String unit) =>
+        PhotographerAvailableChemicalResponseDTO.fromJson({
+          'stockQuantity': stock,
+          'stockUnit': unit,
+          'unitSellingPrice': 100000,
+        });
+
+    expect(chemical(30, 'ml').availableMilliliterAmounts, [30]);
+    expect(chemical(0, 'ml').availableMilliliterAmounts, isEmpty);
+    expect(chemical(99, 'ml').availableMilliliterAmounts, [99]);
+    expect(chemical(100, 'ml').availableMilliliterAmounts, [100]);
+    expect(chemical(249, 'ml').availableMilliliterAmounts, [100]);
+    expect(chemical(250, 'ml').availableMilliliterAmounts, [100, 250]);
+    expect(chemical(499, 'ml').availableMilliliterAmounts, [100, 250]);
+    expect(chemical(500, 'ml').availableMilliliterAmounts, [100, 250, 500]);
+    expect(chemical(999, 'ml').availableMilliliterAmounts, [100, 250, 500]);
+    expect(chemical(1000, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000]);
+    expect(chemical(1999, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000]);
+    expect(chemical(2000, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000, 2000]);
+    expect(chemical(4999, 'ml').availableMilliliterAmounts, [100, 250, 500, 1000, 2000]);
+    expect(chemical(5, 'lít').availableMilliliterAmounts, [100, 250, 500, 1000, 2000, 5000]);
+    expect(chemical(0.25, 'lít').stockUnitsForMilliliters(250), 0.25);
+    final liters = chemical(0.25, 'lít');
+    final amount = liters.stockUnitsForMilliliters(250)!;
+    expect(liters.unitSellingPrice * amount, 25000);
+    expect(
+      BookingChemicalRequestDTO(chemicalId: 'chemical', quantity: amount).toJson(),
+      {'chemicalId': 'chemical', 'quantity': 0.25},
+    );
+    expect(chemical(5, 'chai').availableMilliliterAmounts, isEmpty);
+    expect(chemical(5, 'chai').stockUnitsForMilliliters(50), isNull);
+  });
+
+  test('chemical stock check surfaces API failures', () async {
+    statusCode = 500;
+    await expectLater(
+      BookingApiService().getAvailableDarkroomChemicals(
+        'darkroom',
+        throwOnError: true,
+      ),
+      throwsStateError,
+    );
+  });
+
   test('package resources follow the backend response', () {
     final item = PhotographerServicePackageItemResponseDTO.fromJson({
       'componentType': 'STUDIO',

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'booking_item.dart';
 
 enum BookingStatus { confirmed, pending, completed, cancelled }
@@ -22,13 +23,13 @@ class BookingSchedule {
   String get statusText {
     switch (status) {
       case BookingStatus.confirmed:
-        return 'Đã xác nhận';
+        return appTr('Đã xác nhận', 'Confirmed');
       case BookingStatus.pending:
-        return 'Chờ xác nhận';
+        return appTr('Chờ xác nhận', 'Pending');
       case BookingStatus.completed:
-        return 'Đã hoàn thành';
+        return appTr('Đã hoàn thành', 'Completed');
       case BookingStatus.cancelled:
-        return 'Đã hủy';
+        return appTr('Đã hủy', 'Cancelled');
     }
   }
 }

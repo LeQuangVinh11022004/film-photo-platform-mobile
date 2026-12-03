@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../booking/models/booking_api_models.dart';
@@ -36,7 +37,10 @@ Future<void> showProfileBookingHistorySheet({
             children: [
               Expanded(
                 child: Text(
-                  'Lịch Sử Đặt Phòng & Thiết Bị',
+                  sheetCtx.tr(
+                    'Lịch Sử Đặt Phòng & Thiết Bị',
+                    'Space & Equipment Booking History',
+                  ),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -49,9 +53,9 @@ Future<void> showProfileBookingHistorySheet({
                   Navigator.pop(sheetCtx);
                   onOpenSchedule();
                 },
-                child: const Text(
-                  'Xem tất cả',
-                  style: TextStyle(
+                child: Text(
+                  sheetCtx.tr('Xem tất cả', 'View all'),
+                  style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
@@ -96,7 +100,10 @@ Future<void> showProfileBookingHistorySheet({
                                     Text(
                                       b.spaceName.isNotEmpty
                                           ? b.spaceName
-                                          : 'Đơn đặt chỗ #$shortId',
+                                          : context.tr(
+                                              'Đơn đặt chỗ #$shortId',
+                                              'Booking #$shortId',
+                                            ),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 15,
@@ -151,7 +158,14 @@ Future<void> showProfileBookingHistorySheet({
                       );
                     },
                   )
-                : const Center(child: Text('Chưa có lịch sử đặt chỗ.')),
+                : Center(
+                    child: Text(
+                      sheetCtx.tr(
+                        'Chưa có lịch sử đặt chỗ.',
+                        'No booking history yet.',
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

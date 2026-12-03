@@ -1,5 +1,7 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../models/community_post_api_models.dart';
 
 class CommunityViewModeToggle extends StatelessWidget {
   final int viewMode;
@@ -39,7 +41,7 @@ class CommunityViewModeToggle extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Diễn Đàn',
+                    context.tr('Diễn Đàn', 'Forum'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -66,7 +68,10 @@ class CommunityViewModeToggle extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Bài Đăng ($myPostsCount)',
+                    context.tr(
+                      'Bài Đăng ($myPostsCount)',
+                      'My Posts ($myPostsCount)',
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -126,7 +131,10 @@ class CommunitySearchAndFilters extends StatelessWidget {
               textAlignVertical: TextAlignVertical.center,
               decoration: InputDecoration(
                 filled: false,
-                hintText: 'Tìm kiếm bài viết, chủ đề, tác giả...',
+                hintText: context.tr(
+                  'Tìm kiếm bài viết, chủ đề, tác giả...',
+                  'Search posts, topics, authors...',
+                ),
                 hintStyle:
                     const TextStyle(color: AppColors.textHint, fontSize: 14),
                 prefixIcon: Icon(
@@ -166,7 +174,12 @@ class CommunitySearchAndFilters extends StatelessWidget {
                   child: Center(
                     child: ActionChip(
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      label: Text(filters[index]),
+                      label: Text(
+                        CommunityPostResponseDTO.localizeCategoryOf(
+                          context,
+                          filters[index],
+                        ),
+                      ),
                       backgroundColor:
                           isSelected ? AppColors.primary : context.cardColor,
                       labelStyle: TextStyle(

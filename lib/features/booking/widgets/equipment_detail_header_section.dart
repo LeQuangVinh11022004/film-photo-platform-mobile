@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -21,23 +22,23 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
         );
   }
 
-  String _formatEquipmentType(String raw) {
+  String _formatEquipmentType(BuildContext context, String raw) {
     final normalized = raw.trim().toUpperCase();
     switch (normalized) {
       case 'CAMERA':
-        return 'Máy ảnh';
+        return context.tr('Máy ảnh', 'Camera');
       case 'LENS':
-        return 'Ống kính';
+        return context.tr('Ống kính', 'Lens');
       case 'LIGHTING':
       case 'LIGHT':
-        return 'Ánh sáng';
+        return context.tr('Ánh sáng', 'Lighting');
       case 'TRIPOD':
-        return 'Chân máy';
+        return context.tr('Chân máy', 'Tripod');
       case 'DARKROOM':
       case 'ENLARGER':
-        return 'Thiết bị phòng tối';
+        return context.tr('Thiết bị phòng tối', 'Darkroom equipment');
       case 'ACCESSORY':
-        return 'Phụ kiện';
+        return context.tr('Phụ kiện', 'Accessory');
       default:
         return raw.trim();
     }
@@ -61,8 +62,10 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
             .trim()
             .toUpperCase();
     final spaceTypeLabel = spaceTypeRaw == 'DARKROOM'
-        ? 'Phòng tối'
-        : (spaceTypeRaw == 'STUDIO' ? 'Studio' : 'Không gian');
+        ? context.tr('Phòng tối', 'Darkroom')
+        : (spaceTypeRaw == 'STUDIO'
+              ? context.tr('Studio', 'Studio')
+              : context.tr('Không gian', 'Space'));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +76,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
           children: [
             _buildBadge(
               icon: Icons.camera_alt_rounded,
-              label: 'Trang thiết bị',
+              label: context.tr('Trang thiết bị', 'Equipment'),
               background: AppColors.primary.withValues(alpha: 0.12),
               foreground: AppColors.primary,
             ),
@@ -89,7 +92,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
                 equipmentType.toLowerCase() != category.toLowerCase())
               _buildBadge(
                 icon: Icons.build_outlined,
-                label: _formatEquipmentType(equipmentType),
+                label: _formatEquipmentType(context, equipmentType),
                 background: context.cardColor,
                 foreground: context.textSecColor,
                 borderColor: context.borderColor,
@@ -118,7 +121,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Phiên bản: $variant',
+                  context.tr('Phiên bản: $variant', 'Variant: $variant'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -142,7 +145,9 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                resolvedPrice > 0 ? '${_formatPrice(resolvedPrice)}đ' : 'Liên hệ',
+                resolvedPrice > 0
+                    ? '${_formatPrice(resolvedPrice)}đ'
+                    : context.tr('Liên hệ', 'Contact'),
                 style: const TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w900,
@@ -151,9 +156,9 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               ),
               if (resolvedPrice > 0) ...[
                 const SizedBox(width: 4),
-                const Text(
-                  '/ giờ',
-                  style: TextStyle(
+                Text(
+                  context.tr('/ giờ', '/ hr'),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                     color: AppColors.primaryDark,
@@ -170,8 +175,13 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               child: _buildStatCard(
                 context,
                 icon: Icons.inventory_2_outlined,
-                label: 'Số lượng sẵn có',
-                value: quantityTotal != null ? '$quantityTotal thiết bị' : 'Đang cập nhật',
+                label: context.tr('Số lượng sẵn có', 'Available quantity'),
+                value: quantityTotal != null
+                    ? context.tr(
+                        '$quantityTotal thiết bị',
+                        '$quantityTotal units',
+                      )
+                    : context.tr('Đang cập nhật', 'Updating'),
               ),
             ),
             const SizedBox(width: 12),
@@ -181,7 +191,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
                 icon: spaceTypeRaw == 'DARKROOM'
                     ? Icons.science_outlined
                     : Icons.storefront_outlined,
-                label: 'Thuộc loại hình',
+                label: context.tr('Thuộc loại hình', 'Space type'),
                 value: spaceTypeLabel,
               ),
             ),

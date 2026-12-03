@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/app_data_sync_service.dart';
@@ -70,6 +71,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
@@ -114,7 +116,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
                     index: 0,
                     icon: Icons.home_outlined,
                     activeIcon: Icons.home_rounded,
-                    label: 'Home',
+                    label: context.tr('Home', 'Home'),
                   ),
                 ),
                 Flexible(
@@ -122,7 +124,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
                     index: 1,
                     icon: Icons.calendar_today_outlined,
                     activeIcon: Icons.calendar_month_rounded,
-                    label: 'Lịch trình',
+                    label: l10n.navSchedule,
                   ),
                 ),
                 Flexible(
@@ -130,7 +132,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
                     index: 2,
                     icon: Icons.forum_outlined,
                     activeIcon: Icons.forum_rounded,
-                    label: 'Diễn đàn',
+                    label: l10n.navForum,
                   ),
                 ),
                 Flexible(
@@ -138,7 +140,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
                     index: 3,
                     icon: Icons.person_outline_rounded,
                     activeIcon: Icons.person_rounded,
-                    label: 'Hồ sơ',
+                    label: l10n.navExpertProfile,
                   ),
                 ),
               ],

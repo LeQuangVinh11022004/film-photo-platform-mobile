@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class ItemListTabBar extends StatelessWidget implements PreferredSizeWidget {
@@ -60,7 +61,10 @@ class ItemListTabBar extends StatelessWidget implements PreferredSizeWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Studio ($studioCount)',
+                    context.tr(
+                      'Studio ($studioCount)',
+                      'Studios ($studioCount)',
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -76,7 +80,10 @@ class ItemListTabBar extends StatelessWidget implements PreferredSizeWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Phòng Tối ($darkroomCount)',
+                    context.tr(
+                      'Phòng Tối ($darkroomCount)',
+                      'Darkrooms ($darkroomCount)',
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -92,7 +99,10 @@ class ItemListTabBar extends StatelessWidget implements PreferredSizeWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    'Thiết Bị ($equipmentCount)',
+                    context.tr(
+                      'Thiết Bị ($equipmentCount)',
+                      'Equipment ($equipmentCount)',
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -153,7 +163,10 @@ class ItemListFilterHeader extends StatelessWidget {
                 onChanged: onSearchChanged,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Tìm kiếm tên, địa chỉ...',
+                  hintText: context.tr(
+                    'Tìm kiếm tên, địa chỉ...',
+                    'Search by name, address...',
+                  ),
                   hintStyle:
                       GoogleFonts.inter(fontSize: 13, color: AppColors.textHint),
                   prefixIcon: const Icon(
@@ -216,7 +229,7 @@ class ItemListFilterHeader extends StatelessWidget {
                   Text(
                     selectedFromDate != null && selectedToDate != null
                         ? '${DateFormat('dd/MM').format(selectedFromDate!)} - ${DateFormat('dd/MM').format(selectedToDate!)}'
-                        : 'Chọn ngày',
+                        : context.tr('Chọn ngày', 'Select dates'),
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,

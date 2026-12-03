@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
@@ -27,7 +28,10 @@ class WorkshopApiService {
         }
       } catch (_) {}
     }
-    return '$fallback (Mã lỗi: $statusCode)';
+    return appTr(
+      '$fallback (Mã lỗi: $statusCode)',
+      '$fallback (Error code: $statusCode)',
+    );
   }
 
   // ==================== EXPERT ENDPOINTS ====================
@@ -96,12 +100,18 @@ class WorkshopApiService {
         'message': _extractError(
           response.body,
           response.statusCode,
-          'Không thể tạo workshop',
+          appTr('Không thể tạo workshop', 'Could not create workshop'),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('createWorkshop error: $e');
-      return {'success': false, 'message': 'Lỗi kết nối khi tạo workshop: $e'};
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi tạo workshop: $e',
+          'Connection error while creating workshop: $e',
+        ),
+      };
     }
   }
 
@@ -128,14 +138,17 @@ class WorkshopApiService {
         'message': _extractError(
           response.body,
           response.statusCode,
-          'Không thể cập nhật workshop',
+          appTr('Không thể cập nhật workshop', 'Could not update workshop'),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('updateWorkshop error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi cập nhật workshop: $e',
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật workshop: $e',
+          'Connection error while updating workshop: $e',
+        ),
       };
     }
   }
@@ -163,14 +176,20 @@ class WorkshopApiService {
         'message': _extractError(
           response.body,
           response.statusCode,
-          'Không thể đổi trạng thái workshop',
+          appTr(
+            'Không thể đổi trạng thái workshop',
+            'Could not update workshop status',
+          ),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('updateWorkshopStatus error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi đổi trạng thái workshop: $e',
+        'message': appTr(
+          'Lỗi kết nối khi đổi trạng thái workshop: $e',
+          'Connection error while updating workshop status: $e',
+        ),
       };
     }
   }
@@ -282,12 +301,18 @@ class WorkshopApiService {
         'message': _extractError(
           response.body,
           response.statusCode,
-          'Không thể đăng ký workshop',
+          appTr('Không thể đăng ký workshop', 'Could not register for workshop'),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('registerWorkshop error: $e');
-      return {'success': false, 'message': 'Lỗi kết nối khi đăng ký workshop: $e'};
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi đăng ký workshop: $e',
+          'Connection error while registering for workshop: $e',
+        ),
+      };
     }
   }
 
@@ -308,14 +333,20 @@ class WorkshopApiService {
         'message': _extractError(
           response.body,
           response.statusCode,
-          'Không thể hủy đăng ký workshop',
+          appTr(
+            'Không thể hủy đăng ký workshop',
+            'Could not cancel workshop registration',
+          ),
         ),
       };
     } catch (e) {
       if (kDebugMode) print('cancelWorkshopRegistration error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi hủy đăng ký workshop: $e',
+        'message': appTr(
+          'Lỗi kết nối khi hủy đăng ký workshop: $e',
+          'Connection error while cancelling workshop registration: $e',
+        ),
       };
     }
   }

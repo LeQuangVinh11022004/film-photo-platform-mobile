@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -63,7 +64,12 @@ class _PaymentScreenState extends State<PaymentScreen>
   String? _confirmationMessage;
 
   late final double _amount;
-  late final String _itemName;
+  String get _itemName => widget.customItemName ??
+      widget.item?.name ??
+      appTr(
+        'Đơn đặt chỗ không gian nhiếp ảnh',
+        'Photography space booking',
+      );
   late final String _bookingId;
   late final String _packageId;
   late final bool _isPackagePurchase;
@@ -78,13 +84,11 @@ class _PaymentScreenState extends State<PaymentScreen>
     WidgetsBinding.instance.addObserver(this);
 
     _amount = widget.totalAmount ?? 0.0;
-    _itemName = widget.customItemName ??
-        widget.item?.name ??
-        'Đơn đặt chỗ không gian nhiếp ảnh';
     _bookingId = widget.bookingId ?? '';
     _packageId = widget.packageId ?? '';
     _isPackagePurchase = _packageId.isNotEmpty && _bookingId.isEmpty;
-    _timeSlot = widget.timeSlot ?? 'Theo lịch đã chọn';
+    _timeSlot =
+        widget.timeSlot ?? appTr('Theo lịch đã chọn', 'Selected schedule');
     _dateString = widget.bookingDate != null
         ? DateFormat('dd/MM/yyyy').format(widget.bookingDate!)
         : DateFormat('dd/MM/yyyy')
@@ -136,14 +140,22 @@ class _PaymentScreenState extends State<PaymentScreen>
     if (!_isPackagePurchase && _bookingId.isEmpty) {
       _paymentLog('_handlePayment error: _bookingId and _packageId are empty');
       _showErrorToast(
-        'Thiếu mã booking hoặc mã gói dịch vụ hợp lệ để thực hiện thanh toán.',
+        context.tr(
+          'Thiếu mã booking hoặc mã gói dịch vụ hợp lệ để thực hiện thanh toán.',
+          'Missing a valid booking ID or package ID to proceed with payment.',
+        ),
       );
       return;
     }
 
     final methodCode = _resolveBackendPaymentMethod(_selectedPaymentMethod);
     if (methodCode == null) {
-      _showErrorToast('Hiện tại chỉ hỗ trợ thanh toán qua VNPay.');
+      _showErrorToast(
+        context.tr(
+          'Hiện tại chỉ hỗ trợ thanh toán qua VNPay.',
+          'Currently only VNPay payment is supported.',
+        ),
+      );
       return;
     }
 
@@ -168,7 +180,11 @@ class _PaymentScreenState extends State<PaymentScreen>
 
       if (initResult['success'] != true) {
         setState(() => _isProcessing = false);
-        final errMsg = initResult['message'] ?? 'Khởi tạo thanh toán thất bại.';
+        final errMsg = initResult['message'] ??
+            context.tr(
+              'Khởi tạo thanh toán thất bại.',
+              'Failed to initiate payment.',
+            );
         _showErrorToast(errMsg);
         return;
       }
@@ -177,7 +193,12 @@ class _PaymentScreenState extends State<PaymentScreen>
         final data = initResult['data'] as PackagePurchasePaymentResponseDTO?;
         if (data == null || data.orderId.isEmpty) {
           setState(() => _isProcessing = false);
-          _showErrorToast('Backend không trả về mã đơn mua gói hợp lệ.');
+          _showErrorToast(
+            context.tr(
+              'Backend không trả về mã đơn mua gói hợp lệ.',
+              'Backend did not return a valid package order ID.',
+            ),
+          );
           return;
         }
         _purchaseOrderId = data.orderId;
@@ -188,7 +209,12 @@ class _PaymentScreenState extends State<PaymentScreen>
 
       if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
         setState(() => _isProcessing = false);
-        _showErrorToast('URL thanh toán từ Backend không hợp lệ: $paymentUrl');
+        _showErrorToast(
+          context.tr(
+            'URL thanh toán từ Backend không hợp lệ: $paymentUrl',
+            'Invalid payment URL from backend: $paymentUrl',
+          ),
+        );
         return;
       }
 
@@ -201,7 +227,12 @@ class _PaymentScreenState extends State<PaymentScreen>
       _paymentLog('_handlePayment exception: $e\n$stackTrace');
       if (!mounted) return;
       setState(() => _isProcessing = false);
-      _showErrorToast('Đã xảy ra lỗi trong quá trình thanh toán: $e');
+      _showErrorToast(
+        context.tr(
+          'Đã xảy ra lỗi trong quá trình thanh toán: $e',
+          'An error occurred during payment: $e',
+        ),
+      );
     }
   }
 
@@ -267,7 +298,12 @@ class _PaymentScreenState extends State<PaymentScreen>
 
     if (!launched) {
       setState(() => _isProcessing = false);
-      _showErrorToast('Không thể mở liên kết thanh toán.');
+      _showErrorToast(
+        context.tr(
+          'Không thể mở liên kết thanh toán.',
+          'Unable to open payment link.',
+        ),
+      );
       return;
     }
 
@@ -306,8 +342,10 @@ class _PaymentScreenState extends State<PaymentScreen>
           PaymentConfirmationResult(
             isConfirmed: true,
             status: activeSub.status,
-            message:
-                'Đăng ký gói dịch vụ "${activeSub.packageName}" thành công!',
+            message: context.tr(
+              'Đăng ký gói dịch vụ "${activeSub.packageName}" thành công!',
+              'Subscribed to package "${activeSub.packageName}" successfully!',
+            ),
             transactionId: activeSub.subscriptionId,
           ),
         );
@@ -316,9 +354,17 @@ class _PaymentScreenState extends State<PaymentScreen>
           context: context,
           type: ToastificationType.info,
           style: ToastificationStyle.flatColored,
-          title: const Text('Đang chờ xác nhận thanh toán gói'),
-          description: const Text(
-            'Nếu bạn đã hoàn tất trên cổng thanh toán VNPay, vui lòng kiểm tra lại trong tab Gói Đã Đăng Ký.',
+          title: Text(
+            context.tr(
+              'Đang chờ xác nhận thanh toán gói',
+              'Awaiting package payment confirmation',
+            ),
+          ),
+          description: Text(
+            context.tr(
+              'Nếu bạn đã hoàn tất trên cổng thanh toán VNPay, vui lòng kiểm tra lại trong tab Gói Đã Đăng Ký.',
+              'If you completed payment on VNPay, please check the My Subscriptions tab.',
+            ),
           ),
           alignment: Alignment.topCenter,
           autoCloseDuration: const Duration(seconds: 4),
@@ -344,7 +390,10 @@ class _PaymentScreenState extends State<PaymentScreen>
         PaymentConfirmationResult(
           isConfirmed: true,
           status: depositStatus.isNotEmpty ? depositStatus : bookingStatus,
-          message: 'Thanh toán đặt cọc đã được xác nhận.',
+          message: context.tr(
+            'Thanh toán đặt cọc đã được xác nhận.',
+            'Deposit payment has been confirmed.',
+          ),
           transactionId: fallbackTransactionId,
         ),
       );
@@ -353,9 +402,17 @@ class _PaymentScreenState extends State<PaymentScreen>
         context: context,
         type: ToastificationType.info,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đang chờ xác nhận thanh toán'),
-        description: const Text(
-          'Nếu bạn đã hoàn tất trên cổng thanh toán, vui lòng kiểm tra lại trạng thái đơn trong mục Lịch đặt.',
+        title: Text(
+          context.tr(
+            'Đang chờ xác nhận thanh toán',
+            'Awaiting payment confirmation',
+          ),
+        ),
+        description: Text(
+          context.tr(
+            'Nếu bạn đã hoàn tất trên cổng thanh toán, vui lòng kiểm tra lại trạng thái đơn trong mục Lịch đặt.',
+            'If you completed payment on the gateway, please check your booking status in Schedule.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -377,8 +434,12 @@ class _PaymentScreenState extends State<PaymentScreen>
 
     final formattedAmount =
         NumberFormat.currency(locale: 'vi', symbol: 'đ').format(_amount);
-    final txText =
-        result.transactionId != null ? ' (Mã GD: ${result.transactionId})' : '';
+    final txText = result.transactionId != null
+        ? context.tr(
+            ' (Mã GD: ${result.transactionId})',
+            ' (Tx ID: ${result.transactionId})',
+          )
+        : '';
 
     setState(() {
       _transactionId = result.transactionId;
@@ -387,8 +448,11 @@ class _PaymentScreenState extends State<PaymentScreen>
 
     NotificationService().triggerLocalNotification(
       context: context,
-      title: 'Thanh Toán Thành Công! 🎉',
-      body: '${result.message} Đơn $_itemName ($formattedAmount)$txText',
+      title: context.tr('Thanh Toán Thành Công! 🎉', 'Payment Successful! 🎉'),
+      body: context.tr(
+        '${result.message} Đơn $_itemName ($formattedAmount)$txText',
+        '${result.message} Order $_itemName ($formattedAmount)$txText',
+      ),
       route: '/home',
     );
 
@@ -403,7 +467,9 @@ class _PaymentScreenState extends State<PaymentScreen>
       context: context,
       type: ToastificationType.error,
       style: ToastificationStyle.flatColored,
-      title: const Text('Thanh toán chưa hoàn tất'),
+      title: Text(
+        context.tr('Thanh toán chưa hoàn tất', 'Payment incomplete'),
+      ),
       description: Text(message),
       alignment: Alignment.topCenter,
       autoCloseDuration: const Duration(seconds: 4),
@@ -418,7 +484,10 @@ class _PaymentScreenState extends State<PaymentScreen>
     final displayMessage = (message != null && message.isNotEmpty)
         ? message
         : (_confirmationMessage ??
-            'Đơn đặt lịch $_bookingId đã được xác nhận.');
+            context.tr(
+              'Đơn đặt lịch $_bookingId đã được xác nhận.',
+              'Booking $_bookingId has been confirmed.',
+            ));
     final displayTxId = transactionId ?? _transactionId;
 
     showPaymentSuccessDialog(
@@ -446,6 +515,15 @@ class _PaymentScreenState extends State<PaymentScreen>
     final formattedAmount =
         NumberFormat.currency(locale: 'vi', symbol: 'đ').format(_amount);
 
+    final displayItemName = widget.customItemName ??
+        widget.item?.name ??
+        context.tr(
+          'Đơn đặt chỗ không gian nhiếp ảnh',
+          'Photography space booking',
+        );
+    final displayTimeSlot = widget.timeSlot ??
+        context.tr('Theo lịch đã chọn', 'Selected schedule');
+
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
@@ -455,7 +533,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           icon: Icon(Icons.arrow_back_rounded, color: context.textColor),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: const Text('Thanh Toán Đặt Chỗ'),
+        title: Text(context.tr('Thanh Toán Đặt Chỗ', 'Booking Payment')),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -466,14 +544,14 @@ class _PaymentScreenState extends State<PaymentScreen>
             children: [
               PaymentOrderSummaryCard(
                 bookingId: _bookingId,
-                itemName: _itemName,
+                itemName: displayItemName,
                 dateString: _dateString,
-                timeSlot: _timeSlot,
+                timeSlot: displayTimeSlot,
                 formattedAmount: formattedAmount,
               ),
               const SizedBox(height: 28),
               Text(
-                'CHỌN CỔNG THANH TOÁN',
+                context.tr('CHỌN CỔNG THANH TOÁN', 'SELECT PAYMENT GATEWAY'),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -482,8 +560,11 @@ class _PaymentScreenState extends State<PaymentScreen>
               ),
               const SizedBox(height: 12),
               PaymentMethodCard(
-                name: 'Cổng thanh toán VNPay',
-                subtitle: 'Thanh toán đặt cọc qua cổng VNPay Sandbox',
+                name: context.tr('Cổng thanh toán VNPay', 'VNPay Gateway'),
+                subtitle: context.tr(
+                  'Thanh toán đặt cọc qua cổng VNPay Sandbox',
+                  'Pay deposit via VNPay Sandbox gateway',
+                ),
                 icon: Icons.account_balance_rounded,
                 color: AppColors.info,
                 isSelected: _selectedPaymentMethod == 0,
@@ -491,7 +572,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               ),
               const SizedBox(height: 32),
               PrimaryButton(
-                text: 'XÁC NHẬN THANH TOÁN',
+                text: context.tr('XÁC NHẬN THANH TOÁN', 'CONFIRM PAYMENT'),
                 isLoading: _isProcessing,
                 onPressed: _handlePayment,
               ),

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -24,13 +25,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   int _totalItems = 0;
   int _unreadCount = 0;
 
-  final List<String> _filters = [
-    'Tất cả',
-    'Lịch đặt',
-    'Cộng đồng',
-    'Khuyến mãi',
-    'Hệ thống',
-  ];
+  List<String> _buildFilters(BuildContext context) => [
+        context.tr('Tất cả', 'All'),
+        context.tr('Lịch đặt', 'Bookings'),
+        context.tr('Cộng đồng', 'Community'),
+        context.tr('Khuyến mãi', 'Promotions'),
+        context.tr('Hệ thống', 'System'),
+      ];
 
   bool get _hasMore => _notifications.length < _totalItems;
 
@@ -138,8 +139,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       SnackBar(
         content: Text(
           ok
-              ? 'Đã đánh dấu tất cả thông báo là đã đọc!'
-              : 'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+              ? context.tr(
+                  'Đã đánh dấu tất cả thông báo là đã đọc!',
+                  'Marked all notifications as read!',
+                )
+              : context.tr(
+                  'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+                  'Unable to mark as read. Please try again.',
+                ),
         ),
         backgroundColor: ok ? AppColors.success : Colors.redAccent,
       ),
@@ -181,13 +188,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final localUnread = _notifications.where((n) => !n.isRead).length;
     final unreadCount = _unreadCount > localUnread ? _unreadCount : localUnread;
+    final filters = _buildFilters(context);
 
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
         backgroundColor: context.bgColor,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Trung Tâm Thông Báo'),
+        title: Text(context.tr('Trung Tâm Thông Báo', 'Notification Center')),
         actions: [
           if (unreadCount > 0)
             TextButton(
@@ -201,9 +209,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         color: AppColors.primary,
                       ),
                     )
-                  : const Text(
-                      'Đọc tất cả',
-                      style: TextStyle(
+                  : Text(
+                      context.tr('Đọc tất cả', 'Read all'),
+                      style: const TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -222,13 +230,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 scrollDirection: Axis.horizontal,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                itemCount: _filters.length,
+                itemCount: filters.length,
                 itemBuilder: (context, index) {
                   final isSelected = _selectedFilterIndex == index;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8.0),
                     child: ChoiceChip(
-                      label: Text(_filters[index]),
+                      label: Text(filters[index]),
                       selected: isSelected,
                       selectedColor: AppColors.primary,
                       backgroundColor: context.cardColor,
@@ -270,7 +278,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'Không thể tải thông báo.',
+                                context.tr(
+                                  'Không thể tải thông báo.',
+                                  'Unable to load notifications.',
+                                ),
                                 style: TextStyle(
                                   color: context.textSecColor,
                                   fontSize: 15,
@@ -283,7 +294,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     _loadNotifications(reset: true),
                                 icon:
                                     const Icon(Icons.refresh_rounded, size: 18),
-                                label: const Text('Thử lại'),
+                                label: Text(context.tr('Thử lại', 'Retry')),
                               ),
                             ],
                           ),
@@ -312,7 +323,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                             ),
                                             const SizedBox(height: 16),
                                             Text(
-                                              'Chưa có thông báo nào',
+                                              context.tr(
+                                                'Chưa có thông báo nào',
+                                                'No notifications yet',
+                                              ),
                                               style: TextStyle(
                                                 color: context.textSecColor,
                                                 fontSize: 16,
@@ -358,7 +372,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                                       strokeWidth: 2,
                                                     ),
                                                   )
-                                                : const Text('Tải thêm'),
+                                                : Text(
+                                                    context.tr(
+                                                      'Tải thêm',
+                                                      'Load more',
+                                                    ),
+                                                  ),
                                           ),
                                         ),
                                       );
@@ -495,7 +514,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         Row(
                           children: [
                             Text(
-                              'Xem chi tiết',
+                              context.tr('Xem chi tiết', 'View details'),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,

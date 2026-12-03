@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 
@@ -30,7 +31,10 @@ class ServiceSubscriptionEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Bạn chưa có gói dịch vụ nào đã đăng ký',
+            context.tr(
+              'Bạn chưa có gói dịch vụ nào đã đăng ký',
+              'You have no subscriptions yet',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 17,
@@ -40,7 +44,10 @@ class ServiceSubscriptionEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Hãy chọn mua một Gói Combo ở tab bên cạnh để tiết kiệm chi phí thuê Studio, Phòng tối và Thiết bị hàng tháng.',
+            context.tr(
+              'Hãy chọn mua một Gói Combo ở tab bên cạnh để tiết kiệm chi phí thuê Studio, Phòng tối và Thiết bị hàng tháng.',
+              'Choose a combo package in the other tab to save on monthly studio, darkroom and equipment rentals.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,
@@ -50,7 +57,7 @@ class ServiceSubscriptionEmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           PrimaryButton(
-            text: 'KHÁM PHÁ GÓI COMBO',
+            text: context.tr('KHÁM PHÁ GÓI COMBO', 'EXPLORE COMBO PACKAGES'),
             onPressed: onExplorePressed,
           ),
         ],

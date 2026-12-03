@@ -1,9 +1,13 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/utils/timezone_utils.dart';
 
 String? validateUsername(String? value) {
   final username = value?.trim() ?? '';
   if (!RegExp(r'^[A-Za-z0-9._-]{3,50}$').hasMatch(username)) {
-    return 'Tên đăng nhập phải có 3-50 ký tự: chữ, số, dấu chấm, gạch dưới hoặc gạch ngang';
+    return appTr(
+      'Tên đăng nhập phải có 3-50 ký tự: chữ, số, dấu chấm, gạch dưới hoặc gạch ngang',
+      'Username must be 3-50 characters: letters, numbers, dots, underscores, or hyphens',
+    );
   }
   return null;
 }
@@ -11,12 +15,12 @@ String? validateUsername(String? value) {
 String? validateEmailAddress(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) {
-    return 'Vui lòng nhập Email';
+    return appTr('Vui lòng nhập Email', 'Please enter your email');
   }
   if (email.length < 3 ||
       email.length > 255 ||
       !RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$').hasMatch(email)) {
-    return 'Email không hợp lệ';
+    return appTr('Email không hợp lệ', 'Invalid email address');
   }
   return null;
 }
@@ -140,7 +144,8 @@ class LoginResponse {
     final rawUser = json['user'];
     return LoginResponse(
       success: json['success'] == true,
-      message: json['message']?.toString() ?? 'Đăng nhập thành công',
+      message: json['message']?.toString() ??
+          appTr('Đăng nhập thành công', 'Signed in successfully'),
       token: json['token']?.toString(),
       expiresAtUtc:
           TimezoneUtils.parseUtcIsoDate(json['expiresAtUtc']?.toString()),

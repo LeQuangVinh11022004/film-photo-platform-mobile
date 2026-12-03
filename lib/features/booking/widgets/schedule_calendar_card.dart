@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
@@ -23,6 +24,7 @@ class ScheduleCalendarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     final daysInMonth =
         DateTime(currentMonth.year, currentMonth.month + 1, 0).day;
     final firstWeekdayOffset =
@@ -110,15 +112,43 @@ class ScheduleCalendarCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24),
-            const Row(
+            Row(
               children: [
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'CN'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T2'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T3'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T4'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T5'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T6'))),
-                Expanded(child: Center(child: _CalendarDayHeader(day: 'T7'))),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('CN', 'Sun')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T2', 'Mon')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T3', 'Tue')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T4', 'Wed')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T5', 'Thu')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T6', 'Fri')),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: _CalendarDayHeader(day: context.tr('T7', 'Sat')),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),

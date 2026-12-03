@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 
@@ -42,7 +43,7 @@ Future<void> showPaymentSuccessDialog({
             ),
             const SizedBox(height: 16),
             Text(
-              'Thanh Toán Thành Công!',
+              ctx.tr('Thanh Toán Thành Công!', 'Payment Successful!'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -70,7 +71,10 @@ Future<void> showPaymentSuccessDialog({
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Mã giao dịch: $transactionId',
+                  ctx.tr(
+                    'Mã giao dịch: $transactionId',
+                    'Transaction ID: $transactionId',
+                  ),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -92,7 +96,7 @@ Future<void> showPaymentSuccessDialog({
                 children: [
                   Flexible(
                     child: Text(
-                      'Tổng tiền đã trả:',
+                      ctx.tr('Tổng tiền đã trả:', 'Amount paid:'),
                       style:
                           TextStyle(fontSize: 13, color: context.textSecColor),
                       maxLines: 1,
@@ -122,8 +126,11 @@ Future<void> showPaymentSuccessDialog({
               width: double.infinity,
               child: PrimaryButton(
                 text: isPackagePurchase
-                    ? 'Xem Gói Đã Đăng Ký'
-                    : 'Hoàn tất & Về Trang chủ',
+                    ? ctx.tr('Xem Gói Đã Đăng Ký', 'View My Subscriptions')
+                    : ctx.tr(
+                        'Hoàn tất & Về Trang chủ',
+                        'Done & Go to Home',
+                      ),
                 onPressed: () {
                   Navigator.pop(ctx);
                   onConfirm();

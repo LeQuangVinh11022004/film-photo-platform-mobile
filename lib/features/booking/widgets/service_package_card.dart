@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/widgets/primary_button.dart';
@@ -56,9 +57,9 @@ class ServicePackageCard extends StatelessWidget {
                       gradient: AppColors.goldGradient,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
-                      'COMBO BÁN CHẠY NHẤT',
-                      style: TextStyle(
+                    child: Text(
+                      context.tr('COMBO BÁN CHẠY NHẤT', 'BESTSELLER COMBO'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -116,7 +117,7 @@ class ServicePackageCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Gói dịch vụ bao gồm:',
+                  context.tr('Gói dịch vụ bao gồm:', 'Package includes:'),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
@@ -170,7 +171,7 @@ class ServicePackageCard extends StatelessWidget {
                     Expanded(
                       flex: 3,
                       child: PrimaryButton(
-                        text: 'MUA GÓI COMBO',
+                        text: context.tr('MUA GÓI COMBO', 'BUY COMBO PACKAGE'),
                         onPressed: onPurchase,
                       ),
                     ),

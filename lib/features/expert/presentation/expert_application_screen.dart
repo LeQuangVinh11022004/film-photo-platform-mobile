@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -39,7 +40,10 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
 
   String? _requiredValidator(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Vui lòng điền thông tin này';
+      return context.tr(
+        'Vui lòng điền thông tin này',
+        'Please fill out this field',
+      );
     }
     return null;
   }
@@ -56,8 +60,13 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
           (uri.scheme != 'https' && uri.scheme != 'http') ||
           uri.host.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Portfolio phải là một đường dẫn URL hợp lệ.'),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Portfolio phải là một đường dẫn URL hợp lệ.',
+                'Portfolio must be a valid URL.',
+              ),
+            ),
           ),
         );
         return;
@@ -65,9 +74,12 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Hiện tại tài khoản Chuyên gia (Expert) được đăng ký riêng tại màn Tạo Tài Khoản với vai trò Expert.',
+          context.tr(
+            'Hiện tại tài khoản Chuyên gia (Expert) được đăng ký riêng tại màn Tạo Tài Khoản với vai trò Expert.',
+            'Expert accounts are currently registered directly on the Create Account screen with the Expert role.',
+          ),
         ),
       ),
     );
@@ -77,7 +89,9 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bgColor,
-      appBar: AppBar(title: const Text('Become an Expert')),
+      appBar: AppBar(
+        title: Text(context.tr('Become an Expert', 'Become an Expert')),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
@@ -90,29 +104,35 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
                   gradient: AppColors.primaryGradient,
                   borderRadius: BorderRadius.circular(24),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.workspace_premium_rounded,
                       color: Colors.white,
                       size: 36,
                     ),
-                    SizedBox(height: 14),
+                    const SizedBox(height: 14),
                     Text(
-                      'Chia sẻ kiến thức của bạn',
-                      style: TextStyle(
+                      context.tr(
+                        'Chia sẻ kiến thức của bạn',
+                        'Share Your Expertise',
+                      ),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'Trở thành một phần của cộng đồng chuyên gia '
-                      'nhiếp ảnh film và giúp nhiều người nâng cao '
-                      'kỹ năng của họ.',
-                      style: TextStyle(
+                      context.tr(
+                        'Trở thành một phần của cộng đồng chuyên gia '
+                        'nhiếp ảnh film và giúp nhiều người nâng cao '
+                        'kỹ năng của họ.',
+                        'Join our community of film photography experts and help others elevate their craft.',
+                      ),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,
                         height: 1.5,
@@ -123,27 +143,35 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
               ),
               const SizedBox(height: 24),
 
-              _buildSectionTitle('Thông tin cơ bản'),
+              _buildSectionTitle(
+                context.tr('Thông tin cơ bản', 'Basic Information'),
+              ),
               const SizedBox(height: 14),
 
-              _buildLabel('Họ và tên'),
+              _buildLabel(context.tr('Họ và tên', 'Full name')),
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 validator: _requiredValidator,
                 decoration: _inputDecoration(
-                  hint: 'Nhập họ tên của bạn',
+                  hint: context.tr(
+                    'Nhập họ tên của bạn',
+                    'Enter your full name',
+                  ),
                   icon: Icons.person_outline_rounded,
                 ),
               ),
               const SizedBox(height: 18),
 
-              _buildLabel('Lĩnh vực chuyên môn'),
+              _buildLabel(context.tr('Lĩnh vực chuyên môn', 'Specialty')),
               DropdownButtonFormField<String>(
                 initialValue: _selectedSpecialty,
                 isExpanded: true,
                 decoration: _inputDecoration(
-                  hint: 'Chọn lĩnh vực của bạn',
+                  hint: context.tr(
+                    'Chọn lĩnh vực của bạn',
+                    'Select your specialty',
+                  ),
                   icon: Icons.camera_alt_outlined,
                 ),
                 items: _specialties.map((specialty) {
@@ -154,7 +182,10 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
                 }).toList(),
                 validator: (value) {
                   if (value == null) {
-                    return 'Vui lòng chọn lĩnh vực chuyên môn';
+                    return context.tr(
+                      'Vui lòng chọn lĩnh vực chuyên môn',
+                      'Please select a specialty',
+                    );
                   }
                   return null;
                 },
@@ -166,22 +197,27 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
               ),
               const SizedBox(height: 18),
 
-              _buildLabel('Kinh nghiệm'),
+              _buildLabel(context.tr('Kinh nghiệm', 'Experience')),
               TextFormField(
                 controller: _experienceController,
                 validator: _requiredValidator,
                 maxLines: 2,
                 decoration: _inputDecoration(
-                  hint: 'Ví dụ: 5 năm chụp film, 2 năm tráng film...',
+                  hint: context.tr(
+                    'Ví dụ: 5 năm chụp film, 2 năm tráng film...',
+                    'E.g. 5 years shooting film, 2 years darkroom developing...',
+                  ),
                   icon: Icons.workspace_premium_outlined,
                 ),
               ),
               const SizedBox(height: 24),
 
-              _buildSectionTitle('Giới thiệu chuyên môn'),
+              _buildSectionTitle(
+                context.tr('Giới thiệu chuyên môn', 'Professional Bio'),
+              ),
               const SizedBox(height: 14),
 
-              _buildLabel('Giới thiệu bản thân'),
+              _buildLabel(context.tr('Giới thiệu bản thân', 'About yourself')),
               TextFormField(
                 controller: _introductionController,
                 validator: _requiredValidator,
@@ -189,15 +225,22 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
                 maxLines: 6,
                 maxLength: 1000,
                 decoration: _inputDecoration(
-                  hint:
-                      'Chia sẻ kinh nghiệm, thế mạnh và điều bạn '
-                      'có thể đóng góp cho cộng đồng...',
+                  hint: context.tr(
+                    'Chia sẻ kinh nghiệm, thế mạnh và điều bạn '
+                    'có thể đóng góp cho cộng đồng...',
+                    'Share your experience, strengths, and how you can contribute to the community...',
+                  ),
                   icon: Icons.edit_note_rounded,
                 ),
               ),
               const SizedBox(height: 18),
 
-              _buildLabel('Portfolio (không bắt buộc)'),
+              _buildLabel(
+                context.tr(
+                  'Portfolio (không bắt buộc)',
+                  'Portfolio (optional)',
+                ),
+              ),
               TextFormField(
                 controller: _portfolioController,
                 keyboardType: TextInputType.url,
@@ -208,8 +251,11 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Có thể thêm website cá nhân hoặc đường dẫn '
-                'portfolio để giới thiệu các tác phẩm của bạn.',
+                context.tr(
+                  'Có thể thêm website cá nhân hoặc đường dẫn '
+                  'portfolio để giới thiệu các tác phẩm của bạn.',
+                  'You can add your personal website or portfolio link to showcase your work.',
+                ),
                 style: TextStyle(
                   color: context.textSecColor,
                   fontSize: 12,
@@ -223,7 +269,9 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _submitApplication,
                   icon: const Icon(Icons.verified_user_outlined),
-                  label: const Text('Submit application'),
+                  label: Text(
+                    context.tr('Submit application', 'Submit application'),
+                  ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -238,7 +286,7 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(
-                  'Để sau',
+                  context.tr('Để sau', 'Maybe later'),
                   style: TextStyle(color: context.textSecColor),
                 ),
               ),

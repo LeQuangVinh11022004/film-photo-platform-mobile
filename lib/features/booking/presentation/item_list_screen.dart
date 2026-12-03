@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
@@ -257,6 +258,7 @@ class _ItemListScreenState extends State<ItemListScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     final filteredStudios = _filterItems(_studios);
     final filteredDarkrooms = _filterItems(_darkrooms);
     final filteredEquipments = _filterItems(_equipments);
@@ -277,7 +279,10 @@ class _ItemListScreenState extends State<ItemListScreen>
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
-          'Studio, Phòng Tối & Thiết Bị',
+          context.tr(
+            'Studio, Phòng Tối & Thiết Bị',
+            'Studios, Darkrooms & Equipment',
+          ),
           style: GoogleFonts.inter(
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -401,15 +406,15 @@ class _ItemListScreenState extends State<ItemListScreen>
     final IconData emptyIcon;
     switch (category) {
       case BookingCategory.studio:
-        categoryLabel = 'studio';
+        categoryLabel = context.tr('studio', 'studios');
         emptyIcon = Icons.camera_alt_outlined;
         break;
       case BookingCategory.darkroom:
-        categoryLabel = 'phòng tối';
+        categoryLabel = context.tr('phòng tối', 'darkrooms');
         emptyIcon = Icons.wb_twilight_rounded;
         break;
       case BookingCategory.equipment:
-        categoryLabel = 'thiết bị';
+        categoryLabel = context.tr('thiết bị', 'equipment');
         emptyIcon = Icons.photo_camera_back_outlined;
         break;
     }

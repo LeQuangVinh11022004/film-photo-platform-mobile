@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -32,16 +33,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final res = await _authService.forgotPassword(_emailController.text.trim());
     if (!mounted) return;
     setState(() => _isLoading = false);
+    final l10n = context.l10n;
 
     if (res['success'] == true) {
       toastification.show(
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đã gửi yêu cầu khôi phục'),
+        title: Text(l10n.forgotRequestSent),
         description: Text(
           res['message']?.toString() ??
-              'Vui lòng kiểm tra hộp thư email để nhận liên kết đặt lại mật khẩu.',
+              l10n.forgotCheckEmail,
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -53,9 +55,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể gửi yêu cầu'),
+        title: Text(l10n.forgotRequestFailed),
         description: Text(
-          res['message']?.toString() ?? 'Vui lòng thử lại sau.',
+          res['message']?.toString() ?? l10n.tryAgainLater,
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -74,6 +76,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
@@ -89,7 +92,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               child: IconButton(
                 icon: const Icon(Icons.arrow_back, size: 20),
-                tooltip: 'Quay lại Đăng nhập',
+                tooltip: l10n.backToLogin,
                 color: context.textColor,
                 onPressed: _navigateBack,
               ),
@@ -127,7 +130,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                   // Title & Description
                   Text(
-                    'Quên Mật Khẩu?',
+                    l10n.forgotTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,
@@ -138,7 +141,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Nhập địa chỉ email tài khoản của bạn để nhận liên kết đặt lại mật khẩu (hiệu lực 30 phút).',
+                    l10n.forgotDescription,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -152,16 +155,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   // Email Input
                   CustomTextField(
                     controller: _emailController,
-                    hintText: 'Nhập Email của bạn',
+                    hintText: l10n.forgotEmailHint,
                     prefixIcon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
-                    validator: validateEmailAddress,
+                    validator: (value) {
+                      if (validateEmailAddress(value) == null) return null;
+                      return (value?.trim().isEmpty ?? true)
+                          ? l10n.emailRequired
+                          : l10n.emailInvalid;
+                    },
                   ),
                   const SizedBox(height: 32),
 
                   // Primary Send Link Button
                   PrimaryButton(
-                    text: 'Gửi liên kết khôi phục',
+                    text: l10n.forgotSendLink,
                     isLoading: _isLoading,
                     onPressed: _handleSendResetLink,
                   ),
@@ -180,7 +188,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ),
                     child: Text(
-                      'Đã có mã token? Đặt lại mật khẩu',
+                      l10n.forgotHaveToken,
                       style: TextStyle(
                         color: context.textColor,
                         fontWeight: FontWeight.bold,
@@ -198,9 +206,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       const SizedBox(width: 6),
                       GestureDetector(
                         onTap: _navigateBack,
-                        child: const Text(
-                          'Quay lại Đăng nhập',
-                          style: TextStyle(
+                        child: Text(
+                          l10n.backToLogin,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,

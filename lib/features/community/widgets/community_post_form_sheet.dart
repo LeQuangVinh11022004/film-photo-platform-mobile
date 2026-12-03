@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:toastification/toastification.dart';
@@ -132,8 +133,13 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
     final remaining = _maxImages - _selectedImages.length;
     if (remaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bạn chỉ có thể đính kèm tối đa $_maxImages ảnh.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Bạn chỉ có thể đính kèm tối đa $_maxImages ảnh.',
+              'You can attach up to $_maxImages photos.',
+            ),
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -175,7 +181,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Đã thêm ${toAdd.length} ảnh (tối đa $_maxImages ảnh/bài đăng).',
+              context.tr(
+                'Đã thêm ${toAdd.length} ảnh (tối đa $_maxImages ảnh/bài đăng).',
+                'Added ${toAdd.length} photos (max $_maxImages photos/post).',
+              ),
             ),
           ),
         );
@@ -184,7 +193,12 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Không thể mở thư viện ảnh: $e'),
+          content: Text(
+            context.tr(
+              'Không thể mở thư viện ảnh: $e',
+              'Could not open photo library: $e',
+            ),
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -221,8 +235,13 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
     final content = _contentController.text.trim();
     if (title.isEmpty || title.length > 255 || content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nhập nội dung và tiêu đề tối đa 255 ký tự.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Nhập nội dung và tiêu đề tối đa 255 ký tự.',
+              'Please enter content and a title up to 255 characters.',
+            ),
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -231,8 +250,13 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
 
     if (content.length > _maxContentLength) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nội dung bài đăng tối đa $_maxContentLength ký tự.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Nội dung bài đăng tối đa $_maxContentLength ký tự.',
+              'Post content cannot exceed $_maxContentLength characters.',
+            ),
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -243,7 +267,12 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
       if (_selectedImages[i].captionController.text.trim().length > 500) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Chú thích ảnh #${i + 1} tối đa 500 ký tự.'),
+            content: Text(
+              context.tr(
+                'Chú thích ảnh #${i + 1} tối đa 500 ký tự.',
+                'Caption for photo #${i + 1} cannot exceed 500 characters.',
+              ),
+            ),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -266,8 +295,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
       final draft = _selectedImages[idx];
       if (!mounted) return;
       setState(() {
-        _submittingStatus =
-            'Đang kiểm tra định dạng ảnh ${step + 1}/${pendingUploadIndices.length}...';
+        _submittingStatus = context.tr(
+          'Đang kiểm tra định dạng ảnh ${step + 1}/${pendingUploadIndices.length}...',
+          'Checking image format ${step + 1}/${pendingUploadIndices.length}...',
+        );
       });
 
       final PreparedUploadImage preparedImage;
@@ -281,7 +312,12 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ảnh #${idx + 1}: ${e.message}'),
+            content: Text(
+              context.tr(
+                'Ảnh #${idx + 1}: ${e.message}',
+                'Photo #${idx + 1}: ${e.message}',
+              ),
+            ),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -297,7 +333,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Ảnh #${idx + 1} vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
+              context.tr(
+                'Ảnh #${idx + 1} vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
+                'Photo #${idx + 1} exceeds the 10MB limit. Please choose a smaller photo.',
+              ),
             ),
             backgroundColor: Colors.redAccent,
           ),
@@ -307,8 +346,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
 
       if (!mounted) return;
       setState(() {
-        _submittingStatus =
-            'Đang tải ảnh ${step + 1}/${pendingUploadIndices.length}...';
+        _submittingStatus = context.tr(
+          'Đang tải ảnh ${step + 1}/${pendingUploadIndices.length}...',
+          'Uploading photo ${step + 1}/${pendingUploadIndices.length}...',
+        );
       });
 
       final uploadResult = await widget.apiService.uploadPostImage(
@@ -324,7 +365,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
           SnackBar(
             content: Text(
               uploadResult['message']?.toString() ??
-                  'Không thể tải ảnh #${idx + 1} lên.',
+                  context.tr(
+                    'Không thể tải ảnh #${idx + 1} lên.',
+                    'Could not upload photo #${idx + 1}.',
+                  ),
             ),
             backgroundColor: Colors.redAccent,
           ),
@@ -337,7 +381,9 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
 
     if (!mounted) return;
     setState(() {
-      _submittingStatus = _isEditing ? 'Đang lưu bài đăng...' : 'Đang đăng bài...';
+      _submittingStatus = _isEditing
+          ? context.tr('Đang lưu bài đăng...', 'Saving post...')
+          : context.tr('Đang đăng bài...', 'Publishing post...');
     });
 
     final List<CommunityPostImageWriteRequestDTO> imageDtos = [];
@@ -382,9 +428,13 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể lưu bài đăng'),
+        title: Text(context.tr('Không thể lưu bài đăng', 'Could not save post')),
         description: Text(
-          res['message']?.toString() ?? 'Vui lòng kiểm tra lại kết nối.',
+          res['message']?.toString() ??
+              context.tr(
+                'Vui lòng kiểm tra lại kết nối.',
+                'Please check your connection.',
+              ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -414,13 +464,19 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.close_rounded, color: context.textColor),
-          tooltip: 'Đóng',
+          tooltip: context.tr('Đóng', 'Close'),
           onPressed: _isSubmitting ? null : () => Navigator.pop(context),
         ),
         title: Text(
           _isEditing
-              ? 'Chỉnh Sửa Bài Đăng Cộng Đồng'
-              : 'Đăng Bài Chia Sẻ Cộng Đồng',
+              ? context.tr(
+                  'Chỉnh Sửa Bài Đăng Cộng Đồng',
+                  'Edit Community Post',
+                )
+              : context.tr(
+                  'Đăng Bài Chia Sẻ Cộng Đồng',
+                  'Share Community Post',
+                ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -446,7 +502,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                 initialValue: _selectedCategory,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: 'Danh mục bài đăng',
+                  labelText: context.tr('Danh mục bài đăng', 'Post category'),
                   filled: true,
                   fillColor: context.cardColor,
                   border: OutlineInputBorder(
@@ -463,7 +519,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                       (c) => DropdownMenuItem(
                         value: c,
                         child: Text(
-                          c,
+                          CommunityPostResponseDTO.localizeCategoryOf(
+                            context,
+                            c,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -484,7 +543,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                 enabled: !_isSubmitting,
                 maxLength: 255,
                 decoration: InputDecoration(
-                  labelText: 'Tiêu đề bài đăng',
+                  labelText: context.tr('Tiêu đề bài đăng', 'Post title'),
                   counterText: '',
                   filled: true,
                   fillColor: context.cardColor,
@@ -506,7 +565,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                 minLines: 6,
                 maxLines: 12,
                 decoration: InputDecoration(
-                  labelText: 'Nội dung chia sẻ cùng cộng đồng...',
+                  labelText: context.tr(
+                    'Nội dung chia sẻ cùng cộng đồng...',
+                    'Share your thoughts with the community...',
+                  ),
                   alignLabelWithHint: true,
                   filled: true,
                   fillColor: context.cardColor,
@@ -525,7 +587,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Ảnh đính kèm (${_selectedImages.length}/$_maxImages)',
+                    context.tr(
+                      'Ảnh đính kèm (${_selectedImages.length}/$_maxImages)',
+                      'Attached photos (${_selectedImages.length}/$_maxImages)',
+                    ),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -541,9 +606,9 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
-                        'Xóa tất cả',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('Xóa tất cả', 'Clear all'),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -574,8 +639,14 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                     Flexible(
                       child: Text(
                         _selectedImages.isEmpty
-                            ? 'Chọn nhiều ảnh từ thư viện'
-                            : 'Thêm ảnh từ thư viện (${_maxImages - _selectedImages.length} còn lại)',
+                            ? context.tr(
+                                'Chọn nhiều ảnh từ thư viện',
+                                'Select multiple photos from gallery',
+                              )
+                            : context.tr(
+                                'Thêm ảnh từ thư viện (${_maxImages - _selectedImages.length} còn lại)',
+                                'Add photos from gallery (${_maxImages - _selectedImages.length} left)',
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -585,7 +656,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Hỗ trợ JPG, PNG, WEBP (ảnh định dạng khác sẽ tự động chuyển đổi sang PNG trước khi tải lên).',
+                context.tr(
+                  'Hỗ trợ JPG, PNG, WEBP (ảnh định dạng khác sẽ tự động chuyển đổi sang PNG trước khi tải lên).',
+                  'Supports JPG, PNG, WEBP (other formats are automatically converted to PNG before upload).',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: context.textSecColor,
@@ -650,7 +724,9 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                     ],
                   )
                 : Text(
-                    _isEditing ? 'Lưu Thay Đổi' : 'Đăng Bài Ngay',
+                    _isEditing
+                        ? context.tr('Lưu Thay Đổi', 'Save Changes')
+                        : context.tr('Đăng Bài Ngay', 'Publish Now'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -722,7 +798,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    'Ảnh #${index + 1}',
+                    context.tr('Ảnh #${index + 1}', 'Photo #${index + 1}'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -740,7 +816,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                     if (index > 0)
                       _buildImageOverlayAction(
                         icon: Icons.arrow_upward_rounded,
-                        tooltip: 'Đưa ảnh lên trước',
+                        tooltip: context.tr(
+                          'Đưa ảnh lên trước',
+                          'Move photo earlier',
+                        ),
                         onPressed: _isSubmitting
                             ? null
                             : () => _moveImage(index, index - 1),
@@ -749,7 +828,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                       const SizedBox(width: 6),
                       _buildImageOverlayAction(
                         icon: Icons.arrow_downward_rounded,
-                        tooltip: 'Đưa ảnh xuống sau',
+                        tooltip: context.tr(
+                          'Đưa ảnh xuống sau',
+                          'Move photo later',
+                        ),
                         onPressed: _isSubmitting
                             ? null
                             : () => _moveImage(index, index + 1),
@@ -758,7 +840,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                     const SizedBox(width: 6),
                     _buildImageOverlayAction(
                       icon: Icons.close_rounded,
-                      tooltip: 'Xóa ảnh',
+                      tooltip: context.tr('Xóa ảnh', 'Remove photo'),
                       onPressed:
                           _isSubmitting ? null : () => _removeImageAt(index),
                     ),
@@ -773,7 +855,10 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
             enabled: !_isSubmitting,
             maxLength: 500,
             decoration: InputDecoration(
-              labelText: 'Chú thích ảnh #${index + 1} (tùy chọn)',
+              labelText: context.tr(
+                'Chú thích ảnh #${index + 1} (tùy chọn)',
+                'Caption for photo #${index + 1} (optional)',
+              ),
               counterText: '',
               filled: true,
               fillColor: context.inputColor,

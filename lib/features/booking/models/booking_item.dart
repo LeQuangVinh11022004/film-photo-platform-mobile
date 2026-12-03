@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'booking_api_models.dart';
 
 enum BookingCategory { studio, darkroom, equipment }
@@ -69,7 +70,8 @@ class BookingItem {
     this.parentSpaceName,
   });
 
-  String get ratingLabel => rating > 0 ? rating.toStringAsFixed(1) : 'Chưa rõ';
+  String get ratingLabel =>
+      rating > 0 ? rating.toStringAsFixed(1) : appTr('Chưa rõ', 'N/A');
 
   /// Điểm độ phổ biến dựa trên lượt đánh giá, điểm đánh giá và lượt đặt.
   double get popularityScore =>
@@ -116,11 +118,11 @@ class BookingItem {
   String get categoryName {
     switch (category) {
       case BookingCategory.studio:
-        return 'Phòng chụp Studio';
+        return appTr('Phòng chụp Studio', 'Photo Studio');
       case BookingCategory.darkroom:
-        return 'Phòng tối (Darkroom)';
+        return appTr('Phòng tối (Darkroom)', 'Darkroom');
       case BookingCategory.equipment:
-        return 'Trang thiết bị';
+        return appTr('Trang thiết bị', 'Equipment');
     }
   }
 
@@ -167,8 +169,16 @@ class BookingItem {
 
     if (parsedAmenities.isEmpty) {
       parsedAmenities = isDarkroom
-          ? ['Máy rọi Enlarger', 'Hóa chất chuẩn', 'Đèn an toàn']
-          : ['Đèn Studio chuyên dụng', 'Điều hòa', 'Wifi tốc độ cao'];
+          ? [
+              appTr('Máy rọi Enlarger', 'Enlarger'),
+              appTr('Hóa chất chuẩn', 'Standard chemicals'),
+              appTr('Đèn an toàn', 'Safelight'),
+            ]
+          : [
+              appTr('Đèn Studio chuyên dụng', 'Professional studio lighting'),
+              appTr('Điều hòa', 'Air conditioning'),
+              appTr('Wifi tốc độ cao', 'High-speed Wi-Fi'),
+            ];
     }
 
     // Available slots parsing
@@ -187,17 +197,29 @@ class BookingItem {
 
     return BookingItem(
       id: json['resourceId'] ?? '',
-      name: name.isNotEmpty ? name : (isDarkroom ? 'Phòng tối Film' : 'Studio Chụp Ảnh'),
+      name: name.isNotEmpty
+          ? name
+          : (isDarkroom
+                ? appTr('Phòng tối Film', 'Film Darkroom')
+                : appTr('Studio Chụp Ảnh', 'Photo Studio')),
       category: isDarkroom ? BookingCategory.darkroom : BookingCategory.studio,
-      location: address.isNotEmpty ? address : 'Hồ Chí Minh, Việt Nam',
+      location: address.isNotEmpty
+          ? address
+          : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: calculatedHourlyRate > 0 ? calculatedHourlyRate : (isDarkroom ? 180000 : 250000),
       rating: 0,
       imageUrl: mainImage,
       description: description.isNotEmpty
           ? description
           : (details != null && details['artisticStyle'] != null && details['artisticStyle'].toString().isNotEmpty
-              ? 'Phong cách: ${details['artisticStyle']}. ${details['usagePolicies'] ?? ''}'
-              : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.'),
+              ? appTr(
+                  'Phong cách: ${details['artisticStyle']}. ${details['usagePolicies'] ?? ''}',
+                  'Style: ${details['artisticStyle']}. ${details['usagePolicies'] ?? ''}',
+                )
+              : appTr(
+                  'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
+                  'Professional space for film photography artists.',
+                )),
       amenities: parsedAmenities,
       previewImages: previews,
       isFavorite: false,
@@ -236,19 +258,26 @@ class BookingItem {
 
     return BookingItem(
       id: dto.equipmentId,
-      name: dto.name.isNotEmpty ? dto.name : 'Thiết bị film',
+      name: dto.name.isNotEmpty
+          ? dto.name
+          : appTr('Thiết bị film', 'Film Equipment'),
       category: BookingCategory.equipment,
-      location: spaceName.isNotEmpty ? 'Thuộc: $spaceName' : 'Thiết bị cho thuê',
+      location: spaceName.isNotEmpty
+          ? appTr('Thuộc: $spaceName', 'At: $spaceName')
+          : appTr('Thiết bị cho thuê', 'Rental Equipment'),
       pricePerHour: price,
       rating: 0,
       imageUrl: resolvedImage,
       description: description.isNotEmpty
           ? description
-          : 'Thiết bị ${dto.category} cho thuê${variant.isNotEmpty ? ' - $variant' : ''}.',
+          : appTr(
+              'Thiết bị ${dto.category} cho thuê${variant.isNotEmpty ? ' - $variant' : ''}.',
+              '${dto.category} equipment for rent${variant.isNotEmpty ? ' - $variant' : ''}.',
+            ),
       amenities: [
         if (dto.category.isNotEmpty) dto.category,
         if (variant.isNotEmpty) variant,
-        'Số lượng: ${dto.quantityTotal}',
+        appTr('Số lượng: ${dto.quantityTotal}', 'Quantity: ${dto.quantityTotal}'),
       ],
       previewImages: [resolvedImage],
       parentSpaceId: dto.spaceId.isNotEmpty ? dto.spaceId : null,

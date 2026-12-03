@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 
@@ -186,7 +187,9 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         break;
       case 5:
         list = list
-            .where((p) => p.authorRole.toLowerCase().contains('chuyên gia'))
+            .where((p) =>
+                p.authorRole.toLowerCase().contains('chuyên gia') ||
+                p.authorRole.toLowerCase().contains('expert'))
             .toList();
         break;
     }
@@ -230,9 +233,16 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
         title: Text(
-          isEditing ? 'Đã cập nhật bài viết!' : 'Đã xuất bản bài chia sẻ!',
+          isEditing
+              ? context.tr('Đã cập nhật bài viết!', 'Article updated!')
+              : context.tr('Đã xuất bản bài chia sẻ!', 'Article published!'),
         ),
-        description: Text('Bài viết "$savedTitle" đã hiển thị trên diễn đàn.'),
+        description: Text(
+          context.tr(
+            'Bài viết "$savedTitle" đã hiển thị trên diễn đàn.',
+            'Article "$savedTitle" is now live on the forum.',
+          ),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -326,7 +336,14 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
       if (!mounted) return;
       if (loaded == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể tải chi tiết bài viết.')),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Không thể tải chi tiết bài viết.',
+                'Could not load article details.',
+              ),
+            ),
+          ),
         );
         return;
       }
@@ -353,19 +370,24 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa bài viết chuyên môn?'),
+        title: Text(
+          ctx.tr('Xóa bài viết chuyên môn?', 'Delete expert article?'),
+        ),
         content: Text(
-          'Bạn có chắc muốn xóa bài viết "${post.title}" khỏi diễn đàn?',
+          ctx.tr(
+            'Bạn có chắc muốn xóa bài viết "${post.title}" khỏi diễn đàn?',
+            'Are you sure you want to remove "${post.title}" from the forum?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(ctx.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text('Xóa bài'),
+            child: Text(ctx.tr('Xóa bài', 'Delete')),
           ),
         ],
       ),
@@ -381,7 +403,7 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đã xóa bài viết'),
+        title: Text(context.tr('Đã xóa bài viết', 'Article deleted')),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -391,7 +413,9 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể xóa bài viết'),
+        title: Text(
+          context.tr('Không thể xóa bài viết', 'Could not delete article'),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -417,7 +441,7 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Diễn đàn Chuyên gia',
+                          context.tr('Diễn đàn Chuyên gia', 'Expert Forum'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -428,7 +452,10 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Chia sẻ bài viết chuyên sâu & hỗ trợ cộng đồng film',
+                          context.tr(
+                            'Chia sẻ bài viết chuyên sâu & hỗ trợ cộng đồng film',
+                            'Share in-depth articles & support the film community',
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -454,9 +481,9 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
                       ),
                     ),
                     icon: const Icon(Icons.edit_square, size: 18),
-                    label: const Text(
-                      'Viết bài',
-                      style: TextStyle(
+                    label: Text(
+                      context.tr('Viết bài', 'Write'),
+                      style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
@@ -490,14 +517,20 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
           children: [
             Expanded(
               child: _ModeTabButton(
-                label: 'Thảo luận cộng đồng',
+                label: context.tr(
+                  'Thảo luận cộng đồng',
+                  'Community Discussions',
+                ),
                 selected: _tabIndex == 0,
                 onTap: () => setState(() => _tabIndex = 0),
               ),
             ),
             Expanded(
               child: _ModeTabButton(
-                label: 'Bài chuyên môn ($_mineTotal)',
+                label: context.tr(
+                  'Bài chuyên môn ($_mineTotal)',
+                  'My Articles ($_mineTotal)',
+                ),
                 selected: _tabIndex == 1,
                 onTap: () {
                   setState(() => _tabIndex = 1);
@@ -543,8 +576,14 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
               decoration: InputDecoration(
                 filled: false,
                 hintText: _tabIndex == 0
-                    ? 'Tìm chủ đề, câu hỏi kỹ thuật, tác giả...'
-                    : 'Tìm trong bài viết chuyên môn của bạn...',
+                    ? context.tr(
+                        'Tìm chủ đề, câu hỏi kỹ thuật, tác giả...',
+                        'Search topics, technical questions, authors...',
+                      )
+                    : context.tr(
+                        'Tìm trong bài viết chuyên môn của bạn...',
+                        'Search your expert articles...',
+                      ),
                 hintStyle: TextStyle(color: context.textSecColor, fontSize: 13),
                 prefixIcon: Icon(
                   Icons.search_rounded,
@@ -592,7 +631,12 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
               itemBuilder: (context, index) {
                 final isSelected = _selectedFilterIndex == index;
                 return ChoiceChip(
-                  label: Text(_filters[index]),
+                  label: Text(
+                    CommunityPostResponseDTO.localizeCategoryOf(
+                      context,
+                      _filters[index],
+                    ),
+                  ),
                   selected: isSelected,
                   showCheckmark: false,
                   selectedColor: _accent,
@@ -636,9 +680,12 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         child: TextButton.icon(
           onPressed: () => _loadFeed(),
           icon: const Icon(Icons.refresh_rounded, color: _accent),
-          label: const Text(
-            'Không thể tải diễn đàn. Nhấn để thử lại.',
-            style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+          label: Text(
+            context.tr(
+              'Không thể tải diễn đàn. Nhấn để thử lại.',
+              'Could not load forum. Tap to retry.',
+            ),
+            style: const TextStyle(color: _accent, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -660,7 +707,10 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              'Chưa có bài thảo luận phù hợp',
+              context.tr(
+                'Chưa có bài thảo luận phù hợp',
+                'No matching discussions found',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -670,7 +720,10 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Hãy là chuyên gia đầu tiên mở chủ đề chia sẻ kiến thức nhiếp ảnh film.',
+              context.tr(
+                'Hãy là chuyên gia đầu tiên mở chủ đề chia sẻ kiến thức nhiếp ảnh film.',
+                'Be the first expert to start a film photography discussion.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(color: context.textSecColor, fontSize: 13),
             ),
@@ -706,7 +759,7 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
               totalPages: totalPages,
               totalItems: totalItems,
               pageSize: _pageSize,
-              itemLabel: 'bài thảo luận',
+              itemLabel: context.tr('bài thảo luận', 'discussions'),
               onPageChanged: (newPage) {
                 if (_scrollController.hasClients) {
                   _scrollController.animateTo(
@@ -744,9 +797,12 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
         child: TextButton.icon(
           onPressed: () => _loadMyPosts(),
           icon: const Icon(Icons.refresh_rounded, color: _accent),
-          label: const Text(
-            'Không thể tải bài viết của bạn. Nhấn để thử lại.',
-            style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
+          label: Text(
+            context.tr(
+              'Không thể tải bài viết của bạn. Nhấn để thử lại.',
+              'Could not load your articles. Tap to retry.',
+            ),
+            style: const TextStyle(color: _accent, fontWeight: FontWeight.w700),
           ),
         ),
       );
@@ -775,7 +831,10 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Chưa có bài viết chuyên môn nào',
+              context.tr(
+                'Chưa có bài viết chuyên môn nào',
+                'No expert articles yet',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 17,
@@ -785,7 +844,10 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Xuất bản hướng dẫn chụp film, công thức tráng phòng tối hoặc đánh giá thiết bị cho cộng đồng.',
+              context.tr(
+                'Xuất bản hướng dẫn chụp film, công thức tráng phòng tối hoặc đánh giá thiết bị cho cộng đồng.',
+                'Publish film photography guides, darkroom recipes, or gear reviews for the community.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -805,9 +867,9 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
                 ),
               ),
               icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'Tạo Bài Viết Chuyên Gia',
-                style: TextStyle(fontWeight: FontWeight.w700),
+              label: Text(
+                context.tr('Tạo Bài Viết Chuyên Gia', 'Create Expert Article'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           ],
@@ -841,7 +903,7 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
               totalPages: totalPages,
               totalItems: totalItems,
               pageSize: _pageSize,
-              itemLabel: 'bài viết',
+              itemLabel: context.tr('bài viết', 'articles'),
               onPageChanged: (newPage) {
                 if (isLocalPaged) {
                   setState(() => _minePage = newPage);
@@ -997,7 +1059,7 @@ class _ExpertForumPostCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${isExpertAuthor ? 'Chuyên gia' : 'Photographer'} • ${post.timeAgo}',
+                          '${isExpertAuthor ? context.tr('Chuyên gia', 'Expert') : context.tr('Photographer', 'Photographer')} • ${post.timeAgo}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1020,7 +1082,10 @@ class _ExpertForumPostCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        post.category,
+                        CommunityPostResponseDTO.localizeCategoryOf(
+                          context,
+                          post.category,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1127,8 +1192,11 @@ class _ExpertForumPostCard extends StatelessWidget {
                         icon: const Icon(Icons.forum_outlined, size: 16),
                         label: Text(
                           post.commentsCount == 0
-                              ? 'Phản hồi đầu tiên'
-                              : 'Thảo luận (${post.commentsCount})',
+                              ? context.tr('Phản hồi đầu tiên', 'First reply')
+                              : context.tr(
+                                  'Thảo luận (${post.commentsCount})',
+                                  'Discuss (${post.commentsCount})',
+                                ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1203,8 +1271,14 @@ class _ExpertMyArticleCard extends StatelessWidget {
                       ),
                       child: Text(
                         (post.category != null && post.category!.isNotEmpty)
-                            ? post.category!
-                            : 'Chia sẻ Chuyên gia',
+                            ? CommunityPostResponseDTO.localizeCategoryOf(
+                                context,
+                                post.category!,
+                              )
+                            : context.tr(
+                                'Chia sẻ Chuyên gia',
+                                'Expert Insights',
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -1316,7 +1390,10 @@ class _ExpertMyArticleCard extends StatelessWidget {
                     children: [
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Chỉnh sửa bài viết',
+                        tooltip: context.tr(
+                          'Chỉnh sửa bài viết',
+                          'Edit article',
+                        ),
                         onPressed: onEditTap,
                         icon: const Icon(
                           Icons.edit_outlined,
@@ -1326,7 +1403,7 @@ class _ExpertMyArticleCard extends StatelessWidget {
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        tooltip: 'Xóa bài viết',
+                        tooltip: context.tr('Xóa bài viết', 'Delete article'),
                         onPressed: onDeleteTap,
                         icon: const Icon(
                           Icons.delete_outline_rounded,

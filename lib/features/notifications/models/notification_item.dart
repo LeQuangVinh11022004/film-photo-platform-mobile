@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/utils/timezone_utils.dart';
 
 enum NotificationType { booking, community, promo, system }
@@ -43,7 +44,7 @@ class NotificationItem {
 
     return NotificationItem(
       id: json['notificationId']?.toString() ?? '',
-      title: json['title']?.toString() ?? 'Thông báo',
+      title: json['title']?.toString() ?? appTr('Thông báo', 'Notification'),
       body: json['message']?.toString() ?? '',
       createdAt: TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()),
       readAt: TimezoneUtils.parseUtcIsoDate(json['readAt']?.toString()),
@@ -95,12 +96,31 @@ class NotificationItem {
 
   String get timeAgo {
     final ts = createdAt;
-    if (ts == null) return _fallbackTimeAgo;
+    if (ts == null) {
+      return _fallbackTimeAgo == 'Vừa xong'
+          ? appTr('Vừa xong', 'Just now')
+          : _fallbackTimeAgo;
+    }
     final diff = DateTime.now().difference(ts.toLocal());
-    if (diff.inMinutes < 1) return 'Vừa xong';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
-    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
-    if (diff.inDays < 30) return '${diff.inDays} ngày trước';
+    if (diff.inMinutes < 1) return appTr('Vừa xong', 'Just now');
+    if (diff.inMinutes < 60) {
+      return appTr(
+        '${diff.inMinutes} phút trước',
+        '${diff.inMinutes} min ago',
+      );
+    }
+    if (diff.inHours < 24) {
+      return appTr(
+        '${diff.inHours} giờ trước',
+        diff.inHours == 1 ? '1 hr ago' : '${diff.inHours} hrs ago',
+      );
+    }
+    if (diff.inDays < 30) {
+      return appTr(
+        '${diff.inDays} ngày trước',
+        diff.inDays == 1 ? '1 day ago' : '${diff.inDays} days ago',
+      );
+    }
     final local = TimezoneUtils.vietnamTime(ts);
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
@@ -108,13 +128,13 @@ class NotificationItem {
   String get typeName {
     switch (type) {
       case NotificationType.booking:
-        return 'Lịch đặt';
+        return appTr('Lịch đặt', 'Bookings');
       case NotificationType.community:
-        return 'Cộng đồng';
+        return appTr('Cộng đồng', 'Community');
       case NotificationType.promo:
-        return 'Khuyến mãi';
+        return appTr('Khuyến mãi', 'Promotions');
       case NotificationType.system:
-        return 'Hệ thống';
+        return appTr('Hệ thống', 'System');
     }
   }
 

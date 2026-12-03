@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../features/notifications/models/notification_item.dart';
@@ -70,12 +71,14 @@ class NotificationService {
       final AndroidNotificationDetails androidDetails =
           AndroidNotificationDetails(
         'film_platform_booking_channel_v2',
-        'Lịch Đặt Chỗ Film Platform',
-        channelDescription:
-            'Thông báo hệ thống cho lịch đặt studio, phòng tối và thiết bị',
+        appTr('Lịch Đặt Chỗ Film Platform', 'Film Platform Bookings'),
+        channelDescription: appTr(
+          'Thông báo hệ thống cho lịch đặt studio, phòng tối và thiết bị',
+          'System notifications for studio, darkroom, and equipment bookings',
+        ),
         importance: Importance.max,
         priority: Priority.high,
-        ticker: 'Lịch đặt chỗ mới',
+        ticker: appTr('Lịch đặt chỗ mới', 'New booking'),
         playSound: true,
         enableVibration: true,
         visibility: NotificationVisibility.public,

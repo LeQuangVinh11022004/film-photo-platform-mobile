@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/utils/timezone_utils.dart';
 
 class SpaceReviewResponseDTO {
@@ -39,7 +40,9 @@ class SpaceReviewResponseDTO {
       reviewId: json['reviewId']?.toString() ?? '',
       bookingId: json['bookingId']?.toString() ?? '',
       customerUserId: json['customerUserId']?.toString() ?? '',
-      customerName: json['customerName']?.toString() ?? 'Nhiếp ảnh gia',
+      customerName:
+          json['customerName']?.toString() ??
+          appTr('Nhiếp ảnh gia', 'Photographer'),
       providerUserId: json['providerUserId']?.toString(),
       spaceType: json['spaceType']?.toString() ?? 'STUDIO',
       spaceId: json['spaceId']?.toString() ?? '',
@@ -58,10 +61,16 @@ class SpaceReviewResponseDTO {
 
   static String formatTimeAgo(DateTime dateTime) {
     final diff = DateTime.now().difference(dateTime.toLocal());
-    if (diff.inMinutes < 1) return 'Vừa xong';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
-    if (diff.inHours < 24) return '${diff.inHours} giờ trước';
-    if (diff.inDays < 30) return '${diff.inDays} ngày trước';
+    if (diff.inMinutes < 1) return appTr('Vừa xong', 'Just now');
+    if (diff.inMinutes < 60) {
+      return appTr('${diff.inMinutes} phút trước', '${diff.inMinutes}m ago');
+    }
+    if (diff.inHours < 24) {
+      return appTr('${diff.inHours} giờ trước', '${diff.inHours}h ago');
+    }
+    if (diff.inDays < 30) {
+      return appTr('${diff.inDays} ngày trước', '${diff.inDays}d ago');
+    }
     final local = TimezoneUtils.vietnamTime(dateTime);
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }

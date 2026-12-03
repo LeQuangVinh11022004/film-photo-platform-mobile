@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/services/app_data_sync_service.dart';
@@ -34,10 +35,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _name = 'Người dùng';
+  static const String _defaultNameVi = 'Người dùng';
+  static const String _defaultPhotographerRoleVi =
+      'Nhiếp ảnh gia (Photographer)';
+  static const String _defaultExpertRoleVi = 'Chuyên gia (Film Expert)';
+  static const String _defaultPhotographerBioVi =
+      'Nhiếp ảnh gia chuyên nghiệp đam mê chất phim Analog 35mm & Medium Format.';
+  static const String _defaultExpertBioVi =
+      'Chuyên gia Nhiếp ảnh Film & Phòng tối — hướng dẫn kỹ thuật tráng rọi và đo sáng.';
+
+  String _name = _defaultNameVi;
   String _phone = '';
   String _email = '';
-  String _roleLabel = 'Nhiếp ảnh gia (Photographer)';
+  String _roleLabel = _defaultPhotographerRoleVi;
   bool _isExpertRole = false;
   int _totalBookingsCount = 0;
   int _totalSubscriptionsCount = 0;
@@ -45,9 +55,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<CommunityPostResponseDTO> _loadedMyCommunityPosts = [];
   List<SpaceReviewResponseDTO> _loadedSpaceReviews = [];
   Map<String, BookingItem> _loadedSpacesById = {};
-  String _bio =
-      'Nhiếp ảnh gia chuyên nghiệp đam mê chất phim Analog 35mm & Medium Format.';
+  String _bio = _defaultPhotographerBioVi;
   String _avatarUrl = '';
+
+  String _localizedName(BuildContext context) =>
+      _name == _defaultNameVi ? context.tr(_defaultNameVi, 'User') : _name;
+
+  String _localizedRoleLabel(BuildContext context) {
+    if (_roleLabel == _defaultExpertRoleVi) {
+      return context.tr(_defaultExpertRoleVi, 'Expert (Film Expert)');
+    }
+    if (_roleLabel == _defaultPhotographerRoleVi) {
+      return context.tr(_defaultPhotographerRoleVi, 'Photographer');
+    }
+    return _roleLabel;
+  }
+
+  String _localizedBio(BuildContext context) {
+    if (_bio == _defaultExpertBioVi) {
+      return context.tr(
+        _defaultExpertBioVi,
+        'Film Photography & Darkroom Expert — mentoring film developing, printing, and metering.',
+      );
+    }
+    if (_bio == _defaultPhotographerBioVi) {
+      return context.tr(
+        _defaultPhotographerBioVi,
+        'Professional photographer passionate about 35mm & Medium Format analog film.',
+      );
+    }
+    return _bio;
+  }
 
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -76,11 +114,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final rawRole = user.role.trim().toUpperCase();
       if (rawRole.contains('EXPERT')) {
         _isExpertRole = true;
-        _roleLabel = 'Chuyên gia (Film Expert)';
-        _bio =
-            'Chuyên gia Nhiếp ảnh Film & Phòng tối — hướng dẫn kỹ thuật tráng rọi và đo sáng.';
+        _roleLabel = _defaultExpertRoleVi;
+        _bio = _defaultExpertBioVi;
       } else {
-        _roleLabel = 'Nhiếp ảnh gia (Photographer)';
+        _roleLabel = _defaultPhotographerRoleVi;
       }
     }
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
@@ -216,7 +253,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       debugPrint('Không thể tải thông tin hồ sơ: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể tải đầy đủ thông tin hồ sơ.')),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Không thể tải đầy đủ thông tin hồ sơ.',
+              'Unable to load complete profile information.',
+            ),
+          ),
+        ),
       );
     }
   }
@@ -236,16 +280,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined,
                     color: AppColors.primary),
-                title: const Text('Tải ảnh đại diện mới từ thiết bị'),
+                title: Text(
+                  sheetCtx.tr(
+                    'Tải ảnh đại diện mới từ thiết bị',
+                    'Upload a new avatar from device',
+                  ),
+                ),
                 onTap: () => Navigator.pop(sheetCtx, 'upload'),
               ),
               if (_avatarUrl != _defaultAvatarUrl && _avatarUrl.isNotEmpty)
                 ListTile(
                   leading: const Icon(Icons.delete_outline_rounded,
                       color: Colors.redAccent),
-                  title: const Text(
-                    'Xóa ảnh đại diện hiện tại',
-                    style: TextStyle(color: Colors.redAccent),
+                  title: Text(
+                    sheetCtx.tr(
+                      'Xóa ảnh đại diện hiện tại',
+                      'Remove current avatar',
+                    ),
+                    style: const TextStyle(color: Colors.redAccent),
                   ),
                   onTap: () => Navigator.pop(sheetCtx, 'delete'),
                 ),
@@ -263,8 +315,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (res['success'] == true) {
         setState(() => _avatarUrl = _defaultAvatarUrl);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã xóa ảnh đại diện!'),
+          SnackBar(
+            content: Text(
+              context.tr('Đã xóa ảnh đại diện!', 'Avatar removed!'),
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -272,7 +326,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['message']?.toString() ?? 'Không thể xóa ảnh đại diện.',
+              res['message']?.toString() ??
+                  context.tr(
+                    'Không thể xóa ảnh đại diện.',
+                    'Unable to remove avatar.',
+                  ),
             ),
             backgroundColor: Colors.redAccent,
           ),
@@ -283,7 +341,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final pickedPath = await DeviceImagePicker.pickImageFromDevice(
       context,
-      title: 'Chọn Ảnh Đại Diện Từ Thiết Bị',
+      title: context.tr(
+        'Chọn Ảnh Đại Diện Từ Thiết Bị',
+        'Select Avatar From Device',
+      ),
     );
     if (!mounted || pickedPath == null || pickedPath.isEmpty) return;
 
@@ -293,8 +354,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         SafeNetworkImage.extractLocalFilePath(pickedPath) ?? pickedPath;
     if (localPath.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Không tìm thấy ảnh đã chọn. Vui lòng chọn lại.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Không tìm thấy ảnh đã chọn. Vui lòng chọn lại.',
+              'Selected image not found. Please pick again.',
+            ),
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -314,8 +380,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Đã tải lên và cập nhật ảnh đại diện thành công!'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Đã tải lên và cập nhật ảnh đại diện thành công!',
+              'Avatar uploaded and updated successfully!',
+            ),
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -323,7 +394,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            uploadRes['message']?.toString() ?? 'Không thể tải ảnh đại diện.',
+            uploadRes['message']?.toString() ??
+                context.tr(
+                  'Không thể tải ảnh đại diện.',
+                  'Unable to upload avatar.',
+                ),
           ),
           backgroundColor: Colors.redAccent,
         ),
@@ -334,9 +409,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showEditProfileModal() {
     showProfileEditSheet(
       context: context,
-      initialName: _name,
+      initialName: _localizedName(context),
       initialPhone: _phone,
-      initialBio: _bio,
+      initialBio: _localizedBio(context),
       onSave: (name, phone, bio) {
         setState(() {
           _name = name;
@@ -344,8 +419,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _bio = bio;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã cập nhật thông tin thành công!'),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Đã cập nhật thông tin thành công!',
+                'Profile updated successfully!',
+              ),
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -361,7 +441,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       if (page == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể tải lịch sử đặt chỗ.')),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Không thể tải lịch sử đặt chỗ.',
+                'Unable to load booking history.',
+              ),
+            ),
+          ),
         );
         return;
       }
@@ -396,7 +483,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted) return;
     if (myPostsPage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Không thể tải bài đăng của bạn.')),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Không thể tải bài đăng của bạn.',
+              'Unable to load your posts.',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -474,7 +568,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.bgColor,
-      appBar: AppBar(title: const Text('Trang Cá Nhân')),
+      appBar: AppBar(title: Text(context.tr('Trang Cá Nhân', 'Profile'))),
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -484,10 +578,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               ProfileHeaderCard(
                 avatarUrl: _avatarUrl,
-                name: _name,
+                name: _localizedName(context),
                 email: _email,
-                roleLabel: _roleLabel,
-                bio: _bio,
+                roleLabel: _localizedRoleLabel(context),
+                bio: _localizedBio(context),
                 isExpertRole: _isExpertRole,
                 totalBookingsCount: _totalBookingsCount,
                 totalSubscriptionsCount: _totalSubscriptionsCount,

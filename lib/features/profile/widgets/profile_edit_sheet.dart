@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -108,7 +109,10 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Chỉnh Sửa Thông Tin Cá Nhân',
+              context.tr(
+                'Chỉnh Sửa Thông Tin Cá Nhân',
+                'Edit Personal Information',
+              ),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -116,11 +120,11 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
               ),
             ),
             const SizedBox(height: 24),
-            _buildInputLabel(context, 'Họ và tên'),
+            _buildInputLabel(context, context.tr('Họ và tên', 'Full name')),
             TextField(
               controller: _nameController,
               decoration: InputDecoration(
-                hintText: 'Nhập họ tên',
+                hintText: context.tr('Nhập họ tên', 'Enter full name'),
                 filled: true,
                 fillColor: context.inputColor,
                 border: OutlineInputBorder(
@@ -134,11 +138,17 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildInputLabel(context, 'Số điện thoại'),
+            _buildInputLabel(
+              context,
+              context.tr('Số điện thoại', 'Phone number'),
+            ),
             TextField(
               controller: _phoneController,
               decoration: InputDecoration(
-                hintText: 'Nhập số điện thoại',
+                hintText: context.tr(
+                  'Nhập số điện thoại',
+                  'Enter phone number',
+                ),
                 filled: true,
                 fillColor: context.inputColor,
                 border: OutlineInputBorder(
@@ -152,12 +162,18 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildInputLabel(context, 'Giới thiệu bản thân (Bio)'),
+            _buildInputLabel(
+              context,
+              context.tr('Giới thiệu bản thân (Bio)', 'Bio'),
+            ),
             TextField(
               controller: _bioController,
               maxLines: 3,
               decoration: InputDecoration(
-                hintText: 'Viết vài dòng giới thiệu...',
+                hintText: context.tr(
+                  'Viết vài dòng giới thiệu...',
+                  'Write a short bio...',
+                ),
                 filled: true,
                 fillColor: context.inputColor,
                 border: OutlineInputBorder(
@@ -176,8 +192,13 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 final trimmedName = _nameController.text.trim();
                 if (trimmedName.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Họ và tên không được để trống.'),
+                    SnackBar(
+                      content: Text(
+                        context.tr(
+                          'Họ và tên không được để trống.',
+                          'Full name cannot be empty.',
+                        ),
+                      ),
                     ),
                   );
                   return;
@@ -197,9 +218,9 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
                 elevation: 0,
               ),
-              child: const Text(
-                'Lưu Thay Đổi',
-                style: TextStyle(
+              child: Text(
+                context.tr('Lưu Thay Đổi', 'Save Changes'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 16,

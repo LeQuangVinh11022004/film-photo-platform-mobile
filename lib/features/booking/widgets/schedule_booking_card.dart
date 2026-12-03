@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../models/booking_api_models.dart';
@@ -20,6 +21,7 @@ class ScheduleBookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     return GestureDetector(
       onTap: onTap,
       child: Container(

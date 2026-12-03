@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../expert/models/expert_application_state.dart';
@@ -92,10 +93,19 @@ class ProfileExpertCtaCard extends StatelessWidget {
                           const SizedBox(height: 5),
                           Text(
                             isApproved
-                                ? 'Mở không gian làm việc chuyên gia'
+                                ? context.tr(
+                                    'Mở không gian làm việc chuyên gia',
+                                    'Open your expert workspace',
+                                  )
                                 : isPending
-                                    ? 'Đơn đăng ký của bạn đang được xét duyệt'
-                                    : 'Chia sẻ kiến thức và đóng góp cho cộng đồng',
+                                    ? context.tr(
+                                        'Đơn đăng ký của bạn đang được xét duyệt',
+                                        'Your application is currently under review',
+                                      )
+                                    : context.tr(
+                                        'Chia sẻ kiến thức và đóng góp cho cộng đồng',
+                                        'Share your knowledge and contribute to the community',
+                                      ),
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: 0.92),
                               fontSize: 12,

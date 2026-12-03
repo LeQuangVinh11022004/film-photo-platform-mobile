@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../models/review_api_models.dart';
@@ -109,7 +110,10 @@ class ReviewApiService {
         if (json['reviewId'] == null || json['reviewId'].toString().isEmpty) {
           return {
             'success': false,
-            'message': 'Máy chủ không trả về thông tin đánh giá hợp lệ.',
+            'message': appTr(
+              'Máy chủ không trả về thông tin đánh giá hợp lệ.',
+              'Server did not return valid review information.',
+            ),
           };
         }
         final created = SpaceReviewResponseDTO.fromJson(json);
@@ -125,22 +129,39 @@ class ReviewApiService {
       }
 
       String message = json['message']?.toString() ??
-          'Không thể gửi đánh giá (Mã lỗi: ${response.statusCode})';
+          appTr(
+            'Không thể gửi đánh giá (Mã lỗi: ${response.statusCode})',
+            'Unable to submit review (Error code: ${response.statusCode})',
+          );
 
       if (response.statusCode == 409) {
         final rawMsg = message.toLowerCase();
         if (rawMsg.contains('already has a review')) {
-          message = 'Đơn đặt chỗ này đã được đánh giá trước đó.';
+          message = appTr(
+            'Đơn đặt chỗ này đã được đánh giá trước đó.',
+            'This booking has already been reviewed.',
+          );
         } else if (rawMsg.contains('only after a paid booking has ended')) {
-          message =
-              'Chỉ có thể gửi đánh giá sau khi đơn đặt chỗ đã thanh toán và kết thúc khung giờ thuê.';
+          message = appTr(
+            'Chỉ có thể gửi đánh giá sau khi đơn đặt chỗ đã thanh toán và kết thúc khung giờ thuê.',
+            'Reviews can only be submitted after a paid booking has ended.',
+          );
         } else if (rawMsg.contains('not part of this booking')) {
-          message = 'Không gian đã chọn không thuộc đơn đặt chỗ này.';
+          message = appTr(
+            'Không gian đã chọn không thuộc đơn đặt chỗ này.',
+            'The selected space is not part of this booking.',
+          );
         }
       } else if (response.statusCode == 404) {
-        message = 'Không tìm thấy đơn đặt chỗ hoặc không gian cần đánh giá.';
+        message = appTr(
+          'Không tìm thấy đơn đặt chỗ hoặc không gian cần đánh giá.',
+          'Booking or space to review not found.',
+        );
       } else if (response.statusCode == 401) {
-        message = 'Vui lòng đăng nhập bằng tài khoản Photographer để đánh giá.';
+        message = appTr(
+          'Vui lòng đăng nhập bằng tài khoản Photographer để đánh giá.',
+          'Please sign in with a Photographer account to leave a review.',
+        );
       }
 
       return {
@@ -152,7 +173,10 @@ class ReviewApiService {
       if (kDebugMode) print('createBookingReview error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi gửi đánh giá: $e',
+        'message': appTr(
+          'Lỗi kết nối khi gửi đánh giá: $e',
+          'Connection error while submitting review: $e',
+        ),
       };
     }
   }

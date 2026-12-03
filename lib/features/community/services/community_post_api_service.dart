@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -57,14 +58,23 @@ class CommunityPostApiService {
         'success': false,
         'message': ApiClient.extractErrorMessage(
           response,
-          fallback: 'Không thể tải ảnh lên (Mã lỗi: ${response.statusCode}).',
+          fallback: appTr(
+            'Không thể tải ảnh lên (Mã lỗi: ${response.statusCode}).',
+            'Could not upload image (Error code: ${response.statusCode}).',
+          ),
         ),
       };
     } on FormatException catch (e) {
       return {'success': false, 'message': e.message};
     } catch (e) {
       if (kDebugMode) print('uploadPostImage error: $e');
-      return {'success': false, 'message': 'Lỗi khi tải ảnh lên: $e'};
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi khi tải ảnh lên: $e',
+          'Error uploading image: $e',
+        ),
+      };
     }
   }
 
@@ -167,7 +177,10 @@ class CommunityPostApiService {
         if (json['postId'] == null || json['postId'].toString().isEmpty) {
           return {
             'success': false,
-            'message': 'Máy chủ không trả về thông tin bài đăng hợp lệ.',
+            'message': appTr(
+              'Máy chủ không trả về thông tin bài đăng hợp lệ.',
+              'Server did not return valid post data.',
+            ),
           };
         }
         final created = CommunityPostResponseDTO.fromJson(json);
@@ -185,13 +198,19 @@ class CommunityPostApiService {
         'message': json['message']?.toString() ??
             json['detail']?.toString() ??
             json['title']?.toString() ??
-            'Không thể đăng bài viết cộng đồng (Mã lỗi: ${response.statusCode})',
+            appTr(
+              'Không thể đăng bài viết cộng đồng (Mã lỗi: ${response.statusCode})',
+              'Could not publish community post (Error code: ${response.statusCode})',
+            ),
       };
     } catch (e) {
       if (kDebugMode) print('createPost error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi đăng bài viết: $e',
+        'message': appTr(
+          'Lỗi kết nối khi đăng bài viết: $e',
+          'Connection error while publishing post: $e',
+        ),
       };
     }
   }
@@ -219,7 +238,10 @@ class CommunityPostApiService {
         if (json['postId'] == null || json['postId'].toString().isEmpty) {
           return {
             'success': false,
-            'message': 'Máy chủ không trả về thông tin bài đăng hợp lệ.',
+            'message': appTr(
+              'Máy chủ không trả về thông tin bài đăng hợp lệ.',
+              'Server did not return valid post data.',
+            ),
           };
         }
         final updated = CommunityPostResponseDTO.fromJson(json);
@@ -237,13 +259,19 @@ class CommunityPostApiService {
         'message': json['message']?.toString() ??
             json['detail']?.toString() ??
             json['title']?.toString() ??
-            'Không thể cập nhật bài đăng (Mã lỗi: ${response.statusCode})',
+            appTr(
+              'Không thể cập nhật bài đăng (Mã lỗi: ${response.statusCode})',
+              'Could not update post (Error code: ${response.statusCode})',
+            ),
       };
     } catch (e) {
       if (kDebugMode) print('updatePost error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi cập nhật bài đăng: $e',
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật bài đăng: $e',
+          'Connection error while updating post: $e',
+        ),
       };
     }
   }
@@ -351,13 +379,19 @@ class CommunityPostApiService {
       return {
         'success': false,
         'message': json['message'] ??
-            'Không thể gửi bình luận (Mã lỗi: ${response.statusCode})',
+            appTr(
+              'Không thể gửi bình luận (Mã lỗi: ${response.statusCode})',
+              'Could not post comment (Error code: ${response.statusCode})',
+            ),
       };
     } catch (e) {
       if (kDebugMode) print('createComment error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi gửi bình luận: $e',
+        'message': appTr(
+          'Lỗi kết nối khi gửi bình luận: $e',
+          'Connection error while posting comment: $e',
+        ),
       };
     }
   }
@@ -393,13 +427,19 @@ class CommunityPostApiService {
       return {
         'success': false,
         'message': json['message'] ??
-            'Không thể sửa bình luận (Mã lỗi: ${response.statusCode})',
+            appTr(
+              'Không thể sửa bình luận (Mã lỗi: ${response.statusCode})',
+              'Could not update comment (Error code: ${response.statusCode})',
+            ),
       };
     } catch (e) {
       if (kDebugMode) print('updateComment error: $e');
       return {
         'success': false,
-        'message': 'Lỗi kết nối khi sửa bình luận: $e',
+        'message': appTr(
+          'Lỗi kết nối khi sửa bình luận: $e',
+          'Connection error while updating comment: $e',
+        ),
       };
     }
   }

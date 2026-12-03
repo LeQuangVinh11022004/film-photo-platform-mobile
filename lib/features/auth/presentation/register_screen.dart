@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -85,7 +86,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đăng ký thất bại'),
+        title: Text(context.l10n.registerFailed),
         description: Text(res.message),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -96,7 +97,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _handleGoogleSignIn() {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Đăng ký bằng Google chưa được hỗ trợ.')),
+      SnackBar(content: Text(context.l10n.googleRegisterUnsupported)),
     );
   }
 
@@ -110,6 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
@@ -125,7 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               child: IconButton(
                 icon: const Icon(Icons.arrow_back, size: 20),
-                tooltip: 'Quay lại Đăng nhập',
+                tooltip: l10n.backToLogin,
                 color: context.textColor,
                 onPressed: _navigateBack,
               ),
@@ -145,7 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 children: [
                   // Title & Subtitle
                   Text(
-                    'Tạo Tài Khoản',
+                    l10n.registerTitle,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 32,
@@ -156,7 +158,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Đăng ký để trải nghiệm đầy đủ tính năng\ntrên nền tảng Nhiếp ảnh Film!',
+                    l10n.registerDescription,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -227,7 +229,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               alignment: Alignment.center,
                               child: Text(
-                                'Expert (Chuyên gia)',
+                                l10n.expertRole,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -249,14 +251,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Full Name Field
                   CustomTextField(
                     controller: _nameController,
-                    hintText: 'Họ và tên',
+                    hintText: l10n.fullName,
                     prefixIcon: Icons.person_outline,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập họ và tên';
+                        return l10n.fullNameRequired;
                       }
                       if (value.trim().length > 150) {
-                        return 'Họ và tên không được vượt quá 150 ký tự';
+                        return l10n.fullNameTooLong;
                       }
                       return null;
                     },
@@ -265,9 +267,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   CustomTextField(
                     controller: _usernameController,
-                    hintText: 'Tên đăng nhập',
+                    hintText: l10n.username,
                     prefixIcon: Icons.person_outline,
-                    validator: validateUsername,
+                    validator: (value) => validateUsername(value) == null
+                        ? null
+                        : l10n.loginUsernameInvalid,
                   ),
                   const SizedBox(height: 16),
 
@@ -279,11 +283,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     keyboardType: TextInputType.emailAddress,
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập Email';
+                        return l10n.emailRequired;
                       }
                       if (!RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$')
                           .hasMatch(value.trim())) {
-                        return 'Email không hợp lệ';
+                        return l10n.emailInvalid;
                       }
                       return null;
                     },
@@ -293,17 +297,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Password Field
                   CustomTextField(
                     controller: _passwordController,
-                    hintText: 'Mật khẩu',
+                    hintText: l10n.password,
                     prefixIcon: Icons.lock_outline,
                     isPassword: true,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Vui lòng nhập mật khẩu';
+                        return l10n.loginPasswordRequired;
                       }
                       if (value.length < 8 ||
                           value.length > 72 ||
                           utf8.encode(value).length > 72) {
-                        return 'Mật khẩu phải có từ 8 đến 72 ký tự';
+                        return l10n.passwordLength;
                       }
                       return null;
                     },
@@ -313,15 +317,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   // Confirm Password Field
                   CustomTextField(
                     controller: _confirmPasswordController,
-                    hintText: 'Xác nhận mật khẩu',
+                    hintText: l10n.confirmPassword,
                     prefixIcon: Icons.lock_reset_outlined,
                     isPassword: true,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Vui lòng xác nhận mật khẩu';
+                        return l10n.confirmPasswordRequired;
                       }
                       if (value != _passwordController.text) {
-                        return 'Mật khẩu xác nhận không khớp';
+                        return l10n.passwordMismatch;
                       }
                       return null;
                     },
@@ -330,7 +334,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   // Register Button
                   PrimaryButton(
-                    text: 'Tạo tài khoản',
+                    text: l10n.registerButton,
                     isLoading: _isLoading,
                     onPressed: _handleRegister,
                   ),
@@ -340,11 +344,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Row(
                     children: [
                       Expanded(child: Divider(color: context.borderColor, thickness: 1)),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
-                          'Hoặc đăng ký bằng',
-                          style: TextStyle(
+                          l10n.registerOrContinue,
+                          style: const TextStyle(
                             color: AppColors.textHint,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -367,7 +371,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Đã có tài khoản? ',
+                        l10n.registerHaveAccount,
                         style: TextStyle(
                           color: context.textSecColor,
                           fontSize: 14,
@@ -375,9 +379,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       GestureDetector(
                         onTap: _navigateBack,
-                        child: const Text(
-                          'Đăng nhập ngay',
-                          style: TextStyle(
+                        child: Text(
+                          l10n.registerSignIn,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,

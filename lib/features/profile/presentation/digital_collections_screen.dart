@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -19,16 +20,40 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
-        title: Text('Album Ảnh Film Số Hóa'),
+        title: Text(context.tr('Album Ảnh Film Số Hóa', 'Digitized Film Albums')),
         actions: [
           IconButton(
-            icon: Icon(Icons.add_photo_alternate_rounded, color: AppColors.primary, size: 28),
-            tooltip: 'Tải ảnh mới',
+            icon: const Icon(Icons.add_photo_alternate_rounded, color: AppColors.primary, size: 28),
+            tooltip: context.tr('Tải ảnh mới', 'Upload new photo'),
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
+              final defaultAlbumName = context.tr(
+                'Album Ảnh Film Của Tôi',
+                'My Film Photo Album',
+              );
+              final defaultAlbumDesc = context.tr(
+                'Bộ sưu tập ảnh film số hóa bạn đã tải lên.',
+                'Your uploaded collection of digitized film photos.',
+              );
+              final newPhotoTitle = context.tr(
+                'Ảnh Film Mới Nạp',
+                'Newly Added Film Photo',
+              );
+              final localDeviceLabel = context.tr(
+                'Thiết bị cục bộ',
+                'Local device',
+              );
+              final justNowLabel = context.tr('Vừa xong', 'Just now');
+              final addedMsg = context.tr(
+                'Đã thêm 1 ảnh mới vào Album!',
+                'Added 1 new photo to Album!',
+              );
               final url = await DeviceImagePicker.pickImageFromDevice(
                 context,
-                title: 'Tải Ảnh Số Hóa Lên Album',
+                title: context.tr(
+                  'Tải Ảnh Số Hóa Lên Album',
+                  'Upload Digitized Photo to Album',
+                ),
               );
 
               if (url != null && mounted) {
@@ -37,9 +62,9 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
                     _collections.add(
                       PhotoCollection(
                         id: 'ALB-${DateTime.now().millisecondsSinceEpoch}',
-                        albumName: 'Album Ảnh Film Của Tôi',
+                        albumName: defaultAlbumName,
                         coverImage: url,
-                        description: 'Bộ sưu tập ảnh film số hóa bạn đã tải lên.',
+                        description: defaultAlbumDesc,
                         photoCount: 0,
                         photos: [],
                       ),
@@ -49,17 +74,20 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
                     0,
                     FilmPhoto(
                       id: 'P-NEW-${DateTime.now().millisecondsSinceEpoch}',
-                      title: 'Ảnh Film Mới Nạp',
+                      title: newPhotoTitle,
                       imageUrl: url,
                       filmStock: 'Kodak Gold 200',
-                      cameraUsed: 'Thiết bị cục bộ',
+                      cameraUsed: localDeviceLabel,
                       lensUsed: 'Unknown',
-                      dateTaken: 'Vừa xong',
+                      dateTaken: justNowLabel,
                     ),
                   );
                 });
                 messenger.showSnackBar(
-                  const SnackBar(content: Text('Đã thêm 1 ảnh mới vào Album!'), backgroundColor: Colors.green),
+                  SnackBar(
+                    content: Text(addedMsg),
+                    backgroundColor: Colors.green,
+                  ),
                 );
               }
             },
@@ -77,12 +105,15 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
                       const Icon(Icons.photo_library_outlined, size: 64, color: AppColors.textHint),
                       const SizedBox(height: 16),
                       Text(
-                        'Chưa có album ảnh nào',
+                        context.tr('Chưa có album ảnh nào', 'No photo albums yet'),
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: context.textColor),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Nhấn biểu tượng thêm ảnh ở góc trên để tải ảnh film số hóa của bạn lên.',
+                        context.tr(
+                          'Nhấn biểu tượng thêm ảnh ở góc trên để tải ảnh film số hóa của bạn lên.',
+                          'Tap the add photo icon in the top corner to upload your digitized film photos.',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: context.textSecColor),
                       ),
@@ -120,7 +151,19 @@ class _DigitalCollectionsScreenState extends State<DigitalCollectionsScreen> {
                       Container(
                         padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                        child: Text('${col.photoCount} ảnh', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primary)),
+                        child: Text(
+                          context.tr(
+                            '${col.photoCount} ảnh',
+                            col.photoCount == 1
+                                ? '1 photo'
+                                : '${col.photoCount} photos',
+                          ),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: AppColors.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ),

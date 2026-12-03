@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../models/booking_item.dart';
@@ -17,6 +18,7 @@ class ItemListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.isEnglish;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -78,10 +80,10 @@ class ItemListCard extends StatelessWidget {
                         const SizedBox(width: 5),
                         Text(
                           item.category == BookingCategory.darkroom
-                              ? 'Phòng Tối'
+                              ? context.tr('Phòng Tối', 'Darkroom')
                               : item.category == BookingCategory.equipment
-                                  ? 'Thiết Bị'
-                                  : 'Studio',
+                                  ? context.tr('Thiết Bị', 'Equipment')
+                                  : context.tr('Studio', 'Studio'),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -212,7 +214,7 @@ class ItemListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Giá thuê từ',
+                            context.tr('Giá thuê từ', 'From'),
                             style: GoogleFonts.inter(
                               fontSize: 11,
                               color: context.textSecColor,
@@ -249,7 +251,7 @@ class ItemListCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Xem chi tiết',
+                              context.tr('Xem chi tiết', 'View details'),
                               style: GoogleFonts.inter(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,

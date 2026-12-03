@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../models/booking_api_models.dart';
 import 'booking_api_service.dart';
@@ -41,8 +42,14 @@ class PaymentConfirmationResult {
       message: rawMessage.isNotEmpty
           ? rawMessage
           : (confirmed
-              ? 'Thanh toán qua VNPay đã được xác nhận thành công!'
-              : 'Giao dịch chưa được xác nhận.'),
+              ? appTr(
+                  'Thanh toán qua VNPay đã được xác nhận thành công!',
+                  'VNPay payment has been confirmed successfully!',
+                )
+              : appTr(
+                  'Giao dịch chưa được xác nhận.',
+                  'Transaction has not been confirmed yet.',
+                )),
       transactionId: (rawTxId != null && rawTxId.isNotEmpty) ? rawTxId : null,
     );
     _paymentApiLog(
@@ -73,7 +80,10 @@ class PaymentApiService {
     if (normalizedMethod != 'VNPAY') {
       return {
         'success': false,
-        'message': 'Hiện tại hệ thống chỉ hỗ trợ thanh toán qua VNPAY.',
+        'message': appTr(
+          'Hiện tại hệ thống chỉ hỗ trợ thanh toán qua VNPAY.',
+          'Currently only VNPAY payment is supported.',
+        ),
       };
     }
 
@@ -85,7 +95,11 @@ class PaymentApiService {
       _paymentApiLog('payDeposit raw response: $result');
 
       if (result['success'] != true) {
-        final msg = result['message'] ?? 'Không thể khởi tạo thanh toán';
+        final msg = result['message'] ??
+            appTr(
+              'Không thể khởi tạo thanh toán',
+              'Unable to initiate payment',
+            );
         _paymentApiLog('initiateDepositPayment failed: $msg');
         return {
           'success': false,
@@ -104,7 +118,10 @@ class PaymentApiService {
             'initiateDepositPayment error: paymentUrl is null or empty');
         return {
           'success': false,
-          'message': 'Backend không trả về paymentUrl hợp lệ.',
+          'message': appTr(
+            'Backend không trả về paymentUrl hợp lệ.',
+            'Backend did not return a valid payment URL.',
+          ),
           'data': dto,
         };
       }
@@ -118,7 +135,10 @@ class PaymentApiService {
       _paymentApiLog('initiateDepositPayment exception: $e\n$stackTrace');
       return {
         'success': false,
-        'message': 'Lỗi khi khởi tạo thanh toán: $e',
+        'message': appTr(
+          'Lỗi khi khởi tạo thanh toán: $e',
+          'Error initiating payment: $e',
+        ),
       };
     }
   }
@@ -182,8 +202,11 @@ class PaymentApiService {
       _paymentApiLog('purchaseServicePackage raw response: $result');
 
       if (result['success'] != true) {
-        final msg =
-            result['message'] ?? 'Không thể khởi tạo thanh toán gói dịch vụ.';
+        final msg = result['message'] ??
+            appTr(
+              'Không thể khởi tạo thanh toán gói dịch vụ.',
+              'Unable to initiate service package payment.',
+            );
         return {
           'success': false,
           'message': msg,
@@ -197,7 +220,10 @@ class PaymentApiService {
       if (paymentUrl == null || paymentUrl.isEmpty) {
         return {
           'success': false,
-          'message': 'Backend không trả về paymentUrl hợp lệ cho gói dịch vụ.',
+          'message': appTr(
+            'Backend không trả về paymentUrl hợp lệ cho gói dịch vụ.',
+            'Backend did not return a valid payment URL for the service package.',
+          ),
           'data': dto,
         };
       }
@@ -212,7 +238,10 @@ class PaymentApiService {
           'initiatePackagePurchasePayment exception: $e\n$stackTrace');
       return {
         'success': false,
-        'message': 'Lỗi khi khởi tạo mua gói dịch vụ: $e',
+        'message': appTr(
+          'Lỗi khi khởi tạo mua gói dịch vụ: $e',
+          'Error initiating service package purchase: $e',
+        ),
       };
     }
   }

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/utils/timezone_utils.dart';
 
 class WorkshopResponseDTO {
@@ -44,7 +45,8 @@ class WorkshopResponseDTO {
     return WorkshopResponseDTO(
       workshopId: json['workshopId']?.toString() ?? '',
       expertUserId: json['expertUserId']?.toString() ?? '',
-      expertName: json['expertName']?.toString() ?? 'Chuyên gia Film',
+      expertName:
+          json['expertName']?.toString() ?? appTr('Chuyên gia Film', 'Film Expert'),
       expertAvatarUrl: json['expertAvatarUrl']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
@@ -124,7 +126,8 @@ class WorkshopRegistrationResponseDTO {
     return WorkshopRegistrationResponseDTO(
       registrationId: json['registrationId']?.toString() ?? '',
       photographerUserId: json['photographerUserId']?.toString() ?? '',
-      photographerName: json['photographerName']?.toString() ?? 'Nhiếp ảnh gia',
+      photographerName: json['photographerName']?.toString() ??
+          appTr('Nhiếp ảnh gia', 'Photographer'),
       photographerUsername: json['photographerUsername']?.toString() ?? '',
       photographerAvatarUrl: json['photographerAvatarUrl']?.toString() ?? '',
       registeredAt:

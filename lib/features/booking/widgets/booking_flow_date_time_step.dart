@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 
@@ -31,7 +32,7 @@ class BookingFlowDateTimeStep extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Thời gian đặt chỗ',
+            context.tr('Thời gian đặt chỗ', 'Booking Date & Time'),
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -40,7 +41,7 @@ class BookingFlowDateTimeStep extends StatelessWidget {
           ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1),
           const SizedBox(height: 24),
           Text(
-            'Chọn Ngày',
+            context.tr('Chọn Ngày', 'Select Date'),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 15,
@@ -110,7 +111,7 @@ class BookingFlowDateTimeStep extends StatelessWidget {
           ).animate().fadeIn(delay: 100.ms),
           const SizedBox(height: 28),
           Text(
-            'Chọn Khung Giờ',
+            context.tr('Chọn Khung Giờ', 'Select Time Slot'),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 15,
@@ -129,7 +130,10 @@ class BookingFlowDateTimeStep extends StatelessWidget {
               ),
               child: Center(
                 child: Text(
-                  'Không có khung giờ trống cho ngày này',
+                  context.tr(
+                    'Không có khung giờ trống cho ngày này',
+                    'No available time slots for this date',
+                  ),
                   style: TextStyle(
                     color: context.textSecColor,
                     fontSize: 14,

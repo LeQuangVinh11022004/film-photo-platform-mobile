@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../community/models/community_post_api_models.dart';
@@ -37,7 +38,10 @@ Future<void> showProfileMyPostsSheet({
             children: [
               Expanded(
                 child: Text(
-                  'Bài Đăng Cộng Đồng ($totalCount)',
+                  sheetCtx.tr(
+                    'Bài Đăng Cộng Đồng ($totalCount)',
+                    'Community Posts ($totalCount)',
+                  ),
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -50,9 +54,9 @@ Future<void> showProfileMyPostsSheet({
                   Navigator.pop(sheetCtx);
                   onOpenCommunity();
                 },
-                child: const Text(
-                  'Mở Diễn đàn',
-                  style: TextStyle(
+                child: Text(
+                  sheetCtx.tr('Mở Diễn đàn', 'Open Forum'),
+                  style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
                   ),
@@ -98,7 +102,10 @@ Future<void> showProfileMyPostsSheet({
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        '${post.category ?? 'Cộng đồng Film'} • ${post.likeCount} thích • ${post.commentCount} bình luận',
+                                        sheetCtx.tr(
+                                          '${post.category ?? 'Cộng đồng Film'} • ${post.likeCount} thích • ${post.commentCount} bình luận',
+                                          '${post.category ?? 'Film Community'} • ${post.likeCount} likes • ${post.commentCount} comments',
+                                        ),
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: context.textSecColor,
@@ -120,7 +127,14 @@ Future<void> showProfileMyPostsSheet({
                       ),
                     ],
                   )
-                : const Center(child: Text('Chưa có bài đăng cộng đồng.')),
+                : Center(
+                    child: Text(
+                      sheetCtx.tr(
+                        'Chưa có bài đăng cộng đồng.',
+                        'No community posts yet.',
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),

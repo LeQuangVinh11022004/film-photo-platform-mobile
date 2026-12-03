@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
@@ -50,6 +51,8 @@ class PaginationBar extends StatelessWidget {
         : (safeCurrent * pageSize);
 
     final pages = _buildPageNumbers();
+    final resolvedItemLabel =
+        itemLabel == 'mục' ? context.tr('mục', 'items') : itemLabel;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 12),
@@ -67,7 +70,10 @@ class PaginationBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Hiển thị $startItem–$endItem / $totalItems $itemLabel',
+                  context.tr(
+                    'Hiển thị $startItem–$endItem / $totalItems $resolvedItemLabel',
+                    'Showing $startItem–$endItem of $totalItems $resolvedItemLabel',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -79,7 +85,10 @@ class PaginationBar extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Trang $safeCurrent / $safeTotalPages',
+                context.tr(
+                  'Trang $safeCurrent / $safeTotalPages',
+                  'Page $safeCurrent / $safeTotalPages',
+                ),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,

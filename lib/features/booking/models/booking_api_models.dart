@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/utils/timezone_utils.dart';
 import 'booking_item.dart';
 
@@ -305,6 +306,39 @@ class PhotographerAvailableChemicalResponseDTO {
     required this.unitSellingPrice,
     this.expiresOn,
   });
+
+  double? get millilitersPerStockUnit {
+    switch (stockUnit.trim().toLowerCase()) {
+      case 'ml':
+      case 'milliliter':
+      case 'millilitre':
+        return 1;
+      case 'l':
+      case 'lit':
+      case 'lít':
+      case 'liter':
+      case 'litre':
+        return 1000;
+      default:
+        return null;
+    }
+  }
+
+  double? stockUnitsForMilliliters(int milliliters) {
+    final factor = millilitersPerStockUnit;
+    return factor == null ? null : milliliters / factor;
+  }
+
+  List<int> get availableMilliliterAmounts {
+    final factor = millilitersPerStockUnit;
+    if (factor == null) return const [];
+    final maxMl = (stockQuantity * factor).floor();
+    if (maxMl <= 0) return const [];
+    if (maxMl < 100) return [maxMl];
+    return [100, 250, 500, 1000, 2000, 5000]
+        .where((amount) => amount <= maxMl)
+        .toList();
+  }
 
   factory PhotographerAvailableChemicalResponseDTO.fromJson(
     Map<String, dynamic> json,
@@ -1136,8 +1170,16 @@ class ResourceItemResponseDTO {
     }
     if (parsedAmenities.isEmpty) {
       parsedAmenities = isDarkroom
-          ? ['Máy rọi Enlarger', 'Hóa chất chuẩn', 'Đèn an toàn']
-          : ['Đèn Studio chuyên dụng', 'Điều hòa', 'Wifi tốc độ cao'];
+          ? [
+              appTr('Máy rọi Enlarger', 'Enlarger'),
+              appTr('Hóa chất chuẩn', 'Standard chemicals'),
+              appTr('Đèn an toàn', 'Safelight'),
+            ]
+          : [
+              appTr('Đèn Studio chuyên dụng', 'Professional studio lighting'),
+              appTr('Điều hòa', 'Air conditioning'),
+              appTr('Wifi tốc độ cao', 'High-speed Wi-Fi'),
+            ];
     }
 
     // Giá thuê: nếu hourlyRate = 0, fallback lấy price từ availableSlots đầu tiên
@@ -1153,17 +1195,27 @@ class ResourceItemResponseDTO {
       id: resourceId,
       name: name.isNotEmpty
           ? name
-          : (isDarkroom ? 'Phòng tối tiêu chuẩn' : 'Studio tiêu chuẩn'),
+          : (isDarkroom
+                ? appTr('Phòng tối tiêu chuẩn', 'Standard Darkroom')
+                : appTr('Studio tiêu chuẩn', 'Standard Studio')),
       category: isDarkroom ? BookingCategory.darkroom : BookingCategory.studio,
-      location: address.isNotEmpty ? address : 'Hồ Chí Minh, Việt Nam',
+      location: address.isNotEmpty
+          ? address
+          : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: resolvedPrice,
       rating: 0,
       imageUrl: mainImage,
       description: description.isNotEmpty
           ? description
           : (details?.artisticStyle.isNotEmpty == true
-                ? 'Phong cách: ${details!.artisticStyle}. ${details!.usagePolicies}'
-                : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.'),
+                ? appTr(
+                    'Phong cách: ${details!.artisticStyle}. ${details!.usagePolicies}',
+                    'Style: ${details!.artisticStyle}. ${details!.usagePolicies}',
+                  )
+                : appTr(
+                    'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
+                    'Professional space for film photography artists.',
+                  )),
       amenities: parsedAmenities,
       previewImages: allPreviews,
       isFavorite: false,
@@ -1352,21 +1404,26 @@ class FavoriteStudioResponseDTO {
 
     return BookingItem(
       id: studioId,
-      name: name.trim().isNotEmpty ? name.trim() : 'Studio Chụp Ảnh',
+      name: name.trim().isNotEmpty
+          ? name.trim()
+          : appTr('Studio Chụp Ảnh', 'Photo Studio'),
       category: BookingCategory.studio,
       location: address.trim().isNotEmpty
           ? address.trim()
-          : 'Hồ Chí Minh, Việt Nam',
+          : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: hourlyRate > 0 ? hourlyRate : 250000,
       rating: 0,
       imageUrl: previews.first,
       description: description.trim().isNotEmpty
           ? description.trim()
-          : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
-      amenities: const [
-        'Đèn Studio chuyên dụng',
-        'Điều hòa',
-        'Wifi tốc độ cao',
+          : appTr(
+              'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
+              'Professional space for film photography artists.',
+            ),
+      amenities: [
+        appTr('Đèn Studio chuyên dụng', 'Professional studio lighting'),
+        appTr('Điều hòa', 'Air conditioning'),
+        appTr('Wifi tốc độ cao', 'High-speed Wi-Fi'),
       ],
       previewImages: previews,
       isFavorite: true,

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
@@ -94,7 +95,10 @@ Future<void> showHomeFilterSheet({
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Bộ Lọc Tìm Kiếm Nâng Cao',
+                    sheetCtx.tr(
+                      'Bộ Lọc Tìm Kiếm Nâng Cao',
+                      'Advanced Search Filters',
+                    ),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -110,9 +114,9 @@ Future<void> showHomeFilterSheet({
                       });
                       onReset();
                     },
-                    child: const Text(
-                      'Đặt lại',
-                      style: TextStyle(
+                    child: Text(
+                      sheetCtx.tr('Đặt lại', 'Reset'),
+                      style: const TextStyle(
                         color: Colors.redAccent,
                         fontWeight: FontWeight.bold,
                       ),
@@ -122,7 +126,10 @@ Future<void> showHomeFilterSheet({
               ),
               const SizedBox(height: 16),
               Text(
-                'Giá tối đa: $formattedPriceđ / giờ',
+                sheetCtx.tr(
+                  'Giá tối đa: $formattedPriceđ / giờ',
+                  'Max price: $formattedPriceđ / hr',
+                ),
                 style:
                     const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
@@ -139,14 +146,15 @@ Future<void> showHomeFilterSheet({
                 },
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Đánh giá tối thiểu:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              Text(
+                sheetCtx.tr('Đánh giá tối thiểu:', 'Minimum rating:'),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  buildRatingChip('Tất cả', 0.0),
+                  buildRatingChip(sheetCtx.tr('Tất cả', 'All'), 0.0),
                   const SizedBox(width: 8),
                   buildRatingChip('4.5+ ⭐', 4.5),
                   const SizedBox(width: 8),
@@ -154,19 +162,32 @@ Future<void> showHomeFilterSheet({
                 ],
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Sắp xếp theo:',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              Text(
+                sheetCtx.tr('Sắp xếp theo:', 'Sort by:'),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  buildSortChip('Mặc định', 'default'),
-                  buildSortChip('Giá thấp đến cao', 'price_asc'),
-                  buildSortChip('Giá cao đến thấp', 'price_desc'),
-                  buildSortChip('Đánh giá cao nhất', 'rating_desc'),
+                  buildSortChip(
+                    sheetCtx.tr('Mặc định', 'Default'),
+                    'default',
+                  ),
+                  buildSortChip(
+                    sheetCtx.tr('Giá thấp đến cao', 'Price: Low to High'),
+                    'price_asc',
+                  ),
+                  buildSortChip(
+                    sheetCtx.tr('Giá cao đến thấp', 'Price: High to Low'),
+                    'price_desc',
+                  ),
+                  buildSortChip(
+                    sheetCtx.tr('Đánh giá cao nhất', 'Highest Rated'),
+                    'rating_desc',
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -180,7 +201,10 @@ Future<void> showHomeFilterSheet({
                   ),
                 ),
                 child: Text(
-                  'Áp Dụng (${getResultCount()} Kết quả)',
+                  sheetCtx.tr(
+                    'Áp Dụng (${getResultCount()} Kết quả)',
+                    'Apply (${getResultCount()} Results)',
+                  ),
                   style: TextStyle(
                     color: context.cardColor,
                     fontWeight: FontWeight.bold,

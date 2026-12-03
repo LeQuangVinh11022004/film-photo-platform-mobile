@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
@@ -15,20 +16,23 @@ class WorkshopCard extends StatelessWidget {
     required this.onTap,
   });
 
-  static (String, Color) _statusBadge(String raw) {
+  static (String, Color) _statusBadge(BuildContext context, String raw) {
     switch (raw.trim().toUpperCase()) {
       case 'COMPLETED':
-        return ('Đã hoàn thành', Colors.green);
+        return (context.tr('Đã hoàn thành', 'Completed'), Colors.green);
       case 'CANCELLED':
-        return ('Đã hủy', Colors.orange);
+        return (context.tr('Đã hủy', 'Cancelled'), Colors.orange);
       default:
-        return ('Sắp diễn ra', const Color(0xFF7C5CFC));
+        return (
+          context.tr('Sắp diễn ra', 'Upcoming'),
+          const Color(0xFF7C5CFC),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final (statusLabel, accent) = _statusBadge(workshop.category);
+    final (statusLabel, accent) = _statusBadge(context, workshop.category);
 
     return Card(
       color: context.cardColor,
@@ -85,8 +89,14 @@ class WorkshopCard extends StatelessWidget {
                         if (workshop.capacity > 0 || registeredCount != null)
                           Text(
                             workshop.capacity > 0
-                                ? '${registeredCount ?? 0}/${workshop.capacity} người'
-                                : '${registeredCount ?? 0} người',
+                                ? context.tr(
+                                    '${registeredCount ?? 0}/${workshop.capacity} người',
+                                    '${registeredCount ?? 0}/${workshop.capacity} joined',
+                                  )
+                                : context.tr(
+                                    '${registeredCount ?? 0} người',
+                                    '${registeredCount ?? 0} joined',
+                                  ),
                             style: TextStyle(
                               color: context.textSecColor,
                               fontSize: 11,

@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
@@ -22,7 +23,9 @@ class CommunityArticleStatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        isPub ? 'Đã xuất bản' : 'Bản nháp',
+        isPub
+            ? context.tr('Đã xuất bản', 'Published')
+            : context.tr('Bản nháp', 'Draft'),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
@@ -126,7 +129,10 @@ class CommunityPostCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                post.authorRole,
+                                CommunityPostResponseDTO.localizeRoleDisplayOf(
+                                  context,
+                                  post.authorRole,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -160,7 +166,10 @@ class CommunityPostCard extends StatelessWidget {
                     size: 18,
                     color: context.textSecColor,
                   ),
-                  tooltip: 'Xem chi tiết bài viết',
+                  tooltip: context.tr(
+                    'Xem chi tiết bài viết',
+                    'View post details',
+                  ),
                   onPressed: onOpenDetail,
                 ),
               ],
@@ -221,7 +230,10 @@ class CommunityPostCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                '${post.images.length} ảnh',
+                                context.tr(
+                                  '${post.images.length} ảnh',
+                                  '${post.images.length} photos',
+                                ),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
@@ -366,7 +378,12 @@ class CommunityMyPostCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          post.category ?? 'Cộng đồng Film',
+                          post.category != null && post.category!.trim().isNotEmpty
+                              ? CommunityPostResponseDTO.localizeCategoryOf(
+                                  context,
+                                  post.category!.trim(),
+                                )
+                              : context.tr('Cộng đồng Film', 'Film Community'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -486,10 +503,10 @@ class CommunityMyPostCard extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: const Text('Sửa'),
+                  label: Text(context.tr('Sửa', 'Edit')),
                 ),
                 IconButton(
-                  tooltip: 'Xóa bài đăng',
+                  tooltip: context.tr('Xóa bài đăng', 'Delete post'),
                   onPressed: onDelete,
                   constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                   padding: const EdgeInsets.all(6),

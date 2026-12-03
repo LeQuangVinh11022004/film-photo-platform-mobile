@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
@@ -218,7 +219,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
     if (_selectedFilterIndex == 1) {
       list = list
-          .where((p) => p.authorRole.toLowerCase().contains('chuyên gia'))
+          .where((p) =>
+              p.authorRole.toLowerCase().contains('chuyên gia') ||
+              p.authorRole.toLowerCase().contains('expert'))
           .toList();
     } else if (_selectedFilterIndex == 2) {
       list = list
@@ -307,7 +310,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
             }
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Không thể cập nhật lượt thích.')),
+            SnackBar(
+              content: Text(
+                context.tr(
+                  'Không thể cập nhật lượt thích.',
+                  'Could not update like.',
+                ),
+              ),
+            ),
           );
         } else {
           _loadMyCommunityPosts(silent: true);
@@ -359,7 +369,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
       if (!mounted) return;
       if (loadedCommunityPost == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Không thể tải chi tiết bài đăng.')),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Không thể tải chi tiết bài đăng.',
+                'Could not load post details.',
+              ),
+            ),
+          ),
         );
         return;
       }
@@ -406,11 +423,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
         style: ToastificationStyle.flatColored,
         title: Text(
           isEditing
-              ? 'Đã cập nhật bài đăng!'
-              : 'Đăng bài cộng đồng thành công!',
+              ? context.tr('Đã cập nhật bài đăng!', 'Post updated!')
+              : context.tr(
+                  'Đăng bài cộng đồng thành công!',
+                  'Community post published!',
+                ),
         ),
         description: Text(
-          'Bài đăng "$savedTitle" đã được đồng bộ lên Diễn đàn Cộng đồng.',
+          context.tr(
+            'Bài đăng "$savedTitle" đã được đồng bộ lên Diễn đàn Cộng đồng.',
+            'Post "$savedTitle" has been synced to the Community Forum.',
+          ),
         ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 4),
@@ -426,19 +449,24 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa bài đăng cộng đồng?'),
+        title: Text(
+          ctx.tr('Xóa bài đăng cộng đồng?', 'Delete community post?'),
+        ),
         content: Text(
-          'Bạn có chắc chắn muốn xóa bài đăng "${post.title}" không?',
+          ctx.tr(
+            'Bạn có chắc chắn muốn xóa bài đăng "${post.title}" không?',
+            'Are you sure you want to delete the post "${post.title}"?',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
+            child: Text(ctx.tr('Hủy', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
-            child: const Text('Xóa'),
+            child: Text(ctx.tr('Xóa', 'Delete')),
           ),
         ],
       ),
@@ -459,7 +487,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         context: context,
         type: ToastificationType.success,
         style: ToastificationStyle.flatColored,
-        title: const Text('Đã xóa bài đăng cộng đồng'),
+        title: Text(
+          context.tr('Đã xóa bài đăng cộng đồng', 'Community post deleted'),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -469,7 +499,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Xóa bài đăng thất bại'),
+        title: Text(
+          context.tr('Xóa bài đăng thất bại', 'Failed to delete post'),
+        ),
         alignment: Alignment.topCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -497,8 +529,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
       onCopyLink: () {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Đã sao chép liên kết bài viết vào khay nhớ tạm!'),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Đã sao chép liên kết bài viết vào khay nhớ tạm!',
+                'Post link copied to clipboard!',
+              ),
+            ),
           ),
         );
       },
@@ -512,8 +549,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
       appBar: AppBar(
         title: Text(
           _viewMode == 1
-              ? 'Bài Đăng Cộng Đồng Của Tôi'
-              : 'Diễn Đàn Cộng Đồng Film',
+              ? context.tr('Bài Đăng Cộng Đồng Của Tôi', 'My Community Posts')
+              : context.tr('Diễn Đàn Cộng Đồng Film', 'Film Community Forum'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -524,7 +561,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
               color: AppColors.primary,
               size: 26,
             ),
-            tooltip: 'Đăng bài chia sẻ cộng đồng',
+            tooltip: context.tr(
+              'Đăng bài chia sẻ cộng đồng',
+              'Create community post',
+            ),
             onPressed: () => _showCommunityPostFormModal(),
           ),
         ],
@@ -640,7 +680,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
       return Center(
         child: TextButton(
           onPressed: _loadCommunityFeed,
-          child: const Text('Không thể tải bài đăng. Nhấn để thử lại.'),
+          child: Text(
+            context.tr(
+              'Không thể tải bài đăng. Nhấn để thử lại.',
+              'Could not load posts. Tap to retry.',
+            ),
+          ),
         ),
       );
     }
@@ -661,7 +706,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Không tìm thấy bài viết phù hợp',
+              context.tr(
+                'Không tìm thấy bài viết phù hợp',
+                'No matching posts found',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
@@ -706,7 +754,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               totalPages: totalPages,
               totalItems: totalItems,
               pageSize: _pageSize,
-              itemLabel: 'bài viết',
+              itemLabel: context.tr('bài viết', 'posts'),
               onPageChanged: (newPage) {
                 if (_scrollController.hasClients) {
                   _scrollController.animateTo(
@@ -747,7 +795,12 @@ class _CommunityScreenState extends State<CommunityScreen> {
       return Center(
         child: TextButton(
           onPressed: _loadMyCommunityPosts,
-          child: const Text('Không thể tải bài đăng của bạn. Nhấn để thử lại.'),
+          child: Text(
+            context.tr(
+              'Không thể tải bài đăng của bạn. Nhấn để thử lại.',
+              'Could not load your posts. Tap to retry.',
+            ),
+          ),
         ),
       );
     }
@@ -769,7 +822,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Bạn chưa có bài đăng cộng đồng nào',
+              context.tr(
+                'Bạn chưa có bài đăng cộng đồng nào',
+                'You have no community posts yet',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 17,
@@ -779,7 +835,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Chia sẻ kinh nghiệm chụp film, góc ảnh đẹp hoặc đặt câu hỏi cùng cộng đồng Photographer & Chuyên gia.',
+              context.tr(
+                'Chia sẻ kinh nghiệm chụp film, góc ảnh đẹp hoặc đặt câu hỏi cùng cộng đồng Photographer & Chuyên gia.',
+                'Share film photography tips, favorite shots, or ask questions with fellow Photographers & Experts.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -799,9 +858,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text(
-                'Đăng Bài Cộng Đồng Mới',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              label: Text(
+                context.tr('Đăng Bài Cộng Đồng Mới', 'Create New Community Post'),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -840,7 +899,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
               totalPages: totalPages,
               totalItems: totalItems,
               pageSize: _pageSize,
-              itemLabel: 'bài viết',
+              itemLabel: context.tr('bài viết', 'posts'),
               onPageChanged: (newPage) {
                 if (isLocalPaged) {
                   setState(() => _myPostsPage = newPage);
