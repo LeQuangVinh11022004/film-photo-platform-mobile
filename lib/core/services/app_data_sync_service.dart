@@ -23,6 +23,21 @@ class AppDataSyncService extends ChangeNotifier {
   };
 
   DateTime? _lastBackgroundedAt;
+  String? _latestCreatedBookingId;
+  int _latestCreatedBookingRevision = 0;
+
+  String? get latestCreatedBookingId => _latestCreatedBookingId;
+  int get latestCreatedBookingRevision => _latestCreatedBookingRevision;
+
+  void notifyBookingCreated(String bookingId) {
+    _latestCreatedBookingId = bookingId;
+    _latestCreatedBookingRevision = revisionOf(DataSyncTopic.bookings) + 1;
+    notifyChanged(const {
+      DataSyncTopic.bookings,
+      DataSyncTopic.spaces,
+      DataSyncTopic.profile,
+    });
+  }
 
   /// Lấy revision hiện tại của một topic.
   int revisionOf(DataSyncTopic topic) => _revisions[topic] ?? 0;
@@ -83,6 +98,8 @@ class AppDataSyncService extends ChangeNotifier {
       _revisions[topic] = 0;
     }
     _lastBackgroundedAt = null;
+    _latestCreatedBookingId = null;
+    _latestCreatedBookingRevision = 0;
   }
 
   @visibleForTesting

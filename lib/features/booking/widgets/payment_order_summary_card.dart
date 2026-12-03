@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
+
 import '../../../core/theme/app_colors.dart';
 
 class PaymentOrderSummaryCard extends StatelessWidget {
@@ -8,6 +9,7 @@ class PaymentOrderSummaryCard extends StatelessWidget {
   final String dateString;
   final String timeSlot;
   final String formattedAmount;
+  final bool? isDeposit;
 
   const PaymentOrderSummaryCard({
     super.key,
@@ -16,6 +18,7 @@ class PaymentOrderSummaryCard extends StatelessWidget {
     required this.dateString,
     required this.timeSlot,
     required this.formattedAmount,
+    this.isDeposit,
   });
 
   @override
@@ -47,14 +50,15 @@ class PaymentOrderSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            context.tr('Mã đơn: $bookingId', 'Order ID: $bookingId'),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: context.textSecColor,
+          if (bookingId.isNotEmpty)
+            Text(
+              context.tr('Mã đơn: $bookingId', 'Order ID: $bookingId'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: context.textSecColor,
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           _SummaryRow(
             label: context.tr('Địa điểm:', 'Venue:'),
@@ -75,8 +79,11 @@ class PaymentOrderSummaryCard extends StatelessWidget {
           ),
           Divider(height: 24, color: context.dividerColor),
           _SummaryRow(
-            label: bookingId.isNotEmpty
-                ? context.tr('Tiền đặt cọc (30%):', 'Deposit (30%):')
+            label: (isDeposit ?? bookingId.isNotEmpty)
+                ? (bookingId.isEmpty
+                    ? context.tr(
+                        'Tiền cọc dự kiến (30%):', 'Estimated deposit (30%):')
+                    : context.tr('Tiền đặt cọc (30%):', 'Deposit (30%):'))
                 : context.tr('Tổng thanh toán:', 'Total payment:'),
             value: formattedAmount,
             valueColor: AppColors.primary,

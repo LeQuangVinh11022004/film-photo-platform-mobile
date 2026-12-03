@@ -699,7 +699,9 @@ class BookingApiService {
   }
 
   /// Tạo đơn đặt phòng mới (Photographer)
-  Future<Map<String, dynamic>> createBooking(BookingCreateRequestDTO request) async {
+  Future<Map<String, dynamic>> createBooking(
+    BookingCreateRequestDTO request,
+  ) async {
     try {
       final response = await _apiClient.post(
         '/api/photographer/bookings',
@@ -714,15 +716,18 @@ class BookingApiService {
       }
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        AppDataSyncService().notifyChanged(const {
-          DataSyncTopic.bookings,
-          DataSyncTopic.spaces,
-          DataSyncTopic.profile,
-        });
-        return {
-          'success': true,
-          'booking': json.isNotEmpty ? BookingResponseDTO.fromJson(json) : null,
-        };
+        final booking =
+            json.isNotEmpty ? BookingResponseDTO.fromJson(json) : null;
+        if (booking != null && booking.bookingId.isNotEmpty) {
+          AppDataSyncService().notifyBookingCreated(booking.bookingId);
+        } else {
+          AppDataSyncService().notifyChanged(const {
+            DataSyncTopic.bookings,
+            DataSyncTopic.spaces,
+            DataSyncTopic.profile,
+          });
+        }
+        return {'success': true, 'booking': booking};
       } else if (response.statusCode == 401) {
         return {
           'success': false,
@@ -739,12 +744,14 @@ class BookingApiService {
                 'Đặt lịch thất bại (Mã lỗi: ${response.statusCode})',
                 'Booking failed (Error code: ${response.statusCode})',
               ),
+          'outcomeUnknown': response.statusCode >= 500,
         };
       }
     } catch (e) {
       if (kDebugMode) print('createBooking API Error: $e');
       return {
         'success': false,
+        'outcomeUnknown': true,
         'message': appTr(
           'Đã xảy ra lỗi khi gọi API: $e',
           'An API error occurred: $e',

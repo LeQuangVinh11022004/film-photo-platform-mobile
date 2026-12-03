@@ -65,7 +65,10 @@ class ScheduleHelpers {
   static List<DateTime> bookingLocalDates(BookingResponseDTO booking) {
     final dates = <DateTime>[];
     for (final seg in booking.segments) {
-      if (seg.status.toUpperCase() == 'CANCELLED') continue;
+      if (booking.status.toUpperCase() != 'CANCELLED' &&
+          seg.status.toUpperCase() == 'CANCELLED') {
+        continue;
+      }
       final start = seg.startAt == null
           ? null
           : TimezoneUtils.vietnamTime(seg.startAt!);

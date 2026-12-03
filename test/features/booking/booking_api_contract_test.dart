@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:film_photography_platform/core/network/api_client.dart';
+import 'package:film_photography_platform/core/services/app_data_sync_service.dart';
 import 'package:film_photography_platform/features/ai_tools/services/ai_api_service.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
 import 'package:film_photography_platform/features/booking/models/review_api_models.dart';
@@ -88,6 +89,23 @@ void main() {
       );
       expect(result['success'], isFalse, reason: 'HTTP $code');
     }
+  });
+
+  test('creating an unpaid booking publishes its ID for the schedule', () async {
+    final sync = AppDataSyncService();
+    sync.resetForTesting();
+    addTearDown(sync.resetForTesting);
+    statusCode = 201;
+    responseBody = {'bookingId': 'new-booking', 'status': 'AWAITING_DEPOSIT'};
+
+    final result = await BookingApiService().createBooking(
+      BookingCreateRequestDTO(availabilityId: 'slot-id'),
+    );
+
+    expect(result['success'], isTrue);
+    expect(sync.latestCreatedBookingId, 'new-booking');
+    expect(sync.latestCreatedBookingRevision, sync.revisionOf(DataSyncTopic.bookings));
+    expect(paths, ['/api/photographer/bookings']);
   });
 
   test('availability preserves absent price and explicit zero', () {

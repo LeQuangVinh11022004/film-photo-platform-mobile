@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
@@ -16,13 +17,19 @@ import 'payment_screen.dart';
 
 class BookingFlowScreen extends StatefulWidget {
   final BookingItem item;
-  const BookingFlowScreen({super.key, required this.item});
+  final BookingApiService? bookingApiService;
+  const BookingFlowScreen({
+    super.key,
+    required this.item,
+    this.bookingApiService,
+  });
 
   @override
   State<BookingFlowScreen> createState() => _BookingFlowScreenState();
 }
 
 class _BookingFlowScreenState extends State<BookingFlowScreen> {
+  late final BookingApiService _bookingApiService;
   int _currentStep = 0;
   final PageController _pageController = PageController();
   bool _isSubmitting = false;
@@ -39,7 +46,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   int _equipmentRequestGeneration = 0;
 
   // Step 2: Date & Time state
-  DateTime _selectedDate = TimezoneUtils.vietnamNow().add(const Duration(days: 1));
+  DateTime _selectedDate = TimezoneUtils.vietnamNow().add(
+    const Duration(days: 1),
+  );
   int _selectedTimeSlotIndex = 0;
   List<Map<String, dynamic>> _liveAvailableSlots = [];
   List<PhotographerPackageSubscriptionResponseDTO> _matchingSubscriptions = [];
@@ -89,8 +98,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             'slot': '$startFormatted - $endFormatted',
             'hours': hours > 0 ? hours : 1,
             'durationHours': diffMinutes / 60,
-            'durationLabel':
-                TimezoneUtils.formatDurationLabel(diffMinutes, compact: true),
+            'durationLabel': TimezoneUtils.formatDurationLabel(
+              diffMinutes,
+              compact: true,
+            ),
             'durationText': TimezoneUtils.formatDurationLabel(diffMinutes),
             'price': slotMap['price'],
             'availabilityId': availabilityId,
@@ -224,8 +235,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   @override
   void initState() {
     super.initState();
-    _liveAvailableSlots =
-        List<Map<String, dynamic>>.from(widget.item.availableSlots);
+    _bookingApiService = widget.bookingApiService ?? BookingApiService();
+    _liveAvailableSlots = List<Map<String, dynamic>>.from(
+      widget.item.availableSlots,
+    );
     _initAddons();
     _initSelectedDate();
     _syncLiveSlotsSubscriptionsAndEquipment(isInitial: true);
@@ -254,19 +267,19 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     try {
       var subscriptionsFailed = false;
       final results = await Future.wait([
-        BookingApiService().getAvailableSlots(spaceId: spaceId),
-        BookingApiService().getPackageSubscriptions().catchError((Object e) {
+        _bookingApiService.getAvailableSlots(spaceId: spaceId),
+        _bookingApiService.getPackageSubscriptions().catchError((Object e) {
           debugPrint('Không thể tải gói đã đăng ký: $e');
           subscriptionsFailed = true;
           return <PhotographerPackageSubscriptionResponseDTO>[];
         }),
-        BookingApiService().getEquipmentForSpace(
+        _bookingApiService.getEquipmentForSpace(
           spaceId: spaceId,
           page: 1,
           pageSize: 50,
         ),
         if (_isDarkroomSpace)
-          BookingApiService().getAvailableDarkroomChemicals(spaceId)
+          _bookingApiService.getAvailableDarkroomChemicals(spaceId)
         else
           Future.value(<PhotographerAvailableChemicalResponseDTO>[]),
       ]);
@@ -296,8 +309,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       setState(() {
         _liveChemicals = apiChemicals;
         _selectedChemicalQuantities.removeWhere(
-          (id, qty) => !apiChemicals.any((c) =>
-              c.chemicalId == id && c.availableMilliliterAmounts.contains(qty)),
+          (id, qty) => !apiChemicals.any(
+            (c) =>
+                c.chemicalId == id &&
+                c.availableMilliliterAmounts.contains(qty),
+          ),
         );
       });
 
@@ -330,8 +346,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         });
       }
       if (currentSlots.isNotEmpty) {
-        final safeIdx =
-            _selectedTimeSlotIndex < currentSlots.length ? _selectedTimeSlotIndex : 0;
+        final safeIdx = _selectedTimeSlotIndex < currentSlots.length
+            ? _selectedTimeSlotIndex
+            : 0;
         final currentAvailId =
             currentSlots[safeIdx]['availabilityId']?.toString() ?? '';
         if (currentAvailId.length >= 32) {
@@ -360,8 +377,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             _selectedSubscription = activeMatching
                 .where(
                   (s) =>
-                      s.subscriptionId ==
-                      _selectedSubscription!.subscriptionId,
+                      s.subscriptionId == _selectedSubscription!.subscriptionId,
                 )
                 .firstOrNull;
           }
@@ -451,7 +467,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     setState(() => _equipmentAvailabilityCounts.clear());
 
     try {
-      final equipPage = await BookingApiService().getEquipmentForSpace(
+      final equipPage = await _bookingApiService.getEquipmentForSpace(
         spaceId: spaceId,
         availabilityId: availabilityId,
         page: 1,
@@ -466,22 +482,24 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           _selectedDate.day,
         );
         final endWindow = startWindow.add(const Duration(days: 8));
-        final counts = await Future.wait(equipPage.items.map((eq) async {
-          final slots = await BookingApiService().getEquipmentAvailability(
-            equipmentId: eq.equipmentId,
-            fromDate: fromDate,
-            toDate: toDate,
-          );
-          final localFiltered = slots.where((s) {
-            final localStart = s.startAt == null
-                ? null
-                : TimezoneUtils.vietnamTime(s.startAt!);
-            if (localStart == null) return false;
-            return !localStart.isBefore(startWindow) &&
-                localStart.isBefore(endWindow);
-          }).length;
-          return MapEntry(eq.equipmentId, localFiltered);
-        }));
+        final counts = await Future.wait(
+          equipPage.items.map((eq) async {
+            final slots = await _bookingApiService.getEquipmentAvailability(
+              equipmentId: eq.equipmentId,
+              fromDate: fromDate,
+              toDate: toDate,
+            );
+            final localFiltered = slots.where((s) {
+              final localStart = s.startAt == null
+                  ? null
+                  : TimezoneUtils.vietnamTime(s.startAt!);
+              if (localStart == null) return false;
+              return !localStart.isBefore(startWindow) &&
+                  localStart.isBefore(endWindow);
+            }).length;
+            return MapEntry(eq.equipmentId, localFiltered);
+          }),
+        );
         if (!mounted || generation != _equipmentRequestGeneration) return;
         setState(() => _equipmentAvailabilityCounts.addEntries(counts));
       }
@@ -517,8 +535,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       if (startAt != null) {
         final localStart = TimezoneUtils.vietnamTime(startAt);
         setState(() {
-          _selectedDate =
-              DateTime(localStart.year, localStart.month, localStart.day);
+          _selectedDate = DateTime(
+            localStart.year,
+            localStart.month,
+            localStart.day,
+          );
         });
       }
     }
@@ -675,16 +696,18 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
     setState(() => _isSubmitting = true);
 
-    if (_selectedSubscription == null && _selectedChemicalQuantities.isNotEmpty) {
+    if (_selectedSubscription == null &&
+        _selectedChemicalQuantities.isNotEmpty) {
       try {
-        final latest = await BookingApiService().getAvailableDarkroomChemicals(
+        final latest = await _bookingApiService.getAvailableDarkroomChemicals(
           _resolvedSpaceId,
           throwOnError: true,
         );
         if (!mounted) return;
         final previousById = {for (final c in _liveChemicals) c.chemicalId: c};
         final changed = _selectedChemicalQuantities.entries.any((entry) {
-          final current = latest.where((c) => c.chemicalId == entry.key).firstOrNull;
+          final current =
+              latest.where((c) => c.chemicalId == entry.key).firstOrNull;
           final previous = previousById[entry.key];
           return current == null ||
               previous == null ||
@@ -695,10 +718,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         if (changed) {
           setState(() {
             _liveChemicals = latest;
-            _selectedChemicalQuantities.removeWhere((id, qty) =>
-                !latest.any((c) =>
+            _selectedChemicalQuantities.removeWhere(
+              (id, qty) => !latest.any(
+                (c) =>
                     c.chemicalId == id &&
-                    c.availableMilliliterAmounts.contains(qty)));
+                    c.availableMilliliterAmounts.contains(qty),
+              ),
+            );
             _isSubmitting = false;
           });
           toastification.show(
@@ -796,9 +822,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         return;
       }
       final equipIds = _selectedSubscription!.items
-          .where((i) =>
-              i.stepOrder == stepItem.stepOrder &&
-              i.componentType.toUpperCase() == 'EQUIPMENT')
+          .where(
+            (i) =>
+                i.stepOrder == stepItem.stepOrder &&
+                i.componentType.toUpperCase() == 'EQUIPMENT',
+          )
           .map((e) => e.resourceId)
           .where((id) => id.isNotEmpty)
           .toList();
@@ -820,7 +848,27 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       );
     }
 
-    final result = await BookingApiService().createBooking(request);
+    if (_selectedSubscription == null) {
+      setState(() => _isSubmitting = false);
+      final durationFallback = context.tr('$hours giờ', '$hours hrs');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentScreen(
+            bookingRequest: request,
+            bookingApiService: _bookingApiService,
+            item: widget.item,
+            totalAmount: totalPrice * 0.30,
+            bookingDate: _selectedDate,
+            timeSlot:
+                '${slot['slot']} (${slot['durationText'] ?? durationFallback})',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final result = await _bookingApiService.createBooking(request);
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -847,51 +895,28 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         return;
       }
 
-      if (_selectedSubscription != null ||
-          createdBooking?.depositStatus.toUpperCase() == 'NOT_REQUIRED') {
-        toastification.show(
-          context: context,
-          type: ToastificationType.success,
-          style: ToastificationStyle.flatColored,
-          title: Text(
-            context.tr(
-              'Đặt lịch theo gói thành công!',
-              'Package booking confirmed!',
-            ),
-          ),
-          description: Text(
-            context.tr(
-              'Đơn đặt lịch của bạn đã được xác nhận ngay từ Gói Subscription.',
-              'Your booking has been confirmed immediately via your subscription package.',
-            ),
-          ),
-          alignment: Alignment.topCenter,
-          autoCloseDuration: const Duration(seconds: 4),
-          showProgressBar: false,
-        );
-        Navigator.pop(context);
-        return;
-      }
-
-      final amountToPay =
-          (createdBooking != null && createdBooking.depositAmount > 0)
-              ? createdBooking.depositAmount
-              : totalPrice;
-
-      final durationFallback = context.tr('$hours giờ', '$hours hrs');
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => PaymentScreen(
-            bookingId: bookingId,
-            item: widget.item,
-            totalAmount: amountToPay,
-            bookingDate: _selectedDate,
-            timeSlot:
-                '${slot['slot']} (${slot['durationText'] ?? durationFallback})',
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flatColored,
+        title: Text(
+          context.tr(
+            'Đặt lịch theo gói thành công!',
+            'Package booking confirmed!',
           ),
         ),
+        description: Text(
+          context.tr(
+            'Đơn đặt lịch của bạn đã được xác nhận ngay từ Gói Subscription.',
+            'Your booking has been confirmed immediately via your subscription package.',
+          ),
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
       );
+      Navigator.pop(context);
+      return;
     } else {
       toastification.show(
         context: context,
@@ -917,16 +942,15 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final slots = _timeSlots;
     final selectedSlot = slots.isEmpty
         ? null
-        : slots[_selectedTimeSlotIndex < slots.length
-            ? _selectedTimeSlotIndex
-            : 0];
-    final durationHours =
-        (selectedSlot?['durationHours'] as double?) ?? 1.0;
+        : slots[
+            _selectedTimeSlotIndex < slots.length ? _selectedTimeSlotIndex : 0];
+    final durationHours = (selectedSlot?['durationHours'] as double?) ?? 1.0;
     final basePrice = selectedSlot == null
         ? 0.0
         : _calculateBasePrice(selectedSlot, durationHours);
-    final totalPrice =
-        basePrice + _calculateAddonPrice(durationHours) + _calculateChemicalPrice();
+    final totalPrice = basePrice +
+        _calculateAddonPrice(durationHours) +
+        _calculateChemicalPrice();
 
     return Scaffold(
       backgroundColor: context.bgColor,

@@ -28,14 +28,16 @@ void _cancelLog(String message) {
 enum _BookingLoadError { unavailable, unexpected }
 
 class ScheduleScreen extends StatefulWidget {
-  const ScheduleScreen({super.key});
+  final BookingApiService? bookingApiService;
+
+  const ScheduleScreen({super.key, this.bookingApiService});
 
   @override
   State<ScheduleScreen> createState() => ScheduleScreenState();
 }
 
 class ScheduleScreenState extends State<ScheduleScreen> {
-  final BookingApiService _bookingApiService = BookingApiService();
+  late final BookingApiService _bookingApiService;
   final ReviewApiService _reviewApiService = ReviewApiService();
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
@@ -57,10 +59,13 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   _BookingLoadError? _loadError;
   bool _isCancelling = false;
   bool _hasAutoSelectedInitialDate = false;
+  int _fetchGeneration = 0;
+  String? _pendingCreatedBookingId;
 
   @override
   void initState() {
     super.initState();
+    _bookingApiService = widget.bookingApiService ?? BookingApiService();
     final now = TimezoneUtils.vietnamNow();
     _currentMonth = DateTime(now.year, now.month, 1);
     _selectedDate = DateTime(now.year, now.month, now.day);
@@ -78,6 +83,10 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   void _onDataSyncChanged() {
     if (!mounted) return;
     if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      if (_syncService.latestCreatedBookingRevision >
+          (_seenSyncRevisions[DataSyncTopic.bookings] ?? 0)) {
+        _pendingCreatedBookingId = _syncService.latestCreatedBookingId;
+      }
       _syncService.markSynced(_syncTopics, _seenSyncRevisions);
       _fetchBookings(silent: true);
     }
@@ -89,6 +98,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
       .join(';');
 
   Future<void> _fetchBookings({bool silent = false}) async {
+    final generation = ++_fetchGeneration;
     if (!silent) {
       setState(() {
         _isLoading = true;
@@ -102,7 +112,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         _bookingApiService.getStudios(),
         _bookingApiService.getDarkrooms(),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _fetchGeneration) return;
 
       final result = results[0] as PagedResponseDTO<BookingResponseDTO>?;
       final studios = results[1] as List<ResourceItemResponseDTO>;
@@ -131,8 +141,19 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         final loaded = result.items;
         DateTime nextSelected = _selectedDate;
         DateTime nextMonth = _currentMonth;
+        final createdId = _pendingCreatedBookingId;
+        final created = createdId == null
+            ? null
+            : loaded.where((booking) => booking.bookingId == createdId).firstOrNull;
+        final createdDate =
+            created == null ? null : ScheduleHelpers.bookingLocalDate(created);
 
-        if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
+        if (createdDate != null) {
+          nextSelected = createdDate;
+          nextMonth = DateTime(createdDate.year, createdDate.month, 1);
+          _pendingCreatedBookingId = null;
+          _hasAutoSelectedInitialDate = true;
+        } else if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
           _hasAutoSelectedInitialDate = true;
           final hasToday = loaded.any(
             (b) => ScheduleHelpers.bookingLocalDates(b).any(
@@ -157,7 +178,8 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           }
         }
 
-        final changed = !silent ||
+        final changed = !silent || _isLoading || _loadError != null ||
+            createdDate != null ||
             _bookingsSignature(loaded) != _bookingsSignature(_bookings);
         if (changed) {
           setState(() {
@@ -167,11 +189,11 @@ class ScheduleScreenState extends State<ScheduleScreen> {
             _selectedDate = nextSelected;
             _currentMonth = nextMonth;
             _isLoading = false;
+            _loadError = null;
           });
         }
-      } else if (!silent) {
+      } else {
         setState(() {
-          _bookings = [];
           _spaceImageMap = imgMap;
           _spaceTypeMap = typeMap;
           _isLoading = false;
@@ -179,9 +201,9 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         });
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _fetchGeneration) return;
+      debugPrint('Không thể tải lịch đặt: $e');
       setState(() {
-        _bookings = [];
         _isLoading = false;
         _loadError = _BookingLoadError.unexpected;
       });
@@ -398,6 +420,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                   : booking.totalAmount,
               timeSlot: ScheduleHelpers.formatTimeSlot(booking),
               bookingDate: ScheduleHelpers.bookingLocalDate(booking),
+              depositDueAt: booking.depositDueAt,
             ),
           ),
         ).then((_) => _fetchBookings());
