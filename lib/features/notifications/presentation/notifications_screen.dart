@@ -5,7 +5,14 @@ import '../../../core/theme/app_colors.dart';
 import '../models/notification_item.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  final bool expertMode;
+  final NotificationService? notificationService;
+
+  const NotificationsScreen({
+    super.key,
+    this.expertMode = false,
+    this.notificationService,
+  });
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -13,13 +20,14 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   static const int _pageSize = 20;
-  final NotificationService _notificationService = NotificationService();
+  late final NotificationService _notificationService;
 
   List<NotificationItem> _notifications = [];
   int _selectedFilterIndex = 0; // 0: All, 1: Booking, 2: Community, 3: Promo, 4: System
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _isMarkingAll = false;
+  final Set<String> _markingIds = {};
   bool _hasError = false;
   int _page = 1;
   int _totalItems = 0;
@@ -38,6 +46,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
+    _notificationService = widget.notificationService ?? NotificationService();
     _loadNotifications(reset: true);
   }
 
@@ -119,7 +128,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAllAsRead() async {
-    if (_isMarkingAll) return;
+    if (_isMarkingAll || _markingIds.isNotEmpty) return;
     setState(() => _isMarkingAll = true);
 
     final ok = await _notificationService.markAllAsRead();
@@ -154,23 +163,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _onNotificationTap(NotificationItem notif) async {
+    if (_isMarkingAll || _markingIds.isNotEmpty) return;
     if (!notif.isRead) {
+      if (notif.isFromApi) {
+        setState(() => _markingIds.add(notif.id));
+        final ok = await _notificationService.markAsRead(notif.id);
+        if (!mounted) return;
+        setState(() => _markingIds.remove(notif.id));
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.tr(
+                'Không thể đánh dấu đã đọc. Vui lòng thử lại.',
+                'Unable to mark as read. Please try again.',
+              )),
+            ),
+          );
+          return;
+        }
+      }
+      if (!mounted) return;
       setState(() {
         notif.isRead = true;
         if (_unreadCount > 0) _unreadCount--;
       });
-      if (notif.isFromApi) {
-        final ok = await _notificationService.markAsRead(notif.id);
-        if (!ok && mounted) {
-          setState(() {
-            notif.isRead = false;
-            _unreadCount++;
-          });
-        }
-      }
+      _notificationService.unreadCount.value = _unreadCount;
     }
 
     if (!mounted) return;
+    if (widget.expertMode) {
+      if (notif.route == '/workshops') {
+        Navigator.pop(context, 'workshops');
+      } else if (notif.type == NotificationType.community) {
+        Navigator.pop(context, 'community');
+      }
+      return;
+    }
     if (notif.route != null) {
       if (notif.route == '/home' || notif.route == '/expert-workspace') {
         Navigator.of(context).popUntil((route) => route.isFirst);
@@ -199,7 +227,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           if (unreadCount > 0)
             TextButton(
-              onPressed: _isMarkingAll ? null : _markAllAsRead,
+              onPressed: _isMarkingAll || _markingIds.isNotEmpty
+                  ? null
+                  : _markAllAsRead,
               child: _isMarkingAll
                   ? const SizedBox(
                       width: 14,

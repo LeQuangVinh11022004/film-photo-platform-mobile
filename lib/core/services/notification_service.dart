@@ -168,7 +168,13 @@ class NotificationService {
         }
         if (parsed != null) {
           unreadCount.value = parsed < 0 ? 0 : parsed;
+        } else {
+          debugPrint('fetchUnreadCount returned an invalid response: $raw');
         }
+      } else {
+        debugPrint(
+          'fetchUnreadCount failed (${response.statusCode}): ${response.body}',
+        );
       }
     } catch (e) {
       debugPrint('fetchUnreadCount API Error: $e');

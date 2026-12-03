@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/services/community_post_api_service.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../models/workshop_api_models.dart';
 import '../services/workshop_api_service.dart';
 import './forum/expert_forum_screen.dart';
@@ -16,8 +18,9 @@ import './schedules/expert_schedule_screen.dart';
 
 class ExpertHomeScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
+  final NotificationService? notificationService;
 
-  const ExpertHomeScreen({super.key, this.onSwitchTab});
+  const ExpertHomeScreen({super.key, this.onSwitchTab, this.notificationService});
 
   @override
   State<ExpertHomeScreen> createState() => _ExpertHomeScreenState();
@@ -27,6 +30,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
   static const Color _accent = Color(0xFF7C5CFC);
 
   final AppDataSyncService _syncService = AppDataSyncService();
+  late final NotificationService _notificationService;
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
   static const _syncTopics = [
     DataSyncTopic.community,
@@ -43,9 +47,11 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
   @override
   void initState() {
     super.initState();
+    _notificationService = widget.notificationService ?? NotificationService();
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
     _syncService.addListener(_onDataSync);
     _fetchDashboardStats();
+    _notificationService.fetchUnreadCount();
   }
 
   @override
@@ -128,6 +134,25 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
     }
   }
 
+  Future<void> _openNotifications() async {
+    final destination = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NotificationsScreen(
+          expertMode: true,
+          notificationService: _notificationService,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _notificationService.fetchUnreadCount();
+    if (destination == 'workshops') {
+      _goToSchedule();
+    } else if (destination == 'community') {
+      _goToForum();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -137,10 +162,17 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
         surfaceTintColor: Colors.transparent,
         title: Text(context.tr('Expert Workspace', 'Expert Workspace')),
         actions: [
-          IconButton(
-            tooltip: context.tr('Thông báo', 'Notifications'),
-            onPressed: () => Navigator.pushNamed(context, '/notifications'),
-            icon: const Icon(Icons.notifications_none_rounded),
+          ValueListenableBuilder<int>(
+            valueListenable: _notificationService.unreadCount,
+            builder: (context, unread, _) => IconButton(
+              tooltip: context.tr('Thông báo', 'Notifications'),
+              onPressed: _openNotifications,
+              icon: Badge(
+                isLabelVisible: unread > 0,
+                label: Text(unread > 99 ? '99+' : '$unread'),
+                child: const Icon(Icons.notifications_none_rounded),
+              ),
+            ),
           ),
         ],
       ),
@@ -148,7 +180,12 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
         bottom: false,
         child: RefreshIndicator(
           color: _accent,
-          onRefresh: _fetchDashboardStats,
+          onRefresh: () async {
+            await Future.wait([
+              _fetchDashboardStats(),
+              _notificationService.fetchUnreadCount(),
+            ]);
+          },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),

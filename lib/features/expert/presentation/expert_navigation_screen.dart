@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/app_update_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../profile/presentation/profile_screen.dart';
 import './forum/expert_forum_screen.dart';
@@ -47,6 +48,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     } else if (state == AppLifecycleState.resumed && mounted) {
       AppUpdateService().checkAndPromptUpdate(context);
       if (AppDataSyncService().shouldRefreshOnResume()) {
+        NotificationService().fetchUnreadCount();
         if (_currentIndex == 0) {
           AppDataSyncService().notifyChanged(const {
             DataSyncTopic.community,
