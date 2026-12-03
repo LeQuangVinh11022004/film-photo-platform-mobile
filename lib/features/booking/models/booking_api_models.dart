@@ -423,12 +423,20 @@ class PackageBookingSegmentRequestDTO {
   };
 }
 
+/// Làm tròn lên theo bội số 1.000đ (ví dụ: 123.833đ -> 124.000đ).
+double roundUpVndToThousand(double amount) {
+  if (amount <= 0) return 0.0;
+  return ((amount / 1000.0) - 1e-9).ceil() * 1000.0;
+}
+
 class BookingCreateRequestDTO {
   final String? availabilityId;
   final String? subscriptionId;
   final List<String> equipmentIds;
   final List<BookingChemicalRequestDTO> chemicals;
   final List<PackageBookingSegmentRequestDTO> segments;
+  final double? totalAmount;
+  final double? depositAmount;
 
   BookingCreateRequestDTO({
     this.availabilityId,
@@ -436,6 +444,8 @@ class BookingCreateRequestDTO {
     this.equipmentIds = const [],
     this.chemicals = const [],
     this.segments = const [],
+    this.totalAmount,
+    this.depositAmount,
   });
 
   factory BookingCreateRequestDTO.fromSubscription({
@@ -461,6 +471,12 @@ class BookingCreateRequestDTO {
     }
     if (segments.isNotEmpty) {
       map['segments'] = segments.map((s) => s.toJson()).toList();
+    }
+    if (totalAmount != null) {
+      map['totalAmount'] = roundUpVndToThousand(totalAmount!);
+    }
+    if (depositAmount != null) {
+      map['depositAmount'] = roundUpVndToThousand(depositAmount!);
     }
     return map;
   }
