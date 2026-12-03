@@ -47,6 +47,8 @@ class _CommunityCommentsSheetContent extends StatefulWidget {
 
 class _CommunityCommentsSheetContentState
     extends State<_CommunityCommentsSheetContent> {
+  static const int _maxCommentLength = 2000;
+
   final TextEditingController _commentController = TextEditingController();
 
   List<CommunityCommentResponseDTO> _apiComments = [];
@@ -97,6 +99,21 @@ class _CommunityCommentsSheetContentState
   Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty || !_isLiveCommunityPost) return;
+    if (text.length > _maxCommentLength) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Bình luận quá dài'),
+        description: const Text(
+          'Nội dung bình luận tối đa $_maxCommentLength ký tự.',
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+      return;
+    }
 
     setState(() => _isSending = true);
     final Map<String, dynamic> res;
@@ -326,58 +343,90 @@ class _CommunityCommentsSheetContentState
               ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12.0),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      decoration: InputDecoration(
-                        hintText: _editingComment != null
-                            ? 'Nhập nội dung bình luận mới...'
-                            : (_replyingTo != null
-                                ? 'Trả lời ${_replyingTo!.authorName}...'
-                                : 'Viết bình luận...'),
-                        hintStyle: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textHint,
-                        ),
-                        filled: true,
-                        fillColor: context.inputColor,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: _isSending ? null : _sendComment,
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: _isSending
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.send_rounded,
-                              color: Colors.white,
-                              size: 20,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _commentController,
+                          maxLength: _maxCommentLength,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: InputDecoration(
+                            hintText: _editingComment != null
+                                ? 'Nhập nội dung bình luận mới...'
+                                : (_replyingTo != null
+                                    ? 'Trả lời ${_replyingTo!.authorName}...'
+                                    : 'Viết bình luận...'),
+                            hintStyle: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textHint,
                             ),
-                    ),
+                            counterText: '',
+                            filled: true,
+                            fillColor: context.inputColor,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTap: _isSending ? null : _sendComment,
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: _isSending
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.send_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _commentController,
+                    builder: (_, value, _) {
+                      final length = value.text.length;
+                      if (length == 0) return const SizedBox.shrink();
+                      final isAtLimit = length >= _maxCommentLength;
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 4, right: 64),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '$length/$_maxCommentLength',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isAtLimit
+                                  ? Colors.redAccent
+                                  : context.textSecColor,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

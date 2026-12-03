@@ -5,7 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../booking/models/booking_item.dart';
 
-class HomeNearItemCard extends StatelessWidget {
+class HomeNearItemCard extends StatefulWidget {
   final BookingItem item;
   final VoidCallback onTap;
   final VoidCallback onFavoriteChanged;
@@ -17,6 +17,13 @@ class HomeNearItemCard extends StatelessWidget {
     required this.onFavoriteChanged,
   });
 
+  @override
+  State<HomeNearItemCard> createState() => _HomeNearItemCardState();
+}
+
+class _HomeNearItemCardState extends State<HomeNearItemCard> {
+  bool _isTogglingFavorite = false;
+
   String _formatPrice(double price) {
     return price.toInt().toString().replaceAllMapped(
           RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
@@ -24,10 +31,57 @@ class HomeNearItemCard extends StatelessWidget {
         );
   }
 
+  Future<void> _handleToggleFavorite() async {
+    if (_isTogglingFavorite) return;
+    setState(() => _isTogglingFavorite = true);
+    final result = await FavoriteService().toggleFavoriteStudio(
+      widget.item.id,
+    );
+    if (!mounted) return;
+    setState(() => _isTogglingFavorite = false);
+
+    if (result.success) {
+      widget.item.isFavorite = result.isFavorite;
+      widget.onFavoriteChanged();
+      toastification.show(
+        context: context,
+        type: result.isFavorite
+            ? ToastificationType.success
+            : ToastificationType.warning,
+        style: ToastificationStyle.flatColored,
+        title: Text(result.isFavorite ? 'Đã lưu' : 'Đã bỏ lưu'),
+        description: Text(
+          result.isFavorite
+              ? '${widget.item.name} đã thêm vào danh sách yêu thích.'
+              : '${widget.item.name} đã xóa khỏi danh sách yêu thích.',
+        ),
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        showProgressBar: false,
+      );
+    } else {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Không thể cập nhật yêu thích'),
+        description: Text(
+          result.message ?? 'Vui lòng thử lại sau.',
+        ),
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final canFavorite = item.category == BookingCategory.studio;
+
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Container(
         width: 230,
         margin: const EdgeInsets.only(right: 16),
@@ -57,51 +111,47 @@ class HomeNearItemCard extends StatelessWidget {
                         const BorderRadius.vertical(top: Radius.circular(20)),
                   ),
                 ),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: ValueListenableBuilder<List<BookingItem>>(
-                    valueListenable: FavoriteService().favorites,
-                    builder: (context, _, _) {
-                      final isFav = FavoriteService().isFavorite(item.id);
-                      return GestureDetector(
-                        onTap: () {
-                          final nowFav = FavoriteService().toggle(item);
-                          onFavoriteChanged();
-                          toastification.show(
-                            context: context,
-                            type: nowFav
-                                ? ToastificationType.success
-                                : ToastificationType.warning,
-                            style: ToastificationStyle.flatColored,
-                            title: Text(nowFav ? 'Đã lưu' : 'Đã bỏ lưu'),
-                            description: Text(
-                              nowFav
-                                  ? '${item.name} đã thêm vào danh sách yêu thích.'
-                                  : '${item.name} đã xóa khỏi danh sách yêu thích.',
+                if (canFavorite)
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: ValueListenableBuilder<Set<String>>(
+                      valueListenable: FavoriteService().favoriteStudioIds,
+                      builder: (context, _, _) {
+                        final isFav = FavoriteService().isFavorite(item.id);
+                        return GestureDetector(
+                          onTap: _isTogglingFavorite
+                              ? null
+                              : _handleToggleFavorite,
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: context.cardColor,
+                              shape: BoxShape.circle,
                             ),
-                            alignment: Alignment.bottomCenter,
-                            autoCloseDuration: const Duration(seconds: 2),
-                            showProgressBar: false,
-                          );
-                        },
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: context.cardColor,
-                            shape: BoxShape.circle,
+                            child: _isTogglingFavorite
+                                ? const Padding(
+                                    padding: EdgeInsets.all(9),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.primary,
+                                    ),
+                                  )
+                                : Icon(
+                                    isFav
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                    color: isFav
+                                        ? Colors.red
+                                        : context.textSecColor,
+                                    size: 18,
+                                  ),
                           ),
-                          child: Icon(
-                            isFav ? Icons.favorite : Icons.favorite_border,
-                            color: isFav ? Colors.red : context.textSecColor,
-                            size: 18,
-                          ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             ),
             Padding(

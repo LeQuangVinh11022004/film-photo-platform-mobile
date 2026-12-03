@@ -313,27 +313,38 @@ class BookingFlowCheckoutStep extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      selectedSubscription != null
-                          ? 'Sử dụng Gói Subscription'
-                          : 'Tổng giá trị đơn',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                    Expanded(
+                      child: Text(
+                        selectedSubscription != null
+                            ? 'Sử dụng Gói Subscription'
+                            : 'Tổng giá trị đơn',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                    Text(
-                      selectedSubscription != null
-                          ? '0đ (-1 lượt)'
-                          : NumberFormat.currency(locale: 'vi', symbol: 'đ')
-                              .format(totalPrice),
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          selectedSubscription != null
+                              ? '0đ (-1 lượt)'
+                              : NumberFormat.currency(locale: 'vi', symbol: 'đ')
+                                  .format(totalPrice),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -341,16 +352,20 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                 if (selectedSubscription == null && totalPrice > 0) ...[
                   const SizedBox(height: 6),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Đặt cọc thanh toán trước (30%)',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.white70,
-                          fontWeight: FontWeight.w600,
+                      const Expanded(
+                        child: Text(
+                          'Đặt cọc thanh toán trước (30%)',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Text(
                         NumberFormat.currency(locale: 'vi', symbol: 'đ')
                             .format(totalPrice * 0.30),

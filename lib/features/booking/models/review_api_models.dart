@@ -8,9 +8,12 @@ class SpaceReviewResponseDTO {
   final String? providerUserId;
   final String spaceType; // 'STUDIO' or 'DARKROOM'
   final String spaceId;
+  final String? spaceName;
   final int rating;
   final String? comment;
   final DateTime createdAt;
+  final String? providerReply;
+  final DateTime? providerRepliedAt;
 
   const SpaceReviewResponseDTO({
     required this.reviewId,
@@ -20,10 +23,16 @@ class SpaceReviewResponseDTO {
     this.providerUserId,
     required this.spaceType,
     required this.spaceId,
+    this.spaceName,
     required this.rating,
     this.comment,
     required this.createdAt,
+    this.providerReply,
+    this.providerRepliedAt,
   });
+
+  bool get hasProviderReply =>
+      providerReply != null && providerReply!.trim().isNotEmpty;
 
   factory SpaceReviewResponseDTO.fromJson(Map<String, dynamic> json) {
     return SpaceReviewResponseDTO(
@@ -34,11 +43,16 @@ class SpaceReviewResponseDTO {
       providerUserId: json['providerUserId']?.toString(),
       spaceType: json['spaceType']?.toString() ?? 'STUDIO',
       spaceId: json['spaceId']?.toString() ?? '',
+      spaceName: json['spaceName']?.toString(),
       rating: (json['rating'] as num?)?.toInt() ?? 5,
       comment: json['comment']?.toString(),
       createdAt:
           TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
               DateTime.now().toUtc(),
+      providerReply: json['providerReply']?.toString(),
+      providerRepliedAt: TimezoneUtils.parseUtcIsoDate(
+        json['providerRepliedAt']?.toString(),
+      ),
     );
   }
 

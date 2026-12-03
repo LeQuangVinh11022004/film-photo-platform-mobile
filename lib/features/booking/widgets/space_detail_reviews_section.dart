@@ -257,15 +257,82 @@ class SpaceDetailReviewsSection extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        rev['comment'] as String,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: context.textColor,
-                          height: 1.55,
+                      if ((rev['comment']?.toString().trim() ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          rev['comment'] as String,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: context.textColor,
+                            height: 1.55,
+                          ),
                         ),
-                      ),
+                      ],
+                      if ((rev['providerReply']?.toString().trim() ?? '')
+                          .isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.primary.withValues(alpha: 0.18),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.storefront_rounded,
+                                    size: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Expanded(
+                                    child: Text(
+                                      'Phản hồi từ chủ không gian',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  if ((rev['providerRepliedAt']
+                                              ?.toString()
+                                              .trim() ??
+                                          '')
+                                      .isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      rev['providerRepliedAt'] as String,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: context.textSecColor,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                rev['providerReply'] as String,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  color: context.textColor,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ))

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../../core/services/favorite_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -116,7 +115,6 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
           fetchedDetail,
           spaceName: resolvedSpaceName,
         );
-        updatedItem.isFavorite = FavoriteService().isFavorite(updatedItem.id);
       }
 
       setState(() {

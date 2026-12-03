@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
@@ -19,19 +20,28 @@ Future<bool?> showScheduleReviewSheet({
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (modalCtx) => StatefulBuilder(
-      builder: (modalCtx, setModalState) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(modalCtx).viewInsets.bottom,
-          left: 24,
-          right: 24,
-          top: 24,
-        ),
-        child: SingleChildScrollView(
+      builder: (modalCtx, setModalState) {
+        final bottomInset = math.max(
+          MediaQuery.viewInsetsOf(modalCtx).bottom,
+          math.max(
+            MediaQuery.paddingOf(modalCtx).bottom,
+            MediaQuery.viewPaddingOf(modalCtx).bottom,
+          ),
+        );
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: bottomInset,
+            left: 24,
+            right: 24,
+            top: 24,
+          ),
+          child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +178,8 @@ Future<bool?> showScheduleReviewSheet({
             ],
           ),
         ),
-      ),
+        );
+      },
     ),
   );
 }

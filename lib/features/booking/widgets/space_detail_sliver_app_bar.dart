@@ -31,6 +31,48 @@ class SpaceDetailSliverAppBar extends StatefulWidget {
 class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
   final CarouselSliderController _carouselController =
       CarouselSliderController();
+  bool _isTogglingFavorite = false;
+
+  Future<void> _handleToggleFavorite() async {
+    if (_isTogglingFavorite) return;
+    setState(() => _isTogglingFavorite = true);
+    final result = await FavoriteService().toggleFavoriteStudio(
+      widget.item.id,
+    );
+    if (!mounted) return;
+    setState(() => _isTogglingFavorite = false);
+
+    if (result.success) {
+      widget.onFavoriteToggled(result.isFavorite);
+      toastification.show(
+        context: context,
+        type: result.isFavorite
+            ? ToastificationType.success
+            : ToastificationType.warning,
+        style: ToastificationStyle.flatColored,
+        title: Text(result.isFavorite ? 'Đã lưu' : 'Đã bỏ lưu'),
+        description: Text(
+          result.isFavorite
+              ? 'Đã thêm vào danh sách yêu thích.'
+              : 'Đã xóa khỏi danh sách yêu thích.',
+        ),
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 2),
+        showProgressBar: false,
+      );
+    } else {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Không thể cập nhật yêu thích'),
+        description: Text(result.message ?? 'Vui lòng thử lại sau.'),
+        alignment: Alignment.bottomCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+    }
+  }
 
   Future<void> _openFullscreenGallery(int initialIndex) async {
     if (widget.allImages.isEmpty) return;
@@ -79,49 +121,41 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
         ),
       ),
       actions: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: context.cardColor.withValues(alpha: 0.85),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: ValueListenableBuilder<List<BookingItem>>(
-                valueListenable: FavoriteService().favorites,
-                builder: (context, _, _) {
-                  final isFav = FavoriteService().isFavorite(widget.item.id);
-                  return Icon(
-                    isFav
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: isFav ? Colors.red : context.textColor,
-                  );
-                },
+        if (widget.item.category == BookingCategory.studio)
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: context.cardColor.withValues(alpha: 0.85),
+                shape: BoxShape.circle,
               ),
-              onPressed: () {
-                final nowFav = FavoriteService().toggle(widget.item);
-                widget.onFavoriteToggled(nowFav);
-                toastification.show(
-                  context: context,
-                  type: nowFav
-                      ? ToastificationType.success
-                      : ToastificationType.warning,
-                  style: ToastificationStyle.flatColored,
-                  title: Text(nowFav ? 'Đã lưu' : 'Đã bỏ lưu'),
-                  description: Text(
-                    nowFav
-                        ? 'Đã thêm vào danh sách yêu thích.'
-                        : 'Đã xóa khỏi danh sách yêu thích.',
-                  ),
-                  alignment: Alignment.bottomCenter,
-                  autoCloseDuration: const Duration(seconds: 2),
-                  showProgressBar: false,
-                );
-              },
+              child: IconButton(
+                icon: _isTogglingFavorite
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : ValueListenableBuilder<Set<String>>(
+                        valueListenable: FavoriteService().favoriteStudioIds,
+                        builder: (context, _, _) {
+                          final isFav =
+                              FavoriteService().isFavorite(widget.item.id);
+                          return Icon(
+                            isFav
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            color: isFav ? Colors.red : context.textColor,
+                          );
+                        },
+                      ),
+                onPressed: _isTogglingFavorite ? null : _handleToggleFavorite,
+              ),
             ),
           ),
-        ),
       ],
       flexibleSpace: Stack(
         fit: StackFit.expand,

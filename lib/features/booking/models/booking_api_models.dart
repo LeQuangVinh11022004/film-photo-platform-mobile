@@ -1265,3 +1265,113 @@ class DarkroomChemicalResponseDTO {
     );
   }
 }
+
+class FavoriteStudioImageResponseDTO {
+  final String imageUrl;
+  final String imageType;
+  final String? caption;
+
+  const FavoriteStudioImageResponseDTO({
+    required this.imageUrl,
+    this.imageType = '',
+    this.caption,
+  });
+
+  factory FavoriteStudioImageResponseDTO.fromJson(Map<String, dynamic> json) {
+    return FavoriteStudioImageResponseDTO(
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      imageType: json['imageType']?.toString() ?? '',
+      caption: json['caption']?.toString(),
+    );
+  }
+}
+
+/// DTO cho GET /api/photographer/favorites/studios
+class FavoriteStudioResponseDTO {
+  final String studioId;
+  final String providerUserId;
+  final String providerName;
+  final String name;
+  final String description;
+  final String address;
+  final int capacity;
+  final double hourlyRate;
+  final String status;
+  final String conditionStatus;
+  final DateTime? favoritedAt;
+  final List<FavoriteStudioImageResponseDTO> images;
+
+  const FavoriteStudioResponseDTO({
+    required this.studioId,
+    required this.providerUserId,
+    required this.providerName,
+    required this.name,
+    required this.description,
+    required this.address,
+    required this.capacity,
+    required this.hourlyRate,
+    required this.status,
+    required this.conditionStatus,
+    this.favoritedAt,
+    required this.images,
+  });
+
+  factory FavoriteStudioResponseDTO.fromJson(Map<String, dynamic> json) {
+    return FavoriteStudioResponseDTO(
+      studioId: json['studioId']?.toString() ?? '',
+      providerUserId: json['providerUserId']?.toString() ?? '',
+      providerName: json['providerName']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+      capacity: (json['capacity'] as num?)?.toInt() ?? 1,
+      hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      status: json['status']?.toString() ?? '',
+      conditionStatus: json['conditionStatus']?.toString() ?? '',
+      favoritedAt: TimezoneUtils.parseUtcIsoDate(
+        json['favoritedAt']?.toString(),
+      ),
+      images: (json['images'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(FavoriteStudioImageResponseDTO.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+
+  BookingItem toBookingItem() {
+    const defaultImg =
+        'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&auto=format&fit=crop&q=80';
+    final previews = images
+        .map((e) => e.imageUrl.trim())
+        .where((url) => url.isNotEmpty)
+        .toList();
+    if (previews.isEmpty) {
+      previews.add(defaultImg);
+    }
+
+    return BookingItem(
+      id: studioId,
+      name: name.trim().isNotEmpty ? name.trim() : 'Studio Chụp Ảnh',
+      category: BookingCategory.studio,
+      location: address.trim().isNotEmpty
+          ? address.trim()
+          : 'Hồ Chí Minh, Việt Nam',
+      pricePerHour: hourlyRate > 0 ? hourlyRate : 250000,
+      rating: 0,
+      imageUrl: previews.first,
+      description: description.trim().isNotEmpty
+          ? description.trim()
+          : 'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
+      amenities: const [
+        'Đèn Studio chuyên dụng',
+        'Điều hòa',
+        'Wifi tốc độ cao',
+      ],
+      previewImages: previews,
+      isFavorite: true,
+      capacity: capacity > 0 ? capacity : 1,
+      providerName: providerName,
+    );
+  }
+}
