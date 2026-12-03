@@ -478,7 +478,11 @@ class _CommentItemTile extends StatelessWidget {
                                       .toUpperCase()
                                       .contains('EXPERT')
                                   ? 'Chuyên gia'
-                                  : 'Photographer',
+                                  : comment.authorRole
+                                          .toUpperCase()
+                                          .contains('PROVIDER')
+                                      ? 'Nhà cung cấp'
+                                      : 'Photographer',
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,

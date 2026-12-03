@@ -8,6 +8,34 @@ String? validateUsername(String? value) {
   return null;
 }
 
+String? validateEmailAddress(String? value) {
+  final email = value?.trim() ?? '';
+  if (email.isEmpty) {
+    return 'Vui lòng nhập Email';
+  }
+  if (email.length < 3 ||
+      email.length > 255 ||
+      !RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$').hasMatch(email)) {
+    return 'Email không hợp lệ';
+  }
+  return null;
+}
+
+/// Trích xuất token đặt lại mật khẩu từ chuỗi người dùng nhập (chấp nhận cả URL đầy đủ từ email lẫn chuỗi token thuần).
+String extractPasswordResetToken(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final uri = Uri.tryParse(trimmed);
+  if (uri != null && uri.queryParameters['token'] != null) {
+    return uri.queryParameters['token']!.trim();
+  }
+  final match = RegExp(r'[?&]token=([^&\s]+)').firstMatch(trimmed);
+  if (match != null && match.group(1) != null) {
+    return Uri.decodeComponent(match.group(1)!.trim());
+  }
+  return trimmed;
+}
+
 class LoginRequest {
   final String username;
   final String password;
@@ -17,6 +45,29 @@ class LoginRequest {
   Map<String, dynamic> toJson() => {
         'username': username,
         'password': password,
+      };
+}
+
+class ForgotPasswordRequest {
+  final String email;
+
+  const ForgotPasswordRequest({required this.email});
+
+  Map<String, dynamic> toJson() => {'email': email};
+}
+
+class ResetPasswordRequest {
+  final String token;
+  final String newPassword;
+
+  const ResetPasswordRequest({
+    required this.token,
+    required this.newPassword,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'token': token,
+        'newPassword': newPassword,
       };
 }
 

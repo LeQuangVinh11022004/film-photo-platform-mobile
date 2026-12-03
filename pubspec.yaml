@@ -47,6 +47,7 @@ dependencies:
   url_launcher: ^6.3.1
   webview_flutter: ^4.10.0
   intl: ^0.20.3
+  timezone: ^0.9.4
   flutter_launcher_icons: ^0.14.4
   http: ^1.6.0
   http_parser: ^4.1.2

@@ -66,7 +66,9 @@ class _ExpertApplicationScreenState extends State<ExpertApplicationScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Đăng ký chuyên gia chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.'),
+        content: Text(
+          'Hiện tại tài khoản Chuyên gia (Expert) được đăng ký riêng tại màn Tạo Tài Khoản với vai trò Expert.',
+        ),
       ),
     );
   }

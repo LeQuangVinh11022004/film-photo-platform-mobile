@@ -145,6 +145,24 @@ Future<void> showServiceSubscriptionDetailSheet({
                                     color: context.textSecColor,
                                   ),
                                 ),
+                              if (item.includedChemicalQuantity != null)
+                                Text(
+                                  'Định lượng hóa chất: ${item.includedChemicalQuantity} • SL: ${item.quantity}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.textSecColor,
+                                  ),
+                                ),
+                              if (item.availableResources != null &&
+                                  item.availableResources!.length > 1)
+                                Text(
+                                  'Phòng áp dụng: ${item.availableResources!.map((r) => r.name).join(', ')}',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                             ],
                           ),
                         ),

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../community/models/community_post_api_models.dart';
@@ -518,8 +519,8 @@ class _UpcomingWorkshopTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const accent = Color(0xFF7C5CFC);
-    final start = workshop.startsAt.toLocal();
-    final end = workshop.endsAt.toLocal();
+    final start = TimezoneUtils.vietnamTime(workshop.startsAt);
+    final end = TimezoneUtils.vietnamTime(workshop.endsAt);
     final scheduleText =
         '${DateFormat('dd/MM/yyyy').format(start)} • ${DateFormat('HH:mm').format(start)} - ${DateFormat('HH:mm').format(end)}';
 

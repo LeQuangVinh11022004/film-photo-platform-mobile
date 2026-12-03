@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
@@ -57,7 +58,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
+    final now = TimezoneUtils.vietnamNow();
     _currentMonth = DateTime(now.year, now.month, 1);
     _selectedDate = DateTime(now.year, now.month, now.day);
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
@@ -141,11 +142,8 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                 .toList()
               ..sort();
             if (parsedDates.isNotEmpty) {
-              final nowDay = DateTime(
-                DateTime.now().year,
-                DateTime.now().month,
-                DateTime.now().day,
-              );
+              final now = TimezoneUtils.vietnamNow();
+              final nowDay = DateTime(now.year, now.month, now.day);
               final upcoming = parsedDates.firstWhere(
                 (d) => !d.isBefore(nowDay),
                 orElse: () => parsedDates.last,

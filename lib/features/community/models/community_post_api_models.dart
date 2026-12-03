@@ -114,7 +114,7 @@ class CommunityPostResponseDTO {
     if (diff.inMinutes < 60) return '${diff.inMinutes} phút trước';
     if (diff.inHours < 24) return '${diff.inHours} giờ trước';
     if (diff.inDays < 30) return '${diff.inDays} ngày trước';
-    final local = dateTime.toLocal();
+    final local = TimezoneUtils.vietnamTime(dateTime);
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 
@@ -122,10 +122,14 @@ class CommunityPostResponseDTO {
     final cat = (category != null && category!.trim().isNotEmpty)
         ? category!.trim()
         : 'Kỹ thuật Film';
-    final isExpert = authorRole.toUpperCase().contains('EXPERT');
-    final roleDisplay = isExpert
-        ? 'Chuyên gia Film • $cat'
-        : 'Nhiếp ảnh gia • $cat';
+    final upperRole = authorRole.toUpperCase();
+    final isExpert = upperRole.contains('EXPERT');
+    final rolePrefix = isExpert
+        ? 'Chuyên gia Film'
+        : upperRole.contains('PROVIDER')
+            ? 'Nhà cung cấp'
+            : 'Nhiếp ảnh gia';
+    final roleDisplay = '$rolePrefix • $cat';
 
     final String? mainImg = images.isNotEmpty ? images.first.imageUrl : null;
 

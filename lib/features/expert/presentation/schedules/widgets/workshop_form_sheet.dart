@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/utils/timezone_utils.dart';
 import '../../../models/expert_workshop.dart';
 
 class WorkshopFormSheet extends StatefulWidget {
@@ -56,8 +57,8 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       _start = _parse(x.startTime);
       _end = _parse(x.endTime);
     } else {
-      final now = DateTime.now();
-      final candidate = DateTime(
+      final now = TimezoneUtils.vietnamNow();
+      final candidate = TimezoneUtils.vietnamDateTime(
         widget.date.year,
         widget.date.month,
         widget.date.day,
@@ -145,7 +146,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final now = TimezoneUtils.vietnamNow();
     final minDate = DateTime(now.year, now.month, now.day);
     final initial = _date.isBefore(minDate) ? minDate : _date;
     final d = await showDatePicker(
@@ -184,7 +185,7 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       );
       return;
     }
-    final startDateTime = DateTime(
+    final startDateTime = TimezoneUtils.vietnamDateTime(
       _date.year,
       _date.month,
       _date.day,

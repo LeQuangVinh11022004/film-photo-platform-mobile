@@ -50,7 +50,9 @@ class ScheduleHelpers {
     final dates = <DateTime>[];
     for (final seg in booking.segments) {
       if (seg.status.toUpperCase() == 'CANCELLED') continue;
-      final start = seg.startAt?.toLocal();
+      final start = seg.startAt == null
+          ? null
+          : TimezoneUtils.vietnamTime(seg.startAt!);
       if (start != null && start.year >= 1900) {
         final day = DateTime(start.year, start.month, start.day);
         if (!dates.any((d) => isSameDay(d, day))) {

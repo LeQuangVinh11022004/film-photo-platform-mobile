@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/booking_api_models.dart';
@@ -9,13 +10,20 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
   required BuildContext context,
   required PhotographerPackageSubscriptionResponseDTO subscription,
   required List<int> stepNumbers,
-  required Map<int, List<ProviderSpaceAvailabilityResponseDTO>> stepSlots,
+  required Map<int, Map<String, List<ProviderSpaceAvailabilityResponseDTO>>>
+  stepSlots,
+  required Map<int, List<PhotographerPackageResourceOptionDTO>> stepResources,
+  required Map<int, String?> initialSelectedResourceByStep,
   required Map<int, String?> initialSelectedAvailabilityByStep,
   required Map<int, List<String>> equipmentIdsByStep,
   required BookingApiService apiService,
 }) {
-  final selectedAvailabilityByStep =
-      Map<int, String?>.from(initialSelectedAvailabilityByStep);
+  final selectedAvailabilityByStep = Map<int, String?>.from(
+    initialSelectedAvailabilityByStep,
+  );
+  final selectedResourceByStep = Map<int, String?>.from(
+    initialSelectedResourceByStep,
+  );
   bool isSubmitting = false;
 
   return showModalBottomSheet<bool>(
@@ -61,10 +69,7 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                 const SizedBox(height: 4),
                 Text(
                   'Chọn khung giờ trống cho từng bước trong gói (Miễn phí đặt cọc - Trừ 1 lượt dùng).',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: context.textSecColor,
-                  ),
+                  style: TextStyle(fontSize: 13, color: context.textSecColor),
                 ),
                 const SizedBox(height: 16),
                 ...stepNumbers.map((step) {
@@ -77,7 +82,9 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                         i.componentType.toUpperCase() == 'DARKROOM',
                     orElse: () => stepItems.first,
                   );
-                  final slots = stepSlots[step] ?? [];
+                  final resources = stepResources[step] ?? const [];
+                  final selectedResource = selectedResourceByStep[step];
+                  final slots = stepSlots[step]?[selectedResource] ?? const [];
                   final selectedId = selectedAvailabilityByStep[step];
 
                   return Container(
@@ -92,7 +99,7 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bước $step: ${roomItem.resourceName} (${roomItem.componentType})',
+                          'Bước $step: ${roomItem.componentType}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
@@ -100,7 +107,37 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                           ),
                         ),
                         const SizedBox(height: 8),
-                        if (slots.isEmpty)
+                        if (resources.isEmpty)
+                          const Text(
+                            'Hiện không có phòng phù hợp cho bước này.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.error,
+                            ),
+                          )
+                        else ...[
+                          DropdownButtonFormField<String>(
+                            initialValue: selectedResource,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Chọn phòng',
+                            ),
+                            items: resources.map((resource) {
+                              return DropdownMenuItem<String>(
+                                value: resource.resourceId,
+                                child: Text(resource.name),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              setModalState(() {
+                                selectedResourceByStep[step] = value;
+                                selectedAvailabilityByStep[step] = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        if (resources.isNotEmpty && slots.isEmpty)
                           Text(
                             equipmentIdsByStep[step]?.isNotEmpty ?? false
                                 ? 'Không có khung giờ nào còn đủ phòng và thiết bị cho bước này.'
@@ -110,8 +147,9 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                               color: AppColors.error,
                             ),
                           )
-                        else
+                        else if (slots.isNotEmpty)
                           DropdownButtonFormField<String>(
+                            key: ValueKey('$step-$selectedResource'),
                             initialValue: selectedId,
                             isExpanded: true,
                             dropdownColor: context.cardColor,
@@ -143,8 +181,8 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                               final local = s.localTimeRange;
                               final label = local != null
                                   ? '${local.start.day.toString().padLeft(2, '0')}/${local.start.month.toString().padLeft(2, '0')}/${local.start.year} • '
-                                      '${local.start.hour.toString().padLeft(2, '0')}:${local.start.minute.toString().padLeft(2, '0')} - '
-                                      '${local.end.hour.toString().padLeft(2, '0')}:${local.end.minute.toString().padLeft(2, '0')}'
+                                        '${local.start.hour.toString().padLeft(2, '0')}:${local.start.minute.toString().padLeft(2, '0')} - '
+                                        '${local.end.hour.toString().padLeft(2, '0')}:${local.end.minute.toString().padLeft(2, '0')}'
                                   : '${s.date} • ${s.startTime} - ${s.endTime}';
                               return DropdownMenuItem<String>(
                                 value: s.availabilityId,
@@ -192,7 +230,9 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
                         );
                         return;
                       }
-                      final slotList = stepSlots[step] ?? const [];
+                      final slotList =
+                          stepSlots[step]?[selectedResourceByStep[step]] ??
+                          const [];
                       final matchedSlot = slotList
                           .where((s) => s.availabilityId == availId)
                           .firstOrNull;

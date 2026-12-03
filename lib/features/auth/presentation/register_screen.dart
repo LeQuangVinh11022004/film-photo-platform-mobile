@@ -25,6 +25,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _authService = AuthService();
 
   bool _isLoading = false;
+  String _selectedRole = 'PHOTOGRAPHER';
+  bool _didInitRoleArg = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitRoleArg) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is String && args.trim().toUpperCase() == 'EXPERT') {
+        _selectedRole = 'EXPERT';
+      } else if (args is Map &&
+          args['role']?.toString().trim().toUpperCase() == 'EXPERT') {
+        _selectedRole = 'EXPERT';
+      }
+      _didInitRoleArg = true;
+    }
+  }
 
   @override
   void dispose() {
@@ -46,6 +63,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       username: _usernameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
+      role: _selectedRole,
     );
 
     if (!mounted) return;
@@ -147,7 +165,86 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       height: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 28),
+
+                  // Role Selector (PHOTOGRAPHER / EXPERT)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: context.inputColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: context.borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _isLoading
+                                ? null
+                                : () => setState(
+                                      () => _selectedRole = 'PHOTOGRAPHER',
+                                    ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              decoration: BoxDecoration(
+                                color: _selectedRole == 'PHOTOGRAPHER'
+                                    ? AppColors.primary
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Photographer',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.5,
+                                  color: _selectedRole == 'PHOTOGRAPHER'
+                                      ? Colors.white
+                                      : context.textSecColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _isLoading
+                                ? null
+                                : () => setState(
+                                      () => _selectedRole = 'EXPERT',
+                                    ),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 11),
+                              decoration: BoxDecoration(
+                                color: _selectedRole == 'EXPERT'
+                                    ? const Color(0xFF7C5CFC)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'Expert (Chuyên gia)',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.5,
+                                  color: _selectedRole == 'EXPERT'
+                                      ? Colors.white
+                                      : context.textSecColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
 
                   // Full Name Field
                   CustomTextField(

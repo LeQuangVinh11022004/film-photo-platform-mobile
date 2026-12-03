@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../models/auth_models.dart';
+import '../services/auth_service.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -13,6 +16,8 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _authService = AuthService();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -20,13 +25,43 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _handleSendResetLink() {
+  Future<void> _handleSendResetLink() async {
     if (!_formKey.currentState!.validate()) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Khôi phục mật khẩu chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.'),
-      ),
-    );
+
+    setState(() => _isLoading = true);
+    final res = await _authService.forgotPassword(_emailController.text.trim());
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (res['success'] == true) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.success,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Đã gửi yêu cầu khôi phục'),
+        description: Text(
+          res['message']?.toString() ??
+              'Vui lòng kiểm tra hộp thư email để nhận liên kết đặt lại mật khẩu.',
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+      Navigator.pushNamed(context, '/reset-password');
+    } else {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Không thể gửi yêu cầu'),
+        description: Text(
+          res['message']?.toString() ?? 'Vui lòng thử lại sau.',
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+    }
   }
 
   void _navigateBack() {
@@ -103,7 +138,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Khôi phục mật khẩu hiện chưa được hỗ trợ. Vui lòng liên hệ quản trị viên.',
+                    'Nhập địa chỉ email tài khoản của bạn để nhận liên kết đặt lại mật khẩu (hiệu lực 30 phút).',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -120,34 +155,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     hintText: 'Nhập Email của bạn',
                     prefixIcon: Icons.email_outlined,
                     keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Vui lòng nhập Email';
-                      }
-                      if (!RegExp(r'^[\w.+-]+@([\w-]+\.)+[\w-]{2,24}$')
-                          .hasMatch(value.trim())) {
-                        return 'Email không hợp lệ';
-                      }
-                      return null;
-                    },
+                    validator: validateEmailAddress,
                   ),
                   const SizedBox(height: 32),
 
-                  // Primary Send Code Button
+                  // Primary Send Link Button
                   PrimaryButton(
-                    text: 'Gửi mã xác minh',
+                    text: 'Gửi liên kết khôi phục',
+                    isLoading: _isLoading,
                     onPressed: _handleSendResetLink,
                   ),
                   const SizedBox(height: 24),
 
-                  // Secondary Button: Already have code?
+                  // Secondary Button: Already have token?
                   OutlinedButton(
                     onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/reset-password',
-                        arguments: _emailController.text.trim(),
-                      );
+                      Navigator.pushNamed(context, '/reset-password');
                     },
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -157,7 +180,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       ),
                     ),
                     child: Text(
-                      'Đã có mã? Đặt lại mật khẩu',
+                      'Đã có mã token? Đặt lại mật khẩu',
                       style: TextStyle(
                         color: context.textColor,
                         fontWeight: FontWeight.bold,

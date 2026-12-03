@@ -15,7 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('login uses username instead of email', (tester) async {
+  testWidgets('login uses username instead of email',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
     await tester.pumpAndSettle();
     expect(find.text('Nhập tên đăng nhập'), findsOneWidget);
@@ -27,18 +28,22 @@ void main() {
     expect(find.textContaining('Tên đăng nhập phải có 3-50 ký tự'), findsOneWidget);
   });
 
-  testWidgets('registration asks for a username', (tester) async {
+  testWidgets('registration supports Photographer and Expert role selection',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(home: RegisterScreen()));
     expect(find.text('Tên đăng nhập'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Photographer'), findsOneWidget);
+    expect(find.text('Expert (Chuyên gia)'), findsOneWidget);
   });
 
-  testWidgets('unsupported password recovery does not report success', (tester) async {
+  testWidgets('forgot password validates email before calling API',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(home: ForgotPasswordScreen()));
-    await tester.ensureVisible(find.text('Gửi mã xác minh'));
-    await tester.tap(find.text('Gửi mã xác minh'));
+    await tester.ensureVisible(find.text('Gửi liên kết khôi phục'));
+    await tester.tap(find.text('Gửi liên kết khôi phục'));
     await tester.pump();
-    expect(find.textContaining('chưa được hỗ trợ'), findsWidgets);
+    expect(find.text('Vui lòng nhập Email'), findsOneWidget);
     expect(find.byType(ResetPasswordScreen), findsNothing);
   });
 

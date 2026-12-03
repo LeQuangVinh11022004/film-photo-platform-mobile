@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
+
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import '../models/service_package.dart';
 import '../services/booking_api_service.dart';
@@ -47,10 +49,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   }
 
   Future<void> _loadAllData() async {
-    await Future.wait([
-      _fetchPackages(),
-      _fetchSubscriptions(),
-    ]);
+    await Future.wait([_fetchPackages(), _fetchSubscriptions()]);
   }
 
   Future<void> _fetchPackages() async {
@@ -109,7 +108,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   }
 
   String _formatDate(DateTime dt) {
-    final local = dt.toLocal();
+    final local = TimezoneUtils.vietnamTime(dt);
     return DateFormat('dd/MM/yyyy').format(local);
   }
 
@@ -163,7 +162,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
     try {
       detailed =
           await _apiService.getPackageSubscriptionDetail(sub.subscriptionId) ??
-              sub;
+          sub;
     } finally {
       if (dialogCtx != null && dialogCtx!.mounted) {
         Navigator.of(dialogCtx!).pop();
@@ -183,18 +182,20 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
   /// Slot phòng chỉ hợp lệ khi mỗi nhóm thiết bị của bước đều có lịch phủ trọn khung giờ đó (so sánh theo UTC).
   bool _isRoomSlotCoveredByEquipment(
     ProviderSpaceAvailabilityResponseDTO slot,
-    List<List<PhotographerEquipmentAvailabilityResponseDTO>> equipmentAvailability,
+    List<List<PhotographerEquipmentAvailabilityResponseDTO>>
+    equipmentAvailability,
   ) {
     final roomRange = slot.utcTimeRange;
     if (roomRange == null) return false;
 
-    return equipmentAvailability.every((availabilities) => availabilities.any((a) {
-          final start = a.startAt?.toUtc();
-          final end = a.endAt?.toUtc();
-          if (start == null || end == null) return false;
-          return !start.isAfter(roomRange.start) &&
-              !end.isBefore(roomRange.end);
-        }));
+    return equipmentAvailability.every(
+      (availabilities) => availabilities.any((a) {
+        final start = a.startAt?.toUtc();
+        final end = a.endAt?.toUtc();
+        if (start == null || end == null) return false;
+        return !start.isAfter(roomRange.start) && !end.isBefore(roomRange.end);
+      }),
+    );
   }
 
   Future<void> _showRedeemSubscriptionSheet(
@@ -233,19 +234,29 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       },
     );
 
-    final Map<int, List<ProviderSpaceAvailabilityResponseDTO>> stepSlots = {};
+    final Map<int, Map<String, List<ProviderSpaceAvailabilityResponseDTO>>>
+    stepSlots = {};
+    final Map<int, List<PhotographerPackageResourceOptionDTO>> stepResources =
+        {};
+    final Map<int, String?> selectedResourceByStep = {};
     final Map<int, String?> selectedAvailabilityByStep = {};
     final Map<int, List<String>> equipmentIdsByStep = {};
+    String? loadError;
 
     try {
       for (final step in stepNumbers) {
         final stepItems = sub.items.where((i) => i.stepOrder == step).toList();
-        final roomItem = stepItems.firstWhere(
-          (i) =>
-              i.componentType.toUpperCase() == 'STUDIO' ||
-              i.componentType.toUpperCase() == 'DARKROOM',
-          orElse: () => stepItems.first,
-        );
+        final rooms = stepItems
+            .where(
+              (i) =>
+                  i.componentType.toUpperCase() == 'STUDIO' ||
+                  i.componentType.toUpperCase() == 'DARKROOM',
+            )
+            .toList();
+        if (rooms.length != 1) {
+          throw StateError('Bước $step phải có đúng một phòng trong gói.');
+        }
+        final roomItem = rooms.single;
         final equipItems = stepItems
             .where((i) => i.componentType.toUpperCase() == 'EQUIPMENT')
             .map((e) => e.resourceId)
@@ -257,54 +268,78 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
         final equipAvailability =
             <String, List<PhotographerEquipmentAvailabilityResponseDTO>>{};
         for (final eqId in equipItems) {
-          equipAvailability[eqId] =
-              await _apiService.getEquipmentAvailability(equipmentId: eqId);
+          equipAvailability[eqId] = await _apiService.getEquipmentAvailability(
+            equipmentId: eqId,
+            throwOnError: true,
+          );
         }
 
-        final roomSlots = await _apiService.getAvailableSlots(
-          spaceId: roomItem.resourceId,
-        );
-        final durationFilteredSlots = (roomItem.includedDurationMinutes != null &&
-                roomItem.includedDurationMinutes! > 0)
-            ? roomSlots.where((slot) {
-                final range = slot.utcTimeRange;
-                if (range == null) return false;
-                return range.end.difference(range.start).inMinutes ==
-                    roomItem.includedDurationMinutes!;
-              }).toList()
-            : roomSlots;
-        final slots = equipItems.isEmpty
-            ? durationFilteredSlots
-            : durationFilteredSlots
-                .where((slot) => _isRoomSlotCoveredByEquipment(
-                      slot,
-                      equipItems
-                          .map((id) => equipAvailability[id] ?? const [])
-                          .toList(),
-                    ))
-                .toList();
-        stepSlots[step] = slots;
+        final resources =
+            roomItem.availableResources ??
+            [
+              PhotographerPackageResourceOptionDTO(
+                resourceId: roomItem.resourceId,
+                resourceType: roomItem.componentType,
+                name: roomItem.resourceName,
+              ),
+            ];
+        stepResources[step] = resources;
+        final slotsByResource =
+            <String, List<ProviderSpaceAvailabilityResponseDTO>>{};
+        for (final resource in resources) {
+          final roomSlots = await _apiService.getAvailableSlots(
+            spaceId: resource.resourceId,
+            throwOnError: true,
+          );
+          slotsByResource[resource.resourceId] = roomSlots.where((slot) {
+            final range = slot.utcTimeRange;
+            if (range == null) return false;
+            final duration = roomItem.includedDurationMinutes;
+            if (duration != null &&
+                range.end.difference(range.start) !=
+                    Duration(minutes: duration)) {
+              return false;
+            }
+            return equipItems.isEmpty ||
+                _isRoomSlotCoveredByEquipment(
+                  slot,
+                  equipItems.map((id) => equipAvailability[id]!).toList(),
+                );
+          }).toList();
+        }
+        stepSlots[step] = slotsByResource;
       }
 
       // Tự động chọn mặc định các khung giờ theo thứ tự thời gian (UTC) giữa các bước
       DateTime? previousEnd;
       for (final step in stepNumbers) {
-        final slots = stepSlots[step] ?? const [];
+        final resources = stepResources[step] ?? const [];
         ProviderSpaceAvailabilityResponseDTO? chosen;
-        for (final candidate in slots) {
-          final cRange = candidate.utcTimeRange;
-          if (previousEnd == null ||
-              (cRange != null && !cRange.start.isBefore(previousEnd))) {
-            chosen = candidate;
-            break;
+        String? selectedResource;
+        for (final resource in resources) {
+          for (final candidate in stepSlots[step]![resource.resourceId]!) {
+            final cRange = candidate.utcTimeRange;
+            if (previousEnd == null ||
+                (cRange != null && !cRange.start.isBefore(previousEnd))) {
+              selectedResource = resource.resourceId;
+              chosen = candidate;
+              break;
+            }
           }
+          if (chosen != null) break;
         }
-        chosen ??= slots.isNotEmpty ? slots.first : null;
+        selectedResource ??= resources.isNotEmpty
+            ? resources.first.resourceId
+            : null;
+        selectedResourceByStep[step] = selectedResource;
         selectedAvailabilityByStep[step] = chosen?.availabilityId;
         if (chosen != null) {
           previousEnd = chosen.utcTimeRange?.end ?? previousEnd;
         }
       }
+    } catch (e) {
+      debugPrint('Không thể tải lịch sử dụng gói: $e');
+      loadError = 'Không thể tải lịch sử dụng gói. Vui lòng thử lại.';
     } finally {
       if (dialogCtx != null && dialogCtx!.mounted) {
         Navigator.of(dialogCtx!).pop();
@@ -312,12 +347,27 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
     }
 
     if (!mounted) return;
+    if (loadError != null) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.error,
+        style: ToastificationStyle.flatColored,
+        title: const Text('Không thể đặt lịch theo gói'),
+        description: Text(loadError),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 4),
+        showProgressBar: false,
+      );
+      return;
+    }
 
     final redeemed = await showServiceRedeemSubscriptionSheet(
       context: context,
       subscription: sub,
       stepNumbers: stepNumbers,
       stepSlots: stepSlots,
+      stepResources: stepResources,
+      initialSelectedResourceByStep: selectedResourceByStep,
       initialSelectedAvailabilityByStep: selectedAvailabilityByStep,
       equipmentIdsByStep: equipmentIdsByStep,
       apiService: _apiService,
@@ -355,7 +405,10 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
           unselectedLabelColor: context.textSecColor,
           indicatorColor: AppColors.primary,
           dividerColor: context.borderColor,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          labelStyle: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13,
+          ),
           tabs: [
             Tab(text: 'Gói Combo (${_packages.length})'),
             Tab(text: 'Gói Đã Đăng Ký (${_subscriptions.length})'),
@@ -365,10 +418,7 @@ class _ServicePackagesScreenState extends State<ServicePackagesScreen>
       body: SafeArea(
         child: TabBarView(
           controller: _tabController,
-          children: [
-            _buildPackagesTab(),
-            _buildSubscriptionsTab(),
-          ],
+          children: [_buildPackagesTab(), _buildSubscriptionsTab()],
         ),
       ),
     );

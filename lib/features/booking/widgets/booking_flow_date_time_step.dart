@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 
 class BookingFlowDateTimeStep extends StatelessWidget {
   final DateTime selectedDate;
@@ -53,7 +54,7 @@ class BookingFlowDateTimeStep extends StatelessWidget {
                 context: context,
                 initialDate: selectedDate,
                 firstDate: DateTime(2024),
-                lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+                lastDate: TimezoneUtils.vietnamNow().add(const Duration(days: 365 * 3)),
                 builder: (pickerContext, child) {
                   final isDark = context.isDark;
                   return Theme(

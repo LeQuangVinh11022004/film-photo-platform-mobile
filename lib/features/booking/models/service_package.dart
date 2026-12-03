@@ -43,8 +43,15 @@ class ServicePackage {
       final durationStr = item.includedDurationMinutes != null
           ? ' (${item.includedDurationMinutes} phút)'
           : '';
+      final chemStr = item.includedChemicalQuantity != null
+          ? ' (${item.includedChemicalQuantity} đv)'
+          : '';
       final qtyStr = item.quantity > 1 ? ' x${item.quantity}' : '';
-      return 'Bước ${item.stepOrder}: [${item.componentType}] ${item.resourceName}$qtyStr$durationStr';
+      final roomLabel = (item.availableResources != null &&
+              item.availableResources!.length > 1)
+          ? '${item.resourceName} (+${item.availableResources!.length - 1} phòng)'
+          : item.resourceName;
+      return 'Bước ${item.stepOrder}: [${item.componentType}] $roomLabel$qtyStr$durationStr$chemStr';
     }).toList();
 
     return ServicePackage(

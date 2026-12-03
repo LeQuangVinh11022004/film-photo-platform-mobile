@@ -109,10 +109,10 @@ class AccountApiService {
         }
       }
 
-      if (uploadBytes.length > 5 * 1024 * 1024) {
+      if (uploadBytes.length > 10 * 1024 * 1024) {
         return {
           'success': false,
-          'message': 'Ảnh đại diện vượt quá giới hạn 5MB. Vui lòng chọn ảnh nhỏ hơn.',
+          'message': 'Ảnh đại diện vượt quá giới hạn 10MB. Vui lòng chọn ảnh nhỏ hơn.',
         };
       }
 

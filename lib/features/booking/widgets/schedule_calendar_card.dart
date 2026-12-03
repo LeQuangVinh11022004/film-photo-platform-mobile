@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import 'schedule_formatters.dart';
 
@@ -28,7 +29,7 @@ class ScheduleCalendarCard extends StatelessWidget {
         DateTime(currentMonth.year, currentMonth.month, 1).weekday % 7;
     final totalCells = daysInMonth + firstWeekdayOffset;
 
-    final now = DateTime.now();
+    final now = TimezoneUtils.vietnamNow();
     final today = DateTime(now.year, now.month, now.day);
 
     return GestureDetector(

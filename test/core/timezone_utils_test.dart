@@ -6,6 +6,7 @@ import 'package:film_photography_platform/core/utils/timezone_utils.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
 import 'package:film_photography_platform/features/booking/services/booking_api_service.dart';
 import 'package:film_photography_platform/features/booking/widgets/schedule_formatters.dart';
+import 'package:film_photography_platform/features/expert/models/workshop_api_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,21 +30,9 @@ void main() {
         '08:40:00',
         '08:50:00',
       );
-      final expectedStart = DateTime.utc(2026, 12, 1, 8, 40, 0).toLocal();
-      final expectedEnd = DateTime.utc(2026, 12, 1, 8, 50, 0).toLocal();
-
-      expect(
-        local.date,
-        '${expectedStart.year}-${expectedStart.month.toString().padLeft(2, '0')}-${expectedStart.day.toString().padLeft(2, '0')}',
-      );
-      expect(
-        local.startTime,
-        '${expectedStart.hour.toString().padLeft(2, '0')}:${expectedStart.minute.toString().padLeft(2, '0')}:00',
-      );
-      expect(
-        local.endTime,
-        '${expectedEnd.hour.toString().padLeft(2, '0')}:${expectedEnd.minute.toString().padLeft(2, '0')}:00',
-      );
+      expect(local.date, '2026-12-01');
+      expect(local.startTime, '15:40:00');
+      expect(local.endTime, '15:50:00');
 
       final backToUtc = TimezoneUtils.localSlotToUtc(
         local.date,
@@ -61,11 +50,8 @@ void main() {
         '2026-12-01',
         '2026-12-01',
       );
-      final expectedStartUtc = DateTime(2026, 12, 1, 0, 0, 0).toUtc();
-      final expectedEndUtc = DateTime(2026, 12, 1, 23, 59, 59).toUtc();
-
-      expect(expanded.fromDate, TimezoneUtils.formatUtcDate(expectedStartUtc));
-      expect(expanded.toDate, TimezoneUtils.formatUtcDate(expectedEndUtc));
+      expect(expanded.fromDate, '2026-11-30');
+      expect(expanded.toDate, '2026-12-01');
 
       final invalid = TimezoneUtils.expandLocalDateRangeToUtcQuery(
         '2026-12-05',
@@ -102,22 +88,52 @@ void main() {
       expect(booking.startTime, '08:40:00');
       expect(booking.endTime, '08:50:00');
 
-      final expectedStart = DateTime.utc(2026, 12, 1, 8, 40, 0).toLocal();
-      final expectedEnd = DateTime.utc(2026, 12, 1, 8, 50, 0).toLocal();
-
       expect(
         ScheduleHelpers.bookingLocalDate(booking),
-        DateTime(expectedStart.year, expectedStart.month, expectedStart.day),
+        DateTime(2026, 12, 1),
       );
       expect(
         ScheduleHelpers.formatBookingDateDisplay(booking),
-        '${expectedStart.day.toString().padLeft(2, '0')}/${expectedStart.month.toString().padLeft(2, '0')}/${expectedStart.year}',
+        '01/12/2026',
       );
       expect(
         ScheduleHelpers.formatTimeSlot(booking),
-        '${expectedStart.hour.toString().padLeft(2, '0')}:${expectedStart.minute.toString().padLeft(2, '0')} - '
-        '${expectedEnd.hour.toString().padLeft(2, '0')}:${expectedEnd.minute.toString().padLeft(2, '0')} (10 phút)',
+        '15:40 - 15:50 (10 phút)',
       );
+    });
+
+    test('Vietnam time handles midnight and preserves the actual instant', () {
+      final instant = DateTime.utc(2026, 12, 1, 18, 30);
+      final vietnam = TimezoneUtils.vietnamTime(instant);
+      expect('${vietnam.year}-${vietnam.month}-${vietnam.day}', '2026-12-2');
+      expect('${vietnam.hour}:${vietnam.minute}', '1:30');
+      expect(vietnam.toUtc(), instant);
+      expect(
+        TimezoneUtils.vietnamDateTime(2026, 12, 2, 1, 30).toUtc(),
+        instant,
+      );
+      final slot = TimezoneUtils.utcSlotToLocal(
+        '2026-12-01', '18:30', '20:00',
+      );
+      expect(slot.date, '2026-12-02');
+      expect(slot.startTime, '01:30');
+      expect(slot.endTime, '03:00');
+      expect(
+        () => TimezoneUtils.localSlotToUtc('2026-12-02', '06:30', '07:30'),
+        throwsFormatException,
+      );
+    });
+
+    test('expert workshop sends Vietnam wall times as UTC instants', () {
+      final request = WorkshopWriteRequestDTO(
+        title: 'Workshop',
+        description: 'Film',
+        location: 'HCM',
+        startsAt: TimezoneUtils.vietnamDateTime(2026, 12, 2, 1, 30),
+        endsAt: TimezoneUtils.vietnamDateTime(2026, 12, 2, 3),
+      ).toJson();
+      expect(request['startsAt'], '2026-12-01T18:30:00.000Z');
+      expect(request['endsAt'], '2026-12-01T20:00:00.000Z');
     });
 
     test('BookingApiService expands local fromDate/toDate to UTC query params',
@@ -142,12 +158,8 @@ void main() {
           fromDate: '2026-12-01',
           toDate: '2026-12-01',
         );
-        final expected = TimezoneUtils.expandLocalDateRangeToUtcQuery(
-          '2026-12-01',
-          '2026-12-01',
-        );
-        expect(queries.single['fromDate'], expected.fromDate);
-        expect(queries.single['toDate'], expected.toDate);
+        expect(queries.single['fromDate'], '2026-11-30');
+        expect(queries.single['toDate'], '2026-12-01');
       } finally {
         ApiClient().baseUrl = originalBaseUrl;
         await server.close(force: true);

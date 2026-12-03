@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
@@ -87,7 +88,7 @@ class _PaymentScreenState extends State<PaymentScreen>
     _dateString = widget.bookingDate != null
         ? DateFormat('dd/MM/yyyy').format(widget.bookingDate!)
         : DateFormat('dd/MM/yyyy')
-            .format(DateTime.now().add(const Duration(days: 1)));
+            .format(TimezoneUtils.vietnamNow().add(const Duration(days: 1)));
 
     _paymentLog(
       'PaymentScreen.initState | bookingId=$_bookingId | packageId=$_packageId | '

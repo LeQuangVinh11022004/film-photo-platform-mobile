@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import 'schedule_formatters.dart';
 
@@ -179,6 +180,26 @@ Future<void> showScheduleBookingDetailSheet({
             label: 'Tiền cọc (${booking.depositStatus}):',
             value: ScheduleHelpers.formatCurrency(booking.depositAmount),
           ),
+          if (booking.status.toUpperCase() == 'AWAITING_DEPOSIT' &&
+              booking.depositDueAt != null &&
+              booking.depositDueAt!.trim().isNotEmpty) ...[
+            Builder(
+              builder: (_) {
+                final parsed = TimezoneUtils.parseUtcIsoDate(
+                  booking.depositDueAt,
+                );
+                final local = parsed == null ? null : TimezoneUtils.vietnamTime(parsed);
+                final dueText = local != null
+                    ? '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year} '
+                        '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}'
+                    : booking.depositDueAt!;
+                return _DetailRow(
+                  label: 'Hạn đặt cọc:',
+                  value: dueText,
+                );
+              },
+            ),
+          ],
           if (booking.qrCode.isNotEmpty)
             _DetailRow(label: 'Mã QR check-in:', value: booking.qrCode),
           if (booking.equipment.isNotEmpty) ...[
@@ -228,8 +249,8 @@ Future<void> showScheduleBookingDetailSheet({
               label: 'Chặng dịch vụ gói:',
               value: booking.segments.map((s) {
                 if (s.startAt != null && s.endAt != null) {
-                  final start = s.startAt!.toLocal();
-                  final end = s.endAt!.toLocal();
+                  final start = TimezoneUtils.vietnamTime(s.startAt!);
+                  final end = TimezoneUtils.vietnamTime(s.endAt!);
                   final dateStr =
                       '${start.day.toString().padLeft(2, '0')}/${start.month.toString().padLeft(2, '0')}';
                   final startStr =

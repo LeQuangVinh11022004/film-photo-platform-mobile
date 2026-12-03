@@ -75,7 +75,27 @@ void main() {
         }));
       } else if (request.uri.path == '/api/auth/register/photographer') {
         request.response.statusCode = 201;
-        request.response.write(jsonEncode({'username': 'film_user'}));
+        request.response.write(jsonEncode({
+          'username': 'film_user',
+          'role': 'PHOTOGRAPHER',
+        }));
+      } else if (request.uri.path == '/api/auth/register/expert') {
+        request.response.statusCode = 201;
+        request.response.write(jsonEncode({
+          'username': 'expert_user',
+          'role': 'EXPERT',
+        }));
+      } else if (request.uri.path == '/api/auth/forgot-password') {
+        request.response.statusCode = 200;
+        request.response.write(jsonEncode({
+          'message':
+              'If an account exists for this email, a password reset link will be sent.',
+        }));
+      } else if (request.uri.path == '/api/auth/reset-password') {
+        request.response.statusCode = 200;
+        request.response.write(jsonEncode({
+          'message': 'Password reset successful.',
+        }));
       } else if (request.uri.path == '/api/community/posts/$postId' &&
           request.method == 'PUT' &&
           failUpdates) {
@@ -128,7 +148,8 @@ void main() {
   test('login failure does not create an offline session', () async {
     await AuthService().logout();
     failLogin = true;
-    final response = await AuthService().login('film_user', 'wrongpass');
+    final response =
+        await AuthService().login('film_user', 'wrongpass');
     expect(response.success, isFalse);
     expect(AuthService().currentUser, isNull);
     expect(ApiClient().authToken, isNull);
@@ -159,11 +180,15 @@ void main() {
     expect(AuthService().currentUser, isNull);
   });
 
-  test('login and registration send username and preserve returned username',
+  test(
+      'login sends username, registration supports photographer/expert, and password reset endpoints match backend',
       () async {
-    final login = await AuthService().login('film_user', 'password');
+    final login = await AuthService().login(' film_user ', 'password');
     expect(login.success, isTrue);
-    expect(requests.single.body, {'username': 'film_user', 'password': 'password'});
+    expect(
+      requests.single.body,
+      {'username': 'film_user', 'password': 'password'},
+    );
     expect(login.user?.username, 'film_user');
     expect(UserDTO.fromJson(login.user!.toJson()).username, 'film_user');
 
@@ -174,12 +199,40 @@ void main() {
       password: 'password',
     );
     expect(registration.success, isTrue);
+    expect(requests.last.path, '/api/auth/register/photographer');
     expect(requests.last.body, {
       'fullName': 'User',
       'username': 'film_user',
       'email': 'film@example.test',
       'password': 'password',
     });
+
+    final expertReg = await AuthService().registerExpert(
+      name: 'Expert User',
+      username: 'expert_user',
+      email: 'expert@example.test',
+      password: 'password123',
+    );
+    expect(expertReg.success, isTrue);
+    expect(requests.last.path, '/api/auth/register/expert');
+    expect(expertReg.user?.role, 'EXPERT');
+
+    final forgot = await AuthService().forgotPassword('film@example.test');
+    expect(forgot['success'], isTrue);
+    expect(requests.last.path, '/api/auth/forgot-password');
+    expect(requests.last.body, {'email': 'film@example.test'});
+
+    final reset = await AuthService().resetPassword(
+      token: 'https://app.example.test/reset?token=jwt.reset.token',
+      newPassword: 'newPassword123',
+    );
+    expect(reset['success'], isTrue);
+    expect(requests.last.path, '/api/auth/reset-password');
+    expect(requests.last.body, {
+      'token': 'jwt.reset.token',
+      'newPassword': 'newPassword123',
+    });
+
     expect(validateUsername('film_user'), isNull);
     expect(validateUsername('email@example.test'), isNotNull);
     expect(validateUsername('ab'), isNotNull);
