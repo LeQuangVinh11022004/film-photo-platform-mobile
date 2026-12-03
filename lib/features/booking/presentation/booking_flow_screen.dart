@@ -784,7 +784,10 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final basePrice = _calculateBasePrice(slot, durationHours);
     final addonPrice = _calculateAddonPrice(durationHours);
     final chemicalPrice = _calculateChemicalPrice();
-    final totalPrice = basePrice + addonPrice + chemicalPrice;
+    final totalPrice = roundUpVndToThousand(
+      basePrice + addonPrice + chemicalPrice,
+    );
+    final depositAmount = roundUpVndToThousand(totalPrice * 0.30);
     final selectedEquipmentIds = _getSelectedEquipmentIds();
     final selectedChemicals = _getSelectedChemicalRequests();
 
@@ -845,6 +848,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         availabilityId: availabilityId,
         equipmentIds: selectedEquipmentIds,
         chemicals: selectedChemicals,
+        totalAmount: totalPrice,
+        depositAmount: depositAmount,
       );
     }
 
@@ -858,7 +863,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
             bookingRequest: request,
             bookingApiService: _bookingApiService,
             item: widget.item,
-            totalAmount: totalPrice * 0.30,
+            totalAmount: depositAmount,
             bookingDate: _selectedDate,
             timeSlot:
                 '${slot['slot']} (${slot['durationText'] ?? durationFallback})',
@@ -948,9 +953,11 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final basePrice = selectedSlot == null
         ? 0.0
         : _calculateBasePrice(selectedSlot, durationHours);
-    final totalPrice = basePrice +
-        _calculateAddonPrice(durationHours) +
-        _calculateChemicalPrice();
+    final totalPrice = roundUpVndToThousand(
+      basePrice +
+          _calculateAddonPrice(durationHours) +
+          _calculateChemicalPrice(),
+    );
 
     return Scaffold(
       backgroundColor: context.bgColor,

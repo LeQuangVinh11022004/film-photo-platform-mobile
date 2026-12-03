@@ -66,6 +66,9 @@ class BookingFlowCheckoutStep extends StatelessWidget {
     final hours = slot['hours'] as int;
     final durationHours = slot['durationHours'] as double;
 
+    final roundedTotalPrice = roundUpVndToThousand(totalPrice);
+    final roundedDepositAmount = roundUpVndToThousand(roundedTotalPrice * 0.30);
+
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: onRefresh,
@@ -351,7 +354,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                           selectedSubscription != null
                               ? context.tr('0đ (-1 lượt)', '0đ (-1 use)')
                               : NumberFormat.currency(locale: 'vi', symbol: 'đ')
-                                  .format(totalPrice),
+                                  .format(roundedTotalPrice),
                           maxLines: 1,
                           style: const TextStyle(
                             fontSize: 22,
@@ -363,7 +366,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (selectedSubscription == null && totalPrice > 0) ...[
+                if (selectedSubscription == null && roundedTotalPrice > 0) ...[
                   const SizedBox(height: 6),
                   Row(
                     children: [
@@ -385,7 +388,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                       const SizedBox(width: 12),
                       Text(
                         NumberFormat.currency(locale: 'vi', symbol: 'đ')
-                            .format(totalPrice * 0.30),
+                            .format(roundedDepositAmount),
                         style: const TextStyle(
                           fontSize: 13.5,
                           color: Colors.white,
