@@ -193,7 +193,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final bookingCounts = <String, int>{};
       for (final b in (bookingsPage?.items ?? const <BookingResponseDTO>[])) {
         final status = b.status.toUpperCase();
-        if (status == 'CANCELLED' || status == 'EXPIRED') continue;
+        if (status == 'CANCELLED' ||
+            status == 'EXPIRED' ||
+            status == 'NO_SHOW') {
+          continue;
+        }
         final key = b.spaceId.trim().toLowerCase();
         if (key.isEmpty) continue;
         bookingCounts[key] = (bookingCounts[key] ?? 0) + 1;

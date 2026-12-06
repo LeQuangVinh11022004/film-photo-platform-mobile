@@ -3,6 +3,114 @@ import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 
+String _clampText(String value, int maxLength) {
+  final trimmed = value.trim();
+  if (trimmed.length <= maxLength) return trimmed;
+  return trimmed.substring(0, maxLength);
+}
+
+String? _optionalClampedText(String? value, int maxLength) {
+  if (value == null) return null;
+  final clamped = _clampText(value, maxLength);
+  return clamped.isEmpty ? null : clamped;
+}
+
+class PhotographyChatMessageDTO {
+  final String role; // 'user' | 'assistant'
+  final String content;
+
+  const PhotographyChatMessageDTO({
+    required this.role,
+    required this.content,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'role': role == 'assistant' ? 'assistant' : 'user',
+        'content': _clampText(content, 1200),
+      };
+}
+
+class PhotographyChatContextDTO {
+  final String? subject;
+  final String? location;
+  final String? availableLight;
+  final String? filmStock;
+  final String? camera;
+  final String? lens;
+  final String? experienceLevel;
+
+  const PhotographyChatContextDTO({
+    this.subject,
+    this.location,
+    this.availableLight,
+    this.filmStock,
+    this.camera,
+    this.lens,
+    this.experienceLevel,
+  });
+
+  bool get isEmpty =>
+      (subject == null || subject!.trim().isEmpty) &&
+      (location == null || location!.trim().isEmpty) &&
+      (availableLight == null || availableLight!.trim().isEmpty) &&
+      (filmStock == null || filmStock!.trim().isEmpty) &&
+      (camera == null || camera!.trim().isEmpty) &&
+      (lens == null || lens!.trim().isEmpty) &&
+      (experienceLevel == null || experienceLevel!.trim().isEmpty);
+
+  Map<String, dynamic>? toJsonOrNull() {
+    final map = <String, dynamic>{};
+    void put(String key, String? raw, int maxLen) {
+      final val = _optionalClampedText(raw, maxLen);
+      if (val != null) map[key] = val;
+    }
+
+    put('subject', subject, 200);
+    put('location', location, 150);
+    put('availableLight', availableLight, 200);
+    put('filmStock', filmStock, 100);
+    put('camera', camera, 150);
+    put('lens', lens, 150);
+    put('experienceLevel', experienceLevel, 50);
+    return map.isEmpty ? null : map;
+  }
+}
+
+/// Normalizes raw conversation turns so they strictly satisfy backend `ValidateHistory`:
+/// - Complete `(user, assistant)` pairs only, starting with `'user'`
+/// - Non-empty content clamped to 1200 chars
+/// - At most 12 messages (last 6 pairs)
+List<PhotographyChatMessageDTO> normalizePhotographyChatHistory(
+  Iterable<PhotographyChatMessageDTO> rawTurns,
+) {
+  final pairs = <PhotographyChatMessageDTO>[];
+  PhotographyChatMessageDTO? pendingUser;
+
+  for (final turn in rawTurns) {
+    final normalizedContent = _clampText(turn.content, 1200);
+    if (normalizedContent.isEmpty) continue;
+    final role = turn.role.trim().toLowerCase();
+    if (role == 'user') {
+      pendingUser = PhotographyChatMessageDTO(
+        role: 'user',
+        content: normalizedContent,
+      );
+    } else if (role == 'assistant' && pendingUser != null) {
+      pairs.add(pendingUser);
+      pairs.add(
+        PhotographyChatMessageDTO(
+          role: 'assistant',
+          content: normalizedContent,
+        ),
+      );
+      pendingUser = null;
+    }
+  }
+
+  if (pairs.length <= 12) return pairs;
+  return pairs.sublist(pairs.length - 12);
+}
+
 String formatPhotographyGuide(Map<String, dynamic> guide) {
   final sections = <String>[];
   void addText(String title, Object? value) {
@@ -13,7 +121,8 @@ String formatPhotographyGuide(Map<String, dynamic> guide) {
 
   void addList(String title, Object? value) {
     if (value is List) {
-      final items = value.whereType<String>().where((item) => item.trim().isNotEmpty);
+      final items =
+          value.whereType<String>().where((item) => item.trim().isNotEmpty);
       if (items.isNotEmpty) {
         sections.add('$title\n${items.map((item) => '• $item').join('\n')}');
       }
@@ -53,6 +162,94 @@ class AiApiService {
 
   final ApiClient _apiClient = ApiClient();
 
+  String _extractAiErrorMessage(
+    dynamic response, {
+    required String fallback,
+  }) {
+    final extracted = ApiClient.extractErrorMessage(
+      response,
+      fallback: fallback,
+    );
+    return extracted;
+  }
+
+  /// POST /api/ai/photography-chat (Role: PHOTOGRAPHER)
+  /// Trò chuyện nhiều lượt với trợ lý nhiếp ảnh film AI.
+  Future<Map<String, dynamic>> sendPhotographyChat({
+    required String message,
+    List<PhotographyChatMessageDTO> history = const [],
+    PhotographyChatContextDTO? context,
+  }) async {
+    final safeMessage = _clampText(message, 1200);
+    if (safeMessage.isEmpty) {
+      return {
+        'success': false,
+        'message': appTr(
+          'Vui lòng nhập nội dung câu hỏi.',
+          'Please enter a chat message.',
+        ),
+      };
+    }
+
+    final safeHistory = normalizePhotographyChatHistory(history);
+    final payload = <String, dynamic>{
+      'message': safeMessage,
+      'history': safeHistory.map((m) => m.toJson()).toList(),
+    };
+    final contextJson = context?.toJsonOrNull();
+    if (contextJson != null) {
+      payload['context'] = contextJson;
+    }
+
+    try {
+      final response = await _apiClient.post(
+        '/api/ai/photography-chat',
+        body: payload,
+        timeout: const Duration(seconds: 45),
+      );
+
+      if (response.statusCode == 200) {
+        final data = ApiClient.tryDecodeMap(response);
+        final reply = data?['reply']?.toString().trim() ?? '';
+        if (reply.isEmpty) {
+          return {
+            'success': false,
+            'message': appTr(
+              'Máy chủ không trả về nội dung phản hồi.',
+              'Server returned an empty chat reply.',
+            ),
+          };
+        }
+        return {
+          'success': true,
+          'reply': reply,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractAiErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể nhận phản hồi từ AI (Mã lỗi: ${response.statusCode}).',
+            'Unable to get AI chat reply (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('AiApiService sendPhotographyChat error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối máy chủ hoặc yêu cầu AI quá thời gian chờ.',
+          'Server connection error or AI request timed out.',
+        ),
+      };
+    }
+  }
+
+  /// POST /api/ai/photography-guide (Role: PHOTOGRAPHER)
+  /// Sinh bản hướng dẫn chụp ảnh film có cấu trúc theo chủ đề.
   Future<Map<String, dynamic>> getPhotographyGuide({
     required String theme,
     required String location,
@@ -60,8 +257,8 @@ class AiApiService {
     required String equipment,
     required String experienceLevel,
   }) async {
-    final normalizedTheme = theme.trim();
-    if (normalizedTheme.isEmpty) {
+    final safeTheme = _clampText(theme, 200);
+    if (safeTheme.isEmpty) {
       return {
         'success': false,
         'message': appTr(
@@ -70,27 +267,16 @@ class AiApiService {
         ),
       };
     }
-    final safeTheme = normalizedTheme.length > 200
-        ? normalizedTheme.substring(0, 200)
-        : normalizedTheme;
 
     try {
       final response = await _apiClient.post(
         '/api/ai/photography-guide',
         body: {
           'theme': safeTheme,
-          'location': location.trim().length > 200
-              ? location.trim().substring(0, 200)
-              : location.trim(),
-          'availableLight': availableLight.trim().length > 500
-              ? availableLight.trim().substring(0, 500)
-              : availableLight.trim(),
-          'equipment': equipment.trim().length > 1000
-              ? equipment.trim().substring(0, 1000)
-              : equipment.trim(),
-          'experienceLevel': experienceLevel.trim().length > 50
-              ? experienceLevel.trim().substring(0, 50)
-              : experienceLevel.trim(),
+          'location': _clampText(location, 200),
+          'availableLight': _clampText(availableLight, 500),
+          'equipment': _clampText(equipment, 1000),
+          'experienceLevel': _clampText(experienceLevel, 50),
         },
         timeout: const Duration(seconds: 45),
       );
@@ -121,25 +307,15 @@ class AiApiService {
           'guide': guide,
         };
       } else {
-        String serverMsg = appTr(
-          'Không thể lấy hướng dẫn từ AI (Mã lỗi: ${response.statusCode}).',
-          'Unable to get AI photography guide (Status: ${response.statusCode}).',
-        );
-        if (response.body.isNotEmpty) {
-          try {
-            final errJson = jsonDecode(response.body);
-            if (errJson is Map<String, dynamic>) {
-              final candidate =
-                  errJson['message'] ?? errJson['detail'] ?? errJson['title'];
-              if (candidate != null && candidate.toString().trim().isNotEmpty) {
-                serverMsg = candidate.toString().trim();
-              }
-            }
-          } catch (_) {}
-        }
         return {
           'success': false,
-          'message': serverMsg,
+          'message': _extractAiErrorMessage(
+            response,
+            fallback: appTr(
+              'Không thể lấy hướng dẫn từ AI (Mã lỗi: ${response.statusCode}).',
+              'Unable to get AI photography guide (Status: ${response.statusCode}).',
+            ),
+          ),
         };
       }
     } catch (e) {

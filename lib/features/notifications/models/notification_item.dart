@@ -61,6 +61,8 @@ class NotificationItem {
   static NotificationType _inferType(String? type, String? entityType) {
     final combined = '${type ?? ''} ${entityType ?? ''}'.toUpperCase();
     if (combined.contains('BOOKING') ||
+        combined.contains('DEPOSIT') ||
+        combined.contains('NO_SHOW') ||
         combined.contains('CHECKIN') ||
         combined.contains('CHECKOUT') ||
         combined.contains('PAYMENT') ||
@@ -90,6 +92,20 @@ class NotificationItem {
     if (combined.contains('WORKSHOP')) return '/workshops';
     if (combined.contains('PACKAGE') || combined.contains('SUBSCRIPTION')) {
       return '/service-packages';
+    }
+    if (combined.contains('BOOKING') ||
+        combined.contains('DEPOSIT') ||
+        combined.contains('NO_SHOW') ||
+        combined.contains('CHECKIN') ||
+        combined.contains('CHECKOUT') ||
+        combined.contains('SCHEDULE')) {
+      return '/schedule';
+    }
+    if (combined.contains('COMMUNITY') ||
+        combined.contains('POST') ||
+        combined.contains('COMMENT') ||
+        combined.contains('LIKE')) {
+      return '/community';
     }
     return null;
   }

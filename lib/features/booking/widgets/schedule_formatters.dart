@@ -64,9 +64,12 @@ class ScheduleHelpers {
   /// Trả về tất cả các ngày local của đơn đặt (bao gồm tất cả chặng của gói combo nhiều bước).
   static List<DateTime> bookingLocalDates(BookingResponseDTO booking) {
     final dates = <DateTime>[];
+    final bookingStatusUpper = booking.status.toUpperCase();
     for (final seg in booking.segments) {
-      if (booking.status.toUpperCase() != 'CANCELLED' &&
-          seg.status.toUpperCase() == 'CANCELLED') {
+      final segStatusUpper = seg.status.toUpperCase();
+      if (bookingStatusUpper != 'CANCELLED' &&
+          bookingStatusUpper != 'NO_SHOW' &&
+          (segStatusUpper == 'CANCELLED' || segStatusUpper == 'NO_SHOW')) {
         continue;
       }
       final start = seg.startAt == null
@@ -164,6 +167,8 @@ class ScheduleHelpers {
         return appTr('Đã hoàn thành', 'Completed');
       case 'CANCELLED':
         return appTr('Đã hủy', 'Cancelled');
+      case 'NO_SHOW':
+        return appTr('Vắng mặt (No-show)', 'No-show');
       default:
         return status;
     }
@@ -178,6 +183,8 @@ class ScheduleHelpers {
         return Colors.blue.shade50;
       case 'CANCELLED':
         return Colors.red.shade50;
+      case 'NO_SHOW':
+        return Colors.deepOrange.shade50;
       case 'AWAITING_DEPOSIT':
       case 'PENDING':
       default:
@@ -194,6 +201,8 @@ class ScheduleHelpers {
         return Colors.blue.shade700;
       case 'CANCELLED':
         return Colors.red.shade700;
+      case 'NO_SHOW':
+        return Colors.deepOrange.shade700;
       case 'AWAITING_DEPOSIT':
       case 'PENDING':
       default:

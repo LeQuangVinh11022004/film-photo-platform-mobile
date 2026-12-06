@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 class _NotificationService implements NotificationService {
   @override
   final ValueNotifier<int> unreadCount = ValueNotifier<int>(2);
+  @override
+  final ValueNotifier<int> realtimeRevision = ValueNotifier<int>(0);
   bool failRead = false;
   final List<String> markedIds = [];
   final items = [

@@ -12,6 +12,13 @@ import '../../profile/presentation/profile_screen.dart';
 import 'home_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
+  static final ValueNotifier<int?> requestedTabNotifier =
+      ValueNotifier<int?>(null);
+
+  static void switchToTab(int index) {
+    requestedTabNotifier.value = index;
+  }
+
   const MainNavigationScreen({super.key});
 
   @override
@@ -30,16 +37,34 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    MainNavigationScreen.requestedTabNotifier.addListener(_onRequestedTab);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService().requestPermission();
+      NotificationService().connectRealtime();
       if (mounted) {
         AppUpdateService().checkAndPromptUpdate(context);
       }
+      _onRequestedTab();
     });
+  }
+
+  void _onRequestedTab() {
+    final target = MainNavigationScreen.requestedTabNotifier.value;
+    if (target == null || !mounted) return;
+    MainNavigationScreen.requestedTabNotifier.value = null;
+    if (target == 1) {
+      _scheduleKey.currentState?.refreshBookings();
+    } else if (target == 2) {
+      _workshopsKey.currentState?.refreshWorkshops();
+    }
+    if (target >= 0 && target <= 5 && _currentIndex != target) {
+      setState(() => _currentIndex = target);
+    }
   }
 
   @override
   void dispose() {
+    MainNavigationScreen.requestedTabNotifier.removeListener(_onRequestedTab);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -49,8 +74,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (state == AppLifecycleState.paused) {
       AppDataSyncService().markAppPaused();
     } else if (state == AppLifecycleState.resumed && mounted) {
+      NotificationService().connectRealtime();
       AppUpdateService().checkAndPromptUpdate(context);
       if (AppDataSyncService().shouldRefreshOnResume()) {
+        NotificationService().fetchUnreadCount();
         switch (_currentIndex) {
           case 0:
             AppDataSyncService().notifyChanged(const {DataSyncTopic.spaces});

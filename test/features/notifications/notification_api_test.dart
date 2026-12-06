@@ -81,6 +81,48 @@ void main() {
             request.uri.path == '/api/notifications/$notifId1/read') {
           readIds.add(notifId1);
           request.response.statusCode = 204;
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/hubs/notifications/negotiate') {
+          request.response.statusCode = 200;
+          request.response.write(jsonEncode({
+            'negotiateVersion': 1,
+            'connectionId': 'conn-1',
+            'connectionToken': 'token-conn-1',
+            'availableTransports': [
+              {
+                'transport': 'WebSockets',
+                'transferFormats': ['Text', 'Binary'],
+              }
+            ],
+          }));
+        } else if (request.uri.path == '/hubs/notifications' &&
+            WebSocketTransformer.isUpgradeRequest(request)) {
+          final ws = await WebSocketTransformer.upgrade(request);
+          ws.listen((data) {
+            final text = data.toString();
+            if (text.contains('"protocol":"json"')) {
+              ws.add('{}\u001e');
+              ws.add(
+                '${jsonEncode({
+                  'type': 1,
+                  'target': 'notificationReceived',
+                  'arguments': [
+                    {
+                      'notificationId': '5fa85f64-5717-4562-b3fc-2c963f66afc8',
+                      'type': 'DEPOSIT_PAID',
+                      'title': 'Deposit payment confirmed',
+                      'message': 'The deposit for booking b-99 was confirmed.',
+                      'relatedEntityType': 'BOOKING',
+                      'relatedEntityId': 'b-99',
+                      'isRead': false,
+                      'createdAt': '2026-12-06T09:00:00Z',
+                    }
+                  ],
+                })}\u001e',
+              );
+            }
+          });
+          return;
         } else if (request.method == 'PATCH' &&
             request.uri.path == '/api/notifications/read-all') {
           readIds.addAll([notifId1, notifId2]);
@@ -139,6 +181,25 @@ void main() {
         requests.last,
         'PATCH /api/notifications/read-all',
       );
+    });
+
+    test('connects to SignalR /hubs/notifications and receives realtime notificationReceived events',
+        () async {
+      final svc = NotificationService();
+      expect(svc.unreadCount.value, 0);
+
+      await svc.connectRealtime(forceInTest: true);
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+
+      expect(svc.unreadCount.value, 1);
+      expect(NotificationItem.notifications, isNotEmpty);
+      final received = NotificationItem.notifications.first;
+      expect(received.id, '5fa85f64-5717-4562-b3fc-2c963f66afc8');
+      expect(received.rawType, 'DEPOSIT_PAID');
+      expect(received.type, NotificationType.booking);
+      expect(received.route, '/schedule');
+
+      await svc.disconnectRealtime();
     });
   });
 }
