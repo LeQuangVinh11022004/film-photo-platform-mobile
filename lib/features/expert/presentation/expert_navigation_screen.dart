@@ -29,6 +29,9 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService().requestPermission();
+      NotificationService().connectRealtime();
+      NotificationService().fetchUnreadCount();
       if (mounted) {
         AppUpdateService().checkAndPromptUpdate(context);
       }
@@ -46,6 +49,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     if (state == AppLifecycleState.paused) {
       AppDataSyncService().markAppPaused();
     } else if (state == AppLifecycleState.resumed && mounted) {
+      NotificationService().connectRealtime();
       AppUpdateService().checkAndPromptUpdate(context);
       if (AppDataSyncService().shouldRefreshOnResume()) {
         NotificationService().fetchUnreadCount();

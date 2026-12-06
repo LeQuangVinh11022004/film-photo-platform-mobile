@@ -19,7 +19,7 @@ Future<void> showProfileAccountSettingsSheet({
     builder: (sheetCtx) {
       return ValueListenableBuilder<Locale>(
         valueListenable: localeNotifier,
-        builder: (sheetCtx, _, __) {
+        builder: (sheetCtx, _, _) {
           final l10n = sheetCtx.l10n;
           final isEnglish = sheetCtx.isEnglish;
           return SafeArea(

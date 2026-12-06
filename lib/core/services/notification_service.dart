@@ -1,14 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../../features/notifications/models/notification_item.dart';
 import '../network/api_client.dart';
+import 'app_data_sync_service.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
+
+  static const String _recordSeparator = '\u001e';
 
   final ApiClient _apiClient = ApiClient();
   final FlutterLocalNotificationsPlugin _localNotifications =
@@ -16,13 +22,28 @@ class NotificationService {
   bool _isInitialized = false;
   int _notifSequence = 0;
 
-  /// Số lượng thông báo chưa đọc đồng bộ từ BE API.
+  /// Số lượng thông báo chưa đọc đồng bộ từ BE API & SignalR.
   final ValueNotifier<int> unreadCount = ValueNotifier<int>(0);
+
+  /// Tăng mỗi khi nhận thông báo realtime mới từ `/hubs/notifications`.
+  final ValueNotifier<int> realtimeRevision = ValueNotifier<int>(0);
+
+  WebSocket? _hubSocket;
+  StreamSubscription<dynamic>? _hubSubscription;
+  Timer? _reconnectTimer;
+  bool _isConnectingRealtime = false;
+  bool _realtimeDesired = false;
+  int _reconnectAttempt = 0;
+
+  static bool get _isFlutterTest =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  bool get isRealtimeConnected =>
+      _hubSocket != null && _hubSocket!.readyState == WebSocket.open;
 
   Future<void> init() async {
     if (_isInitialized) return;
 
-    // Khởi tạo thông báo cho Android dùng launcher_icon chuẩn
     const AndroidInitializationSettings initSettingsAndroid =
         AndroidInitializationSettings('@mipmap/launcher_icon');
     const InitializationSettings initSettings = InitializationSettings(
@@ -32,9 +53,7 @@ class NotificationService {
 
     await _localNotifications.initialize(
       initSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse details) {
-        // Handle notification click if needed
-      },
+      onDidReceiveNotificationResponse: (NotificationResponse details) {},
     );
     _isInitialized = true;
   }
@@ -64,8 +83,6 @@ class NotificationService {
   }) async {
     try {
       await init();
-
-      // Ensure permission is granted before showing
       await requestPermission();
 
       final AndroidNotificationDetails androidDetails =
@@ -109,6 +126,216 @@ class NotificationService {
     }
   }
 
+  /// Kết nối SignalR Hub `/hubs/notifications` để nhận sự kiện `notificationReceived` theo thời gian thực.
+  Future<void> connectRealtime({bool forceInTest = false}) async {
+    if (kIsWeb || (_isFlutterTest && !forceInTest)) return;
+    final token = _apiClient.authToken?.trim();
+    if (token == null || token.isEmpty) return;
+
+    _realtimeDesired = true;
+    if (_isConnectingRealtime || isRealtimeConnected) return;
+
+    _isConnectingRealtime = true;
+    _reconnectTimer?.cancel();
+
+    try {
+      String? connectionToken;
+      try {
+        final negotiateRes = await _apiClient.post(
+          '/hubs/notifications/negotiate?negotiateVersion=1',
+          timeout: const Duration(seconds: 10),
+        );
+        if (negotiateRes.statusCode == 200) {
+          final map = ApiClient.tryDecodeMap(negotiateRes);
+          connectionToken = (map?['connectionToken'] ?? map?['connectionId'])
+              ?.toString()
+              .trim();
+        } else if (negotiateRes.statusCode == 401 ||
+            negotiateRes.statusCode == 403) {
+          _realtimeDesired = false;
+          return;
+        }
+      } catch (_) {
+        // Nếu negotiate thất bại tạm thời, vẫn thử kết nối trực tiếp hoặc lên lịch thử lại.
+      }
+
+      if (!_realtimeDesired) return;
+      final currentToken = _apiClient.authToken?.trim();
+      if (currentToken == null || currentToken.isEmpty) return;
+
+      final baseUri = Uri.parse(_apiClient.baseUrl);
+      final wsScheme = baseUri.scheme == 'https' ? 'wss' : 'ws';
+      final basePath = baseUri.path.endsWith('/')
+          ? baseUri.path.substring(0, baseUri.path.length - 1)
+          : baseUri.path;
+      final wsUri = baseUri.replace(
+        scheme: wsScheme,
+        path: '$basePath/hubs/notifications',
+        queryParameters: {
+          if (connectionToken != null && connectionToken.isNotEmpty)
+            'id': connectionToken,
+          'access_token': currentToken,
+        },
+      );
+
+      final socket = await WebSocket.connect(
+        wsUri.toString(),
+      ).timeout(const Duration(seconds: 10));
+
+      if (!_realtimeDesired) {
+        await socket.close();
+        return;
+      }
+
+      _hubSocket = socket;
+      _reconnectAttempt = 0;
+
+      // Gửi SignalR JSON Hub Protocol handshake
+      socket.add('{"protocol":"json","version":1}$_recordSeparator');
+
+      _hubSubscription = socket.listen(
+        _onSignalRData,
+        onError: (_) => _handleSocketDisconnected(forceInTest: forceInTest),
+        onDone: () => _handleSocketDisconnected(forceInTest: forceInTest),
+        cancelOnError: true,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('SignalR notifications connect skipped/failed: $e');
+      }
+      _scheduleReconnect(forceInTest: forceInTest);
+    } finally {
+      _isConnectingRealtime = false;
+    }
+  }
+
+  void _onSignalRData(dynamic rawData) {
+    final text = rawData is String
+        ? rawData
+        : rawData is List<int>
+            ? utf8.decode(rawData, allowMalformed: true)
+            : '';
+    if (text.isEmpty) return;
+
+    final frames = text.split(_recordSeparator);
+    for (final rawFrame in frames) {
+      final trimmed = rawFrame.trim();
+      if (trimmed.isEmpty) continue;
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is! Map<String, dynamic>) continue;
+        final frameType = (decoded['type'] as num?)?.toInt();
+
+        // Ping (6) -> gửi lại Ping (6) để duy trì kết nối
+        if (frameType == 6) {
+          _hubSocket?.add('{"type":6}$_recordSeparator');
+          continue;
+        }
+
+        // Close (7)
+        if (frameType == 7) {
+          _handleSocketDisconnected();
+          continue;
+        }
+
+        // Invocation (1): target == "notificationReceived"
+        if (frameType == 1 && decoded['target'] == 'notificationReceived') {
+          final args = decoded['arguments'];
+          if (args is List && args.isNotEmpty && args.first is Map) {
+            final payload = Map<String, dynamic>.from(args.first as Map);
+            handleRealtimeNotificationPayload(payload);
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  /// Xử lý payload `NotificationResponseDTO` nhận từ SignalR `notificationReceived`.
+  void handleRealtimeNotificationPayload(
+    Map<String, dynamic> payload, {
+    bool showBanner = true,
+  }) {
+    final item = NotificationItem.fromJson(payload);
+    final existingIdx = NotificationItem.notifications.indexWhere(
+      (n) => item.id.isNotEmpty && n.id == item.id,
+    );
+
+    if (existingIdx >= 0) {
+      NotificationItem.notifications[existingIdx] = item;
+    } else {
+      NotificationItem.notifications.insert(0, item);
+      if (!item.isRead) {
+        unreadCount.value = unreadCount.value + 1;
+        if (showBanner && !_isFlutterTest) {
+          showNativeNotification(title: item.title, body: item.body);
+        }
+      }
+    }
+
+    realtimeRevision.value = realtimeRevision.value + 1;
+
+    // Đồng bộ tự động dữ liệu các màn hình liên quan
+    final entityUpper =
+        '${item.rawType ?? ''} ${item.relatedEntityType ?? ''}'.toUpperCase();
+    final topics = <DataSyncTopic>{};
+    if (entityUpper.contains('WORKSHOP')) {
+      topics.add(DataSyncTopic.workshops);
+    } else if (entityUpper.contains('PACKAGE') ||
+        entityUpper.contains('SUBSCRIPTION')) {
+      topics.add(DataSyncTopic.packages);
+    } else if (item.type == NotificationType.booking) {
+      topics.add(DataSyncTopic.bookings);
+    } else if (item.type == NotificationType.community) {
+      topics.add(DataSyncTopic.community);
+    }
+    if (topics.isNotEmpty) {
+      AppDataSyncService().notifyChanged(topics);
+    }
+  }
+
+  void _handleSocketDisconnected({bool forceInTest = false}) {
+    _hubSubscription?.cancel();
+    _hubSubscription = null;
+    try {
+      _hubSocket?.close();
+    } catch (_) {}
+    _hubSocket = null;
+    if (_realtimeDesired) {
+      _scheduleReconnect(forceInTest: forceInTest);
+    }
+  }
+
+  void _scheduleReconnect({bool forceInTest = false}) {
+    if (!_realtimeDesired || (_isFlutterTest && !forceInTest)) return;
+    final token = _apiClient.authToken?.trim();
+    if (token == null || token.isEmpty) return;
+
+    _reconnectTimer?.cancel();
+    final seconds = (1 << _reconnectAttempt.clamp(0, 4)) * 3; // 3s..48s
+    _reconnectAttempt++;
+    _reconnectTimer = Timer(Duration(seconds: seconds), () {
+      if (_realtimeDesired) {
+        connectRealtime(forceInTest: forceInTest);
+      }
+    });
+  }
+
+  Future<void> disconnectRealtime() async {
+    _realtimeDesired = false;
+    _reconnectAttempt = 0;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    await _hubSubscription?.cancel();
+    _hubSubscription = null;
+    final socket = _hubSocket;
+    _hubSocket = null;
+    if (socket != null) {
+      try {
+        await socket.close();
+      } catch (_) {}
+    }
+  }
+
   /// Lấy danh sách thông báo phân trang (GET /api/notifications)
   Future<NotificationPageResponse?> getNotifications({
     int page = 1,
@@ -149,7 +376,8 @@ class NotificationService {
     try {
       final response = await _apiClient.get('/api/notifications/unread-count');
       if (response.statusCode == 200) {
-        final raw = utf8.decode(response.bodyBytes, allowMalformed: true).trim();
+        final raw =
+            utf8.decode(response.bodyBytes, allowMalformed: true).trim();
         int? parsed = int.tryParse(raw);
         if (parsed == null && raw.isNotEmpty) {
           final decoded = jsonDecode(raw);
@@ -243,10 +471,8 @@ class NotificationService {
     String? route,
     dynamic routeArgs,
   }) {
-    // 1. Dispatch REAL native Android System Notification using package
     showNativeNotification(title: title, body: body);
 
-    // 2. Insert into in-app notification model list
     final now = DateTime.now();
     final newNotif = NotificationItem(
       id: 'NOTIF-${now.microsecondsSinceEpoch}-${++_notifSequence}',
@@ -261,10 +487,12 @@ class NotificationService {
 
     NotificationItem.notifications.insert(0, newNotif);
     unreadCount.value = unreadCount.value + 1;
+    realtimeRevision.value = realtimeRevision.value + 1;
   }
 
-  /// Xóa thông báo của phiên cũ khi đăng xuất để tránh rò rỉ dữ liệu giữa các tài khoản.
+  /// Xóa thông báo & đóng kết nối realtime của phiên cũ khi đăng xuất.
   Future<void> clear() async {
+    await disconnectRealtime();
     NotificationItem.notifications.clear();
     unreadCount.value = 0;
     if (_isInitialized) {

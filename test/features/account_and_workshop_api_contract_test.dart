@@ -206,6 +206,40 @@ void main() {
         return;
       }
 
+      if (method == 'POST' && path == '/api/ai/photography-chat') {
+        final decodedBody = jsonDecode(rawBody) as Map<String, dynamic>;
+        final msg = decodedBody['message']?.toString() ?? '';
+        final history = (decodedBody['history'] as List<dynamic>?) ?? const [];
+        final hasInvalidHistory = history.length > 12 ||
+            history.length.isOdd ||
+            List.generate(history.length, (i) {
+              final item = history[i] as Map<String, dynamic>;
+              final expectedRole = i.isEven ? 'user' : 'assistant';
+              final content = item['content']?.toString() ?? '';
+              return item['role'] != expectedRole ||
+                  content.isEmpty ||
+                  content.length > 1200;
+            }).any((bad) => bad);
+
+        if (msg.isEmpty || msg.length > 1200 || hasInvalidHistory) {
+          req.response
+            ..statusCode = 400
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({'message': 'Invalid photography chat payload.'}));
+        } else {
+          final ctx = decodedBody['context'] as Map<String, dynamic>?;
+          final film = ctx?['filmStock'] ?? 'Portra 400';
+          req.response
+            ..statusCode = 200
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({
+              'reply': 'Gợi ý chụp với $film (${history.length} lượt lịch sử).',
+            }));
+        }
+        await req.response.close();
+        return;
+      }
+
       if (method == 'POST' && path == '/api/ai/photography-guide') {
         final decodedBody = jsonDecode(rawBody) as Map<String, dynamic>;
         final themeVal = decodedBody['theme']?.toString() ?? '';
@@ -442,5 +476,71 @@ void main() {
     );
     expect(res['success'], isFalse);
     expect(res['message'], 'Gemini free-tier request limit has been reached.');
+  });
+
+  test('AiApiService sendPhotographyChat normalizes history, clamps lengths, and parses reply', () async {
+    final rawHistory = <PhotographyChatMessageDTO>[
+      // Dangling assistant at start -> should be dropped
+      const PhotographyChatMessageDTO(role: 'assistant', content: 'Welcome!'),
+      // 7 valid pairs (14 turns) -> should keep last 6 pairs (12 turns)
+      for (int i = 1; i <= 7; i++) ...[
+        PhotographyChatMessageDTO(role: 'user', content: 'Question $i ${'X' * 1250}'),
+        PhotographyChatMessageDTO(role: 'assistant', content: 'Answer $i'),
+      ],
+      // Trailing unanswered user turn -> should be dropped
+      const PhotographyChatMessageDTO(role: 'user', content: 'Failed question'),
+    ];
+
+    final chatRes = await AiApiService().sendPhotographyChat(
+      message: 'Tư vấn ánh sáng cửa sổ ${'M' * 1250}',
+      history: rawHistory,
+      context: const PhotographyChatContextDTO(
+        subject: 'Chân dung film',
+        filmStock: 'Kodak Gold 200',
+        experienceLevel: 'Beginner',
+      ),
+    );
+
+    expect(chatRes['success'], isTrue);
+    expect(chatRes['reply'], 'Gợi ý chụp với Kodak Gold 200 (12 lượt lịch sử).');
+  });
+
+  test('ScheduleHelpers handles NO_SHOW status label and eligibility rules', () {
+    final noShowBooking = BookingResponseDTO.fromJson({
+      'bookingId': 'b-noshow',
+      'photographerId': 'u-1',
+      'providerId': 'pr-1',
+      'spaceId': 'st-1',
+      'bookingDate': '2026-12-01',
+      'startTime': '09:00:00',
+      'endTime': '11:00:00',
+      'totalAmount': 300000,
+      'depositAmount': 90000,
+      'depositStatus': 'SUCCESS',
+      'status': 'NO_SHOW',
+      'sessionStatus': 'CANCELLED',
+      'photographerName': 'P1',
+      'providerName': 'Studio A',
+      'spaceName': 'Daylight Room',
+      'createdAt': '2026-11-30T00:00:00Z',
+      'equipment': [],
+      'segments': [
+        {
+          'scheduleId': 'sc-ns',
+          'availabilityId': 'av-ns',
+          'resourceType': 'STUDIO',
+          'resourceId': 'st-1',
+          'resourceName': 'Daylight Room',
+          'startAt': '2026-12-01T09:00:00Z',
+          'endAt': '2026-12-01T11:00:00Z',
+          'status': 'NO_SHOW',
+        }
+      ],
+    });
+
+    expect(ScheduleHelpers.statusLabel('NO_SHOW'), 'Vắng mặt (No-show)');
+    expect(ScheduleHelpers.canCancelBooking(noShowBooking), isFalse);
+    expect(ScheduleHelpers.canReviewBooking(noShowBooking), isFalse);
+    expect(ScheduleHelpers.bookingLocalDates(noShowBooking), isNotEmpty);
   });
 }

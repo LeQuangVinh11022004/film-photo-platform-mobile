@@ -134,14 +134,13 @@ Future<void> showProfileBookingHistorySheet({
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    b.status,
+                                    ScheduleHelpers.statusLabel(b.status),
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: b.status.toUpperCase() ==
-                                              'CONFIRMED'
-                                          ? Colors.green
-                                          : AppColors.primary,
+                                      color: ScheduleHelpers.statusTextColor(
+                                        b.status,
+                                      ),
                                     ),
                                   ),
                                 ],

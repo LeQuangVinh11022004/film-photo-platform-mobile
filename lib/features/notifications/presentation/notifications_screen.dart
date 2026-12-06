@@ -2,6 +2,7 @@ import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../home/presentation/main_navigation_screen.dart';
 import '../models/notification_item.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -21,6 +22,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   static const int _pageSize = 20;
   late final NotificationService _notificationService;
+  ValueNotifier<int>? _realtimeNotifier;
 
   List<NotificationItem> _notifications = [];
   int _selectedFilterIndex = 0; // 0: All, 1: Booking, 2: Community, 3: Promo, 4: System
@@ -47,7 +49,35 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _notificationService = widget.notificationService ?? NotificationService();
+    try {
+      _realtimeNotifier = _notificationService.realtimeRevision;
+      _realtimeNotifier?.addListener(_onRealtimeNotification);
+    } catch (_) {
+      _realtimeNotifier = null;
+    }
     _loadNotifications(reset: true);
+  }
+
+  @override
+  void dispose() {
+    _realtimeNotifier?.removeListener(_onRealtimeNotification);
+    super.dispose();
+  }
+
+  void _onRealtimeNotification() {
+    if (!mounted) return;
+    setState(() {
+      final byId = {for (final n in _notifications) n.id: n};
+      for (final incoming in NotificationItem.notifications.reversed) {
+        byId.remove(incoming.id);
+        _notifications.removeWhere((n) => n.id == incoming.id);
+        _notifications.insert(0, incoming);
+      }
+      if (_notifications.length > _totalItems) {
+        _totalItems = _notifications.length;
+      }
+      _unreadCount = _notificationService.unreadCount.value;
+    });
   }
 
   Future<void> _loadNotifications({required bool reset}) async {
@@ -194,13 +224,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (widget.expertMode) {
       if (notif.route == '/workshops') {
         Navigator.pop(context, 'workshops');
-      } else if (notif.type == NotificationType.community) {
+      } else if (notif.type == NotificationType.community ||
+          notif.route == '/community') {
         Navigator.pop(context, 'community');
       }
       return;
     }
     if (notif.route != null) {
-      if (notif.route == '/home' || notif.route == '/expert-workspace') {
+      if (notif.route == '/schedule') {
+        MainNavigationScreen.switchToTab(1);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else if (notif.route == '/community') {
+        MainNavigationScreen.switchToTab(4);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else if (notif.route == '/home' ||
+          notif.route == '/expert-workspace') {
         Navigator.of(context).popUntil((route) => route.isFirst);
       } else {
         Navigator.pushNamed(

@@ -37,8 +37,10 @@ Future<void> showScheduleAllBookingsSheet({
             return st == 'AWAITING_DEPOSIT' || st == 'PENDING';
           }).toList();
         } else if (filterIndex == 3) {
-          list =
-              list.where((s) => s.status.toUpperCase() == 'CANCELLED').toList();
+          list = list.where((s) {
+            final st = s.status.toUpperCase();
+            return st == 'CANCELLED' || st == 'NO_SHOW';
+          }).toList();
         }
 
         Widget buildFilterChip(String label, int index) {
@@ -111,7 +113,10 @@ Future<void> showScheduleAllBookingsSheet({
                       2,
                     ),
                     const SizedBox(width: 8),
-                    buildFilterChip(sheetCtx.tr('Đã hủy', 'Cancelled'), 3),
+                    buildFilterChip(
+                      sheetCtx.tr('Đã hủy / Vắng mặt', 'Cancelled / No-show'),
+                      3,
+                    ),
                   ],
                 ),
               ),
