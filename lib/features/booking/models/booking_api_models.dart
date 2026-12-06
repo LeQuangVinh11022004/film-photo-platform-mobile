@@ -890,6 +890,7 @@ class ResourceDetailDTO {
   final String amenities;
   final List<String> amenitiesList;
   final String operatingHours;
+  final Map<String, String> operatingHoursSchedule;
   final String usagePolicies;
 
   ResourceDetailDTO({
@@ -904,6 +905,7 @@ class ResourceDetailDTO {
     this.amenities = '',
     this.amenitiesList = const [],
     this.operatingHours = '',
+    this.operatingHoursSchedule = const {},
     this.usagePolicies = '',
   });
 
@@ -1031,7 +1033,168 @@ class ResourceDetailDTO {
     return items.join(', ');
   }
 
+  static const List<String> weekdayOrder = [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ];
+
+  static String? _normalizeWeekdayKey(String rawKey) {
+    switch (rawKey.trim().toLowerCase()) {
+      case 'monday':
+      case 'mon':
+      case 't2':
+        return 'monday';
+      case 'tuesday':
+      case 'tue':
+      case 'tues':
+      case 't3':
+        return 'tuesday';
+      case 'wednesday':
+      case 'wed':
+      case 't4':
+        return 'wednesday';
+      case 'thursday':
+      case 'thu':
+      case 'thur':
+      case 'thurs':
+      case 't5':
+        return 'thursday';
+      case 'friday':
+      case 'fri':
+      case 't6':
+        return 'friday';
+      case 'saturday':
+      case 'sat':
+      case 't7':
+        return 'saturday';
+      case 'sunday':
+      case 'sun':
+      case 'cn':
+        return 'sunday';
+      default:
+        return null;
+    }
+  }
+
+  static String shortWeekdayLabel(String dayKey) {
+    switch (dayKey) {
+      case 'monday':
+        return appTr('T2', 'Mon');
+      case 'tuesday':
+        return appTr('T3', 'Tue');
+      case 'wednesday':
+        return appTr('T4', 'Wed');
+      case 'thursday':
+        return appTr('T5', 'Thu');
+      case 'friday':
+        return appTr('T6', 'Fri');
+      case 'saturday':
+        return appTr('T7', 'Sat');
+      case 'sunday':
+        return appTr('CN', 'Sun');
+      default:
+        return dayKey;
+    }
+  }
+
+  static String fullWeekdayLabel(String dayKey) {
+    switch (dayKey) {
+      case 'monday':
+        return appTr('Thứ 2', 'Monday');
+      case 'tuesday':
+        return appTr('Thứ 3', 'Tuesday');
+      case 'wednesday':
+        return appTr('Thứ 4', 'Wednesday');
+      case 'thursday':
+        return appTr('Thứ 5', 'Thursday');
+      case 'friday':
+        return appTr('Thứ 6', 'Friday');
+      case 'saturday':
+        return appTr('Thứ 7', 'Saturday');
+      case 'sunday':
+        return appTr('Chủ nhật', 'Sunday');
+      default:
+        return dayKey;
+    }
+  }
+
+  static String _normalizeTimeRange(Object? raw) {
+    if (raw == null || raw == false) return '';
+    if (raw is Map) {
+      final open = raw['open']?.toString().trim() ?? '';
+      final close = raw['close']?.toString().trim() ?? '';
+      if (open.isNotEmpty && close.isNotEmpty) {
+        return '$open - $close';
+      }
+      return '';
+    }
+    final str = raw.toString().trim();
+    if (str.isEmpty) return '';
+    final lower = str.toLowerCase();
+    if (lower == 'closed' ||
+        lower == 'off' ||
+        lower == 'null' ||
+        lower == 'none' ||
+        lower == 'đóng cửa') {
+      return '';
+    }
+    return str.replaceAll(RegExp(r'\s*[-–]\s*'), ' - ');
+  }
+
+  /// Parse JSON giờ hoạt động dạng theo tuần (VD: {"monday":"09:00-18:00",...})
+  /// thành map chuẩn thứ tự monday -> sunday. Giá trị rỗng nghĩa là đóng cửa.
+  static Map<String, String> parseOperatingHoursSchedule(Object? value) {
+    if (value == null) return const {};
+    final decoded = _tryDecodeJsonString(value);
+    if (decoded is! Map) return const {};
+
+    final normalized = <String, String>{};
+    for (final entry in decoded.entries) {
+      final canonical = _normalizeWeekdayKey(entry.key.toString());
+      if (canonical != null) {
+        normalized[canonical] = _normalizeTimeRange(entry.value);
+      }
+    }
+    if (normalized.isEmpty) return const {};
+
+    final ordered = <String, String>{};
+    for (final day in weekdayOrder) {
+      if (normalized.containsKey(day)) {
+        ordered[day] = normalized[day]!;
+      }
+    }
+    return ordered;
+  }
+
   static String formatOperatingHours(Object? value) {
+    if (value == null) return '';
+    final schedule = parseOperatingHoursSchedule(value);
+    if (schedule.isNotEmpty) {
+      final days = schedule.keys.toList();
+      final lines = <String>[];
+      int i = 0;
+      while (i < days.length) {
+        final hours = schedule[days[i]]!;
+        int j = i;
+        while (j + 1 < days.length && schedule[days[j + 1]] == hours) {
+          j++;
+        }
+        final dayLabel = i == j
+            ? shortWeekdayLabel(days[i])
+            : '${shortWeekdayLabel(days[i])} - ${shortWeekdayLabel(days[j])}';
+        final hoursLabel =
+            hours.isNotEmpty ? hours : appTr('Đóng cửa', 'Closed');
+        lines.add('$dayLabel: $hoursLabel');
+        i = j + 1;
+      }
+      return lines.join('\n');
+    }
+
     final decoded = _tryDecodeJsonString(value);
     if (decoded is Map) {
       final open = decoded['open'];
@@ -1043,7 +1206,7 @@ class ResourceDetailDTO {
         return '${open.trim()} - ${close.trim()}';
       }
     }
-    return value?.toString() ?? '';
+    return parseToCleanString(value);
   }
 
   factory ResourceDetailDTO.fromJson(Map<String, dynamic>? json) {
@@ -1063,6 +1226,8 @@ class ResourceDetailDTO {
       amenities: parsedAmenities.join(', '),
       amenitiesList: parsedAmenities,
       operatingHours: formatOperatingHours(json['operatingHours']),
+      operatingHoursSchedule:
+          parseOperatingHoursSchedule(json['operatingHours']),
       usagePolicies: parseToCleanString(json['usagePolicies']),
     );
   }
@@ -1246,6 +1411,7 @@ class ResourceItemResponseDTO {
       ventilationDetails: details?.ventilationDetails ?? '',
       acousticDetails: details?.acousticDetails ?? '',
       operatingHours: details?.operatingHours ?? '',
+      operatingHoursSchedule: details?.operatingHoursSchedule ?? const {},
       usagePolicies: details?.usagePolicies ?? '',
       availableSlots: availableSlots
           .map(
