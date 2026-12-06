@@ -30,6 +30,7 @@ class BookingItem {
   final String ventilationDetails;
   final String acousticDetails;
   final String operatingHours;
+  final Map<String, String> operatingHoursSchedule;
   final String usagePolicies;
   final List<Map<String, dynamic>> availableSlots;
 
@@ -63,6 +64,7 @@ class BookingItem {
     this.ventilationDetails = '',
     this.acousticDetails = '',
     this.operatingHours = '',
+    this.operatingHoursSchedule = const {},
     this.usagePolicies = '',
     this.availableSlots = const [],
     this.parentSpaceId,
@@ -107,6 +109,7 @@ class BookingItem {
       ventilationDetails: ventilationDetails,
       acousticDetails: acousticDetails,
       operatingHours: operatingHours,
+      operatingHoursSchedule: operatingHoursSchedule,
       usagePolicies: usagePolicies,
       availableSlots: availableSlots,
       parentSpaceId: parentSpaceId,
@@ -234,6 +237,9 @@ class BookingItem {
       ventilationDetails: details?['ventilationDetails']?.toString() ?? '',
       acousticDetails: details?['acousticDetails']?.toString() ?? '',
       operatingHours: ResourceDetailDTO.formatOperatingHours(
+        details?['operatingHours'],
+      ),
+      operatingHoursSchedule: ResourceDetailDTO.parseOperatingHoursSchedule(
         details?['operatingHours'],
       ),
       usagePolicies: details?['usagePolicies']?.toString() ?? '',

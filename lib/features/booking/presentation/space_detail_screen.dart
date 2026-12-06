@@ -9,6 +9,7 @@ import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../models/review_api_models.dart';
 import '../services/booking_api_service.dart';
+import '../services/nominatim_geocoding_service.dart';
 import '../services/review_api_service.dart';
 import '../widgets/schedule_formatters.dart';
 import '../widgets/space_detail_bottom_bar.dart';
@@ -263,6 +264,31 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
     );
   }
 
+  Future<void> _openLocationInMaps() async {
+    final launched = await NominatimGeocodingService.openAddressInMapsApp(
+      _item.location,
+    );
+    if (!launched && mounted) {
+      toastification.show(
+        context: context,
+        type: ToastificationType.warning,
+        style: ToastificationStyle.flatColored,
+        title: Text(
+          context.tr('Không thể mở bản đồ', 'Could not open Maps'),
+        ),
+        description: Text(
+          context.tr(
+            'Không tìm thấy ứng dụng bản đồ phù hợp trên thiết bị.',
+            'No compatible maps application was found on this device.',
+          ),
+        ),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+    }
+  }
+
   void _openEquipmentDetail(PhotographerEquipmentResponseDTO equipment) {
     final equipmentItem = BookingItem.fromEquipmentDto(
       equipment,
@@ -418,7 +444,10 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SpaceDetailSpecsSection(item: _item),
+                      SpaceDetailSpecsSection(
+                        item: _item,
+                        onLocationTap: _openLocationInMaps,
+                      ),
                       SpaceDetailRentalsSection(
                         resolvedSpaceType: _resolvedSpaceType,
                         spaceEquipment: _spaceEquipment,
