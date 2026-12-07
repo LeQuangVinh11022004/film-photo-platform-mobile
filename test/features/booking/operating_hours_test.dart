@@ -27,7 +27,7 @@ void main() {
       ResourceDetailDTO.fromJson({
         'operatingHours': {'open': '08:00'},
       }).operatingHours,
-      '{open: 08:00}',
+      'Open: 08:00',
     );
     expect(ResourceDetailDTO.fromJson({}).operatingHours, isEmpty);
   });

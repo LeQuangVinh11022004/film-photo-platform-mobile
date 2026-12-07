@@ -210,7 +210,7 @@ void main() {
         final decodedBody = jsonDecode(rawBody) as Map<String, dynamic>;
         final msg = decodedBody['message']?.toString() ?? '';
         final history = (decodedBody['history'] as List<dynamic>?) ?? const [];
-        final hasInvalidHistory = history.length > 12 ||
+        final hasInvalidHistory = history.length > 100 ||
             history.length.isOdd ||
             List.generate(history.length, (i) {
               final item = history[i] as Map<String, dynamic>;
@@ -482,8 +482,8 @@ void main() {
     final rawHistory = <PhotographyChatMessageDTO>[
       // Dangling assistant at start -> should be dropped
       const PhotographyChatMessageDTO(role: 'assistant', content: 'Welcome!'),
-      // 7 valid pairs (14 turns) -> should keep last 6 pairs (12 turns)
-      for (int i = 1; i <= 7; i++) ...[
+      // 52 valid pairs (104 turns) -> should keep last 50 pairs (100 turns)
+      for (int i = 1; i <= 52; i++) ...[
         PhotographyChatMessageDTO(role: 'user', content: 'Question $i ${'X' * 1250}'),
         PhotographyChatMessageDTO(role: 'assistant', content: 'Answer $i'),
       ],
@@ -502,7 +502,7 @@ void main() {
     );
 
     expect(chatRes['success'], isTrue);
-    expect(chatRes['reply'], 'Gợi ý chụp với Kodak Gold 200 (12 lượt lịch sử).');
+    expect(chatRes['reply'], 'Gợi ý chụp với Kodak Gold 200 (100 lượt lịch sử).');
   });
 
   test('ScheduleHelpers handles NO_SHOW status label and eligibility rules', () {

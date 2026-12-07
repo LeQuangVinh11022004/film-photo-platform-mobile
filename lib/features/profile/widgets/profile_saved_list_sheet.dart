@@ -44,15 +44,45 @@ class _ProfileSavedListSheetContentState
   final FavoriteService _favoriteService = FavoriteService();
 
   List<BookingItem> _favoriteItems = [];
-  final Set<String> _removingIds = {};
+  final Set<String> _removingKeys = {};
+  int _selectedFilter = 0; // 0: All, 1: Studio, 2: Darkroom
   bool _isLoading = true;
   bool _isLoadingMore = false;
   bool _isClearingAll = false;
   bool _hasError = false;
   int _page = 1;
-  int _totalItems = 0;
+  int _totalStudios = 0;
+  int _totalDarkrooms = 0;
 
-  bool get _hasMore => _favoriteItems.length < _totalItems;
+  String _itemKey(BookingItem item) =>
+      '${item.category.name}:${item.id.trim().toLowerCase()}';
+
+  int get _loadedStudios =>
+      _favoriteItems.where((e) => e.category == BookingCategory.studio).length;
+
+  int get _loadedDarkrooms => _favoriteItems
+      .where((e) => e.category == BookingCategory.darkroom)
+      .length;
+
+  bool get _hasMoreStudios => _loadedStudios < _totalStudios;
+  bool get _hasMoreDarkrooms => _loadedDarkrooms < _totalDarkrooms;
+  bool get _hasMore => _hasMoreStudios || _hasMoreDarkrooms;
+
+  int get _totalItems => _totalStudios + _totalDarkrooms;
+
+  List<BookingItem> get _visibleItems {
+    if (_selectedFilter == 1) {
+      return _favoriteItems
+          .where((e) => e.category == BookingCategory.studio)
+          .toList();
+    }
+    if (_selectedFilter == 2) {
+      return _favoriteItems
+          .where((e) => e.category == BookingCategory.darkroom)
+          .toList();
+    }
+    return _favoriteItems;
+  }
 
   @override
   void initState() {
@@ -73,13 +103,29 @@ class _ProfileSavedListSheetContentState
     }
 
     final targetPage = reset ? 1 : _page + 1;
-    final paged = await _favoriteService.getFavoriteStudios(
-      page: targetPage,
-      pageSize: _pageSize,
-    );
+    final fetchStudios = reset || _hasMoreStudios;
+    final fetchDarkrooms = reset || _hasMoreDarkrooms;
+
+    final results = await Future.wait([
+      fetchStudios
+          ? _favoriteService.getFavoriteStudios(
+              page: targetPage,
+              pageSize: _pageSize,
+            )
+          : Future.value(null),
+      fetchDarkrooms
+          ? _favoriteService.getFavoriteDarkrooms(
+              page: targetPage,
+              pageSize: _pageSize,
+            )
+          : Future.value(null),
+    ]);
 
     if (!mounted) return;
-    if (paged == null) {
+    final studioPage = results[0] as dynamic;
+    final darkroomPage = results[1] as dynamic;
+
+    if (studioPage == null && darkroomPage == null) {
       setState(() {
         _isLoading = false;
         _isLoadingMore = false;
@@ -88,24 +134,63 @@ class _ProfileSavedListSheetContentState
       return;
     }
 
-    final mapped = paged.items.map((e) => e.toBookingItem()).toList();
+    final combinedEntries = <({DateTime? favoritedAt, BookingItem item})>[];
+    if (studioPage != null) {
+      for (final dto in studioPage.items) {
+        combinedEntries.add((
+          favoritedAt: dto.favoritedAt,
+          item: dto.toBookingItem(),
+        ));
+      }
+    }
+    if (darkroomPage != null) {
+      for (final dto in darkroomPage.items) {
+        combinedEntries.add((
+          favoritedAt: dto.favoritedAt,
+          item: dto.toBookingItem(),
+        ));
+      }
+    }
+
+    combinedEntries.sort((a, b) {
+      final aTime = a.favoritedAt;
+      final bTime = b.favoritedAt;
+      if (aTime != null && bTime != null) return bTime.compareTo(aTime);
+      if (bTime != null) return 1;
+      if (aTime != null) return -1;
+      return 0;
+    });
+
+    final mapped = combinedEntries.map((e) => e.item).toList();
     final enriched = await _bookingApiService.enrichSpaceRatings(mapped);
     if (!mounted) return;
 
     setState(() {
       if (reset) {
         _favoriteItems = enriched;
+        _totalStudios = studioPage != null
+            ? (studioPage.totalCount > 0
+                ? studioPage.totalCount as int
+                : (studioPage.items.length as int))
+            : 0;
+        _totalDarkrooms = darkroomPage != null
+            ? (darkroomPage.totalCount > 0
+                ? darkroomPage.totalCount as int
+                : (darkroomPage.items.length as int))
+            : 0;
       } else {
-        final existingIds =
-            _favoriteItems.map((e) => e.id.toLowerCase()).toSet();
-        final next = enriched
-            .where((e) => !existingIds.contains(e.id.toLowerCase()))
-            .toList();
+        final existingKeys = _favoriteItems.map(_itemKey).toSet();
+        final next =
+            enriched.where((e) => !existingKeys.contains(_itemKey(e))).toList();
         _favoriteItems = [..._favoriteItems, ...next];
+        if (studioPage != null && (studioPage.totalCount as int) > 0) {
+          _totalStudios = studioPage.totalCount as int;
+        }
+        if (darkroomPage != null && (darkroomPage.totalCount as int) > 0) {
+          _totalDarkrooms = darkroomPage.totalCount as int;
+        }
       }
       _page = targetPage;
-      _totalItems =
-          paged.totalCount > 0 ? paged.totalCount : _favoriteItems.length;
       _isLoading = false;
       _isLoadingMore = false;
       _hasError = false;
@@ -113,18 +198,23 @@ class _ProfileSavedListSheetContentState
   }
 
   Future<void> _removeFavorite(BookingItem item) async {
-    if (_removingIds.contains(item.id) || _isClearingAll) return;
-    setState(() => _removingIds.add(item.id));
+    final key = _itemKey(item);
+    if (_removingKeys.contains(key) || _isClearingAll) return;
+    setState(() => _removingKeys.add(key));
 
-    final result = await _favoriteService.removeFavoriteStudio(item.id);
+    final result = await _favoriteService.removeFavoriteSpace(item);
     if (!mounted) return;
 
     setState(() {
-      _removingIds.remove(item.id);
+      _removingKeys.remove(key);
       if (result.success) {
         _favoriteItems =
-            _favoriteItems.where((e) => e.id != item.id).toList();
-        if (_totalItems > 0) _totalItems--;
+            _favoriteItems.where((e) => _itemKey(e) != key).toList();
+        if (item.category == BookingCategory.darkroom) {
+          if (_totalDarkrooms > 0) _totalDarkrooms--;
+        } else {
+          if (_totalStudios > 0) _totalStudios--;
+        }
       }
     });
 
@@ -134,8 +224,8 @@ class _ProfileSavedListSheetContentState
           content: Text(
             result.message ??
                 context.tr(
-                  'Không thể xóa Studio khỏi danh sách yêu thích.',
-                  'Unable to remove Studio from favorites.',
+                  'Không thể xóa mục đã lưu khỏi danh sách yêu thích.',
+                  'Unable to remove space from favorites.',
                 ),
           ),
           backgroundColor: Colors.redAccent,
@@ -145,36 +235,45 @@ class _ProfileSavedListSheetContentState
   }
 
   Future<void> _clearAllFavorites() async {
-    if (_isClearingAll || _favoriteItems.isEmpty) return;
+    final targets = List<BookingItem>.from(_visibleItems);
+    if (_isClearingAll || targets.isEmpty) return;
     setState(() => _isClearingAll = true);
 
-    final targets = List<BookingItem>.from(_favoriteItems);
     final results = await Future.wait(
-      targets.map((item) => _favoriteService.removeFavoriteStudio(item.id)),
+      targets.map(_favoriteService.removeFavoriteSpace),
     );
     if (!mounted) return;
 
-    final failedIds = <String>{};
+    final removedKeys = <String>{};
+    var removedStudios = 0;
+    var removedDarkrooms = 0;
     for (var i = 0; i < targets.length; i++) {
-      if (!results[i].success) {
-        failedIds.add(targets[i].id);
+      if (results[i].success) {
+        removedKeys.add(_itemKey(targets[i]));
+        if (targets[i].category == BookingCategory.darkroom) {
+          removedDarkrooms++;
+        } else {
+          removedStudios++;
+        }
       }
     }
 
     setState(() {
       _isClearingAll = false;
-      _favoriteItems =
-          _favoriteItems.where((e) => failedIds.contains(e.id)).toList();
-      _totalItems = _favoriteItems.length;
+      _favoriteItems = _favoriteItems
+          .where((e) => !removedKeys.contains(_itemKey(e)))
+          .toList();
+      _totalStudios = (_totalStudios - removedStudios).clamp(0, 1 << 30);
+      _totalDarkrooms = (_totalDarkrooms - removedDarkrooms).clamp(0, 1 << 30);
     });
 
-    if (failedIds.isNotEmpty) {
+    if (removedKeys.length < targets.length) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             context.tr(
-              'Một số Studio chưa thể xóa. Vui lòng thử lại.',
-              'Some Studios could not be removed. Please try again.',
+              'Một số không gian chưa thể xóa. Vui lòng thử lại.',
+              'Some spaces could not be removed. Please try again.',
             ),
           ),
           backgroundColor: Colors.orange,
@@ -186,11 +285,33 @@ class _ProfileSavedListSheetContentState
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.viewPaddingOf(context).bottom;
+    final visible = _visibleItems;
     final displayCount =
         _totalItems > _favoriteItems.length ? _totalItems : _favoriteItems.length;
 
+    Widget buildFilterChip(int index, String label) {
+      final selected = _selectedFilter == index;
+      return ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        selectedColor: AppColors.primary,
+        backgroundColor: context.inputColor,
+        checkmarkColor: Colors.white,
+        side: BorderSide.none,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        labelStyle: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.bold,
+          color: selected ? Colors.white : context.textColor,
+        ),
+        onSelected: (val) {
+          if (val) setState(() => _selectedFilter = index);
+        },
+      );
+    }
+
     return Container(
-      height: MediaQuery.of(context).size.height * 0.78,
+      height: MediaQuery.of(context).size.height * 0.8,
       padding: EdgeInsets.fromLTRB(24, 24, 24, 20 + bottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,7 +347,7 @@ class _ProfileSavedListSheetContentState
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    context.tr('Studio Đã Lưu', 'Saved Studios'),
+                    context.tr('Không Gian Đã Lưu', 'Saved Spaces'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -263,7 +384,26 @@ class _ProfileSavedListSheetContentState
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                buildFilterChip(0, context.tr('Tất cả', 'All')),
+                const SizedBox(width: 8),
+                buildFilterChip(1, '📸 Studio ($_loadedStudios)'),
+                const SizedBox(width: 8),
+                buildFilterChip(
+                  2,
+                  context.tr(
+                    '🧪 Phòng tối ($_loadedDarkrooms)',
+                    '🧪 Darkrooms ($_loadedDarkrooms)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -292,7 +432,7 @@ class _ProfileSavedListSheetContentState
                           ],
                         ),
                       )
-                    : _favoriteItems.isEmpty
+                    : visible.isEmpty
                         ? Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -315,9 +455,10 @@ class _ProfileSavedListSheetContentState
                                 const SizedBox(height: 16),
                                 Text(
                                   context.tr(
-                                    'Chưa có Studio nào được lưu',
-                                    'No saved Studios yet',
+                                    'Chưa có Studio hoặc Phòng tối nào được lưu',
+                                    'No saved Studios or Darkrooms yet',
                                   ),
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
@@ -327,8 +468,8 @@ class _ProfileSavedListSheetContentState
                                 const SizedBox(height: 8),
                                 Text(
                                   context.tr(
-                                    'Nhấn vào biểu tượng ♡ trên bất kỳ Studio nào để lưu lại.',
-                                    'Tap the ♡ icon on any Studio to save it here.',
+                                    'Nhấn vào biểu tượng ♡ trên bất kỳ Studio hoặc Phòng tối nào để lưu lại.',
+                                    'Tap the ♡ icon on any Studio or Darkroom to save it here.',
                                   ),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -342,10 +483,9 @@ class _ProfileSavedListSheetContentState
                           )
                         : ListView.builder(
                             physics: const BouncingScrollPhysics(),
-                            itemCount:
-                                _favoriteItems.length + (_hasMore ? 1 : 0),
+                            itemCount: visible.length + (_hasMore ? 1 : 0),
                             itemBuilder: (context, index) {
-                              if (index >= _favoriteItems.length) {
+                              if (index >= visible.length) {
                                 return Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 8),
@@ -373,8 +513,11 @@ class _ProfileSavedListSheetContentState
                                 );
                               }
 
-                              final item = _favoriteItems[index];
-                              final isRemoving = _removingIds.contains(item.id);
+                              final item = visible[index];
+                              final isDarkroom =
+                                  item.category == BookingCategory.darkroom;
+                              final isRemoving =
+                                  _removingKeys.contains(_itemKey(item));
                               return Container(
                                 margin: const EdgeInsets.only(bottom: 12),
                                 decoration: BoxDecoration(
@@ -434,9 +577,14 @@ class _ProfileSavedListSheetContentState
                                                         BorderRadius.circular(
                                                             6),
                                                   ),
-                                                  child: const Text(
-                                                    '📸 Studio',
-                                                    style: TextStyle(
+                                                  child: Text(
+                                                    isDarkroom
+                                                        ? context.tr(
+                                                            '🧪 Phòng tối',
+                                                            '🧪 Darkroom',
+                                                          )
+                                                        : '📸 Studio',
+                                                    style: const TextStyle(
                                                       fontSize: 10,
                                                       fontWeight:
                                                           FontWeight.bold,
@@ -564,7 +712,7 @@ class _ProfileSavedListSheetContentState
                             },
                           ),
           ),
-          if (!_isLoading && !_hasError && _favoriteItems.isNotEmpty) ...[
+          if (!_isLoading && !_hasError && visible.isNotEmpty) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -584,8 +732,8 @@ class _ProfileSavedListSheetContentState
                   _isClearingAll
                       ? context.tr('Đang xóa...', 'Removing...')
                       : context.tr(
-                          'Xóa tất cả danh sách đã lưu',
-                          'Clear all saved items',
+                          'Xóa danh sách đang hiển thị',
+                          'Clear displayed saved items',
                         ),
                 ),
                 style: OutlinedButton.styleFrom(

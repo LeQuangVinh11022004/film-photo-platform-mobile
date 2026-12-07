@@ -35,8 +35,8 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
   Future<void> _handleToggleFavorite() async {
     if (_isTogglingFavorite) return;
     setState(() => _isTogglingFavorite = true);
-    final result = await FavoriteService().toggleFavoriteStudio(
-      widget.item.id,
+    final result = await FavoriteService().toggleFavoriteSpace(
+      widget.item,
     );
     if (!mounted) return;
     setState(() => _isTogglingFavorite = false);
@@ -95,7 +95,8 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final canFavorite = item.category == BookingCategory.studio;
+    final canFavorite = item.category == BookingCategory.studio ||
+        item.category == BookingCategory.darkroom;
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -133,9 +134,12 @@ class _HomeNearItemCardState extends State<HomeNearItemCard> {
                     top: 10,
                     right: 10,
                     child: ValueListenableBuilder<Set<String>>(
-                      valueListenable: FavoriteService().favoriteStudioIds,
+                      valueListenable: FavoriteService().favoriteSpaceIds,
                       builder: (context, _, _) {
-                        final isFav = FavoriteService().isFavorite(item.id);
+                        final isFav = FavoriteService().isFavorite(
+                          item.id,
+                          category: item.category,
+                        );
                         return GestureDetector(
                           onTap: _isTogglingFavorite
                               ? null

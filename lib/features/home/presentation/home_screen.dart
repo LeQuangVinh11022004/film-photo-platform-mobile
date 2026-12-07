@@ -127,14 +127,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _syncService.markSynced(_syncTopics, _seenSyncRevisions);
     _syncService.addListener(_onDataSyncChanged);
-    _favoriteService.favoriteStudioIds.addListener(_onFavoritesChanged);
+    _favoriteService.favoriteSpaceIds.addListener(_onFavoritesChanged);
     _fetchApiResources();
   }
 
   @override
   void dispose() {
     _syncService.removeListener(_onDataSyncChanged);
-    _favoriteService.favoriteStudioIds.removeListener(_onFavoritesChanged);
+    _favoriteService.favoriteSpaceIds.removeListener(_onFavoritesChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -181,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
             .getMyBookings(page: 1, pageSize: 50)
             .catchError((_) => null),
         _favoriteService
-            .syncFavoriteStudioIds(forceRefresh: !silent)
+            .syncAllFavoriteSpaceIds(forceRefresh: !silent)
             .catchError((_) => <String>{}),
         _notificationService.fetchUnreadCount().catchError((_) => 0),
       ]);
@@ -260,7 +260,11 @@ class _HomeScreenState extends State<HomeScreen> {
       list =
           list.where((e) => e.category == BookingCategory.equipment).toList();
     } else if (_selectedCategoryIndex == 4) {
-      list = list.where((e) => _favoriteService.isFavorite(e.id)).toList();
+      list = list
+          .where(
+            (e) => _favoriteService.isFavorite(e.id, category: e.category),
+          )
+          .toList();
     }
 
     if (_maxPriceFilter < _maxPriceLimit) {
@@ -403,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       _popularPage = 1;
                     });
                     if (index == 4) {
-                      _favoriteService.syncFavoriteStudioIds(
+                      _favoriteService.syncAllFavoriteSpaceIds(
                         forceRefresh: true,
                       );
                     }

@@ -79,10 +79,11 @@ class PhotographyChatContextDTO {
 /// Normalizes raw conversation turns so they strictly satisfy backend `ValidateHistory`:
 /// - Complete `(user, assistant)` pairs only, starting with `'user'`
 /// - Non-empty content clamped to 1200 chars
-/// - At most 12 messages (last 6 pairs)
+/// - At most 100 messages (last 50 pairs, matching backend `MaxHistoryMessages = 100`)
 List<PhotographyChatMessageDTO> normalizePhotographyChatHistory(
-  Iterable<PhotographyChatMessageDTO> rawTurns,
-) {
+  Iterable<PhotographyChatMessageDTO> rawTurns, {
+  int maxMessages = 100,
+}) {
   final pairs = <PhotographyChatMessageDTO>[];
   PhotographyChatMessageDTO? pendingUser;
 
@@ -107,8 +108,9 @@ List<PhotographyChatMessageDTO> normalizePhotographyChatHistory(
     }
   }
 
-  if (pairs.length <= 12) return pairs;
-  return pairs.sublist(pairs.length - 12);
+  final safeEvenLimit = maxMessages >= 2 ? (maxMessages ~/ 2) * 2 : 2;
+  if (pairs.length <= safeEvenLimit) return pairs;
+  return pairs.sublist(pairs.length - safeEvenLimit);
 }
 
 String formatPhotographyGuide(Map<String, dynamic> guide) {

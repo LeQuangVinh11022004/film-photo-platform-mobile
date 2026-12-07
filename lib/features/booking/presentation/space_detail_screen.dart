@@ -118,6 +118,8 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         _isInitialized = true;
         if (_item.category == BookingCategory.studio) {
           FavoriteService().syncFavoriteStudioIds();
+        } else if (_item.category == BookingCategory.darkroom) {
+          FavoriteService().syncFavoriteDarkroomIds();
         }
         _loadSpaceReviewsAndBookings();
       }
@@ -223,7 +225,10 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
           );
           if (matched.isNotEmpty && mounted) {
             final updated = matched.first.toBookingItem();
-            updated.isFavorite = FavoriteService().isFavorite(updated.id);
+            updated.isFavorite = FavoriteService().isFavorite(
+              updated.id,
+              category: BookingCategory.studio,
+            );
             setState(() {
               _item = updated.copyWith(
                 rating: _item.rating,
@@ -238,6 +243,10 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
           );
           if (matched.isNotEmpty && mounted) {
             final updated = matched.first.toBookingItem();
+            updated.isFavorite = FavoriteService().isFavorite(
+              updated.id,
+              category: BookingCategory.darkroom,
+            );
             setState(() {
               _item = updated.copyWith(
                 rating: _item.rating,

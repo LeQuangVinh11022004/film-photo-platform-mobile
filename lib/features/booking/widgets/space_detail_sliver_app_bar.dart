@@ -1,4 +1,5 @@
 import 'package:carousel_slider/carousel_slider.dart';
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/favorite_service.dart';
@@ -36,8 +37,8 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
   Future<void> _handleToggleFavorite() async {
     if (_isTogglingFavorite) return;
     setState(() => _isTogglingFavorite = true);
-    final result = await FavoriteService().toggleFavoriteStudio(
-      widget.item.id,
+    final result = await FavoriteService().toggleFavoriteSpace(
+      widget.item,
     );
     if (!mounted) return;
     setState(() => _isTogglingFavorite = false);
@@ -50,11 +51,21 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
             ? ToastificationType.success
             : ToastificationType.warning,
         style: ToastificationStyle.flatColored,
-        title: Text(result.isFavorite ? 'Đã lưu' : 'Đã bỏ lưu'),
+        title: Text(
+          result.isFavorite
+              ? context.tr('Đã lưu', 'Saved')
+              : context.tr('Đã bỏ lưu', 'Removed'),
+        ),
         description: Text(
           result.isFavorite
-              ? 'Đã thêm vào danh sách yêu thích.'
-              : 'Đã xóa khỏi danh sách yêu thích.',
+              ? context.tr(
+                  'Đã thêm vào danh sách yêu thích.',
+                  'Added to favorites.',
+                )
+              : context.tr(
+                  'Đã xóa khỏi danh sách yêu thích.',
+                  'Removed from favorites.',
+                ),
         ),
         alignment: Alignment.bottomCenter,
         autoCloseDuration: const Duration(seconds: 2),
@@ -65,8 +76,16 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
         context: context,
         type: ToastificationType.error,
         style: ToastificationStyle.flatColored,
-        title: const Text('Không thể cập nhật yêu thích'),
-        description: Text(result.message ?? 'Vui lòng thử lại sau.'),
+        title: Text(
+          context.tr(
+            'Không thể cập nhật yêu thích',
+            'Unable to update favorites',
+          ),
+        ),
+        description: Text(
+          result.message ??
+              context.tr('Vui lòng thử lại sau.', 'Please try again later.'),
+        ),
         alignment: Alignment.bottomCenter,
         autoCloseDuration: const Duration(seconds: 3),
         showProgressBar: false,
@@ -121,7 +140,8 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
         ),
       ),
       actions: [
-        if (widget.item.category == BookingCategory.studio)
+        if (widget.item.category == BookingCategory.studio ||
+            widget.item.category == BookingCategory.darkroom)
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: Container(
@@ -140,10 +160,12 @@ class _SpaceDetailSliverAppBarState extends State<SpaceDetailSliverAppBar> {
                         ),
                       )
                     : ValueListenableBuilder<Set<String>>(
-                        valueListenable: FavoriteService().favoriteStudioIds,
+                        valueListenable: FavoriteService().favoriteSpaceIds,
                         builder: (context, _, _) {
-                          final isFav =
-                              FavoriteService().isFavorite(widget.item.id);
+                          final isFav = FavoriteService().isFavorite(
+                            widget.item.id,
+                            category: widget.item.category,
+                          );
                           return Icon(
                             isFav
                                 ? Icons.favorite_rounded
