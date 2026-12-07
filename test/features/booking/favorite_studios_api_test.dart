@@ -14,9 +14,11 @@ void main() {
     HttpOverrides? originalHttpOverrides;
 
     final favoriteIdsOnServer = <String>{};
+    final favoriteDarkroomIdsOnServer = <String>{};
     final requests = <String>[];
 
     const studioId = '3fa85f64-5717-4562-b3fc-2c963f66afa6';
+    const darkroomId = '7b16e12b-fec3-4897-a57a-02757f9b9143';
 
     setUpAll(() async {
       originalHttpOverrides = HttpOverrides.current;
@@ -84,6 +86,67 @@ void main() {
               'detail': 'Studio not found in favorites',
             }));
           }
+        } else if (request.method == 'GET' &&
+            request.uri.path == '/api/photographer/favorites/darkrooms') {
+          final items = favoriteDarkroomIdsOnServer
+              .map(
+                (id) => {
+                  'darkroomId': id,
+                  'providerUserId': '22222222-2222-2222-2222-222222222222',
+                  'providerName': 'Analog Chemistry Lab',
+                  'name': 'B&W Enlarger Darkroom',
+                  'description': 'Full darkroom with vertical enlargers',
+                  'address': '45 Le Loi, Q1',
+                  'capacity': 4,
+                  'lengthM': 5.5,
+                  'widthM': 4.0,
+                  'heightM': 3.2,
+                  'supportedProcesses': '["B&W","C-41"]',
+                  'lightingConditions': 'Amber & Red Safelight',
+                  'ventilationDetails': 'HEPA active exhaust',
+                  'acousticDetails': 'Quiet isolated room',
+                  'hourlyRate': 220000,
+                  'status': 'ACTIVE',
+                  'conditionStatus': 'GOOD',
+                  'favoritedAt': '2026-12-08T01:00:00.000Z',
+                  'images': [
+                    {
+                      'imageUrl': 'https://cdn.example.test/darkroom.jpg',
+                      'imageType': 'COVER',
+                      'caption': 'Enlarger station',
+                    },
+                  ],
+                },
+              )
+              .toList();
+
+          request.response.statusCode = 200;
+          request.response.write(jsonEncode({
+            'items': items,
+            'page': int.tryParse(request.uri.queryParameters['page'] ?? '1') ?? 1,
+            'pageSize':
+                int.tryParse(request.uri.queryParameters['pageSize'] ?? '20') ??
+                    20,
+            'totalItems': items.length,
+            'totalPages': items.isEmpty ? 0 : 1,
+          }));
+        } else if (request.method == 'PUT' &&
+            request.uri.path ==
+                '/api/photographer/favorites/darkrooms/$darkroomId') {
+          favoriteDarkroomIdsOnServer.add(darkroomId);
+          request.response.statusCode = 204;
+        } else if (request.method == 'DELETE' &&
+            request.uri.path ==
+                '/api/photographer/favorites/darkrooms/$darkroomId') {
+          if (favoriteDarkroomIdsOnServer.remove(darkroomId)) {
+            request.response.statusCode = 204;
+          } else {
+            request.response.statusCode = 404;
+            request.response.write(jsonEncode({
+              'title': 'Not Found',
+              'detail': 'Darkroom not found in favorites',
+            }));
+          }
         } else {
           request.response.statusCode = 404;
           request.response.write(jsonEncode({'detail': 'Not found'}));
@@ -95,6 +158,7 @@ void main() {
 
     setUp(() {
       favoriteIdsOnServer.clear();
+      favoriteDarkroomIdsOnServer.clear();
       requests.clear();
       FavoriteService().clear();
       ApiClient().setToken('test-token');
@@ -141,6 +205,68 @@ void main() {
       expect(
         requests.last,
         'DELETE /api/photographer/favorites/studios/$studioId',
+      );
+    });
+
+    test('Darkroom favorites PUT, GET, DELETE and unified toggleFavoriteSpace work accurately',
+        () async {
+      final api = FavoriteService();
+      final darkroomCardItem = BookingItem(
+        id: darkroomId,
+        name: 'B&W Enlarger Darkroom',
+        category: BookingCategory.darkroom,
+        location: '45 Le Loi, Q1',
+        pricePerHour: 220000,
+        rating: 4.9,
+        imageUrl: 'https://cdn.example.test/darkroom.jpg',
+        description: 'Darkroom',
+        amenities: const ['Enlarger'],
+        previewImages: const ['https://cdn.example.test/darkroom.jpg'],
+      );
+
+      expect(
+        api.isFavorite(darkroomId, category: BookingCategory.darkroom),
+        isFalse,
+      );
+
+      final addRes = await api.toggleFavoriteSpace(darkroomCardItem);
+      expect(addRes.success, isTrue);
+      expect(addRes.isFavorite, isTrue);
+      expect(
+        api.isFavorite(darkroomId, category: BookingCategory.darkroom),
+        isTrue,
+      );
+      expect(api.favoriteSpaceIds.value.contains(darkroomId), isTrue);
+      expect(
+        requests.last,
+        'PUT /api/photographer/favorites/darkrooms/$darkroomId',
+      );
+
+      final paged = await api.getFavoriteDarkrooms(page: 1, pageSize: 20);
+      expect(paged, isNotNull);
+      expect(paged!.totalCount, 1);
+      expect(paged.items.length, 1);
+      final dto = paged.items.first;
+      expect(dto.darkroomId, darkroomId);
+      expect(dto.lengthM, 5.5);
+      expect(dto.lightingConditions, 'Amber & Red Safelight');
+
+      final mappedItem = dto.toBookingItem();
+      expect(mappedItem.category, BookingCategory.darkroom);
+      expect(mappedItem.pricePerHour, 220000);
+      expect(mappedItem.lengthM, 5.5);
+      expect(mappedItem.amenities, containsAll(['B&W', 'C-41']));
+
+      final removeRes = await api.removeFavoriteSpace(mappedItem);
+      expect(removeRes.success, isTrue);
+      expect(
+        api.isFavorite(darkroomId, category: BookingCategory.darkroom),
+        isFalse,
+      );
+      expect(api.favoriteSpaceIds.value.contains(darkroomId), isFalse);
+      expect(
+        requests.last,
+        'DELETE /api/photographer/favorites/darkrooms/$darkroomId',
       );
     });
   });

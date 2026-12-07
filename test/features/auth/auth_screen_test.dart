@@ -137,6 +137,7 @@ void main() {
 
   test('logout clears cross-account singleton state', () async {
     FavoriteService().favoriteStudioIds.value = {'sp-1'};
+    FavoriteService().favoriteDarkroomIds.value = {'dr-1'};
     NotificationService().unreadCount.value = 3;
     NotificationItem.notifications.add(
       NotificationItem(
@@ -161,6 +162,8 @@ void main() {
     await AuthService().logout();
 
     expect(FavoriteService().favoriteStudioIds.value, isEmpty);
+    expect(FavoriteService().favoriteDarkroomIds.value, isEmpty);
+    expect(FavoriteService().favoriteSpaceIds.value, isEmpty);
     expect(NotificationService().unreadCount.value, 0);
     expect(NotificationItem.notifications, isEmpty);
     expect(PhotoCollection.collections, isEmpty);

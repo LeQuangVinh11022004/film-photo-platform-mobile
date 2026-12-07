@@ -1614,3 +1614,152 @@ class FavoriteStudioResponseDTO {
     );
   }
 }
+
+class FavoriteDarkroomImageResponseDTO {
+  final String imageUrl;
+  final String imageType;
+  final String? caption;
+
+  const FavoriteDarkroomImageResponseDTO({
+    required this.imageUrl,
+    this.imageType = '',
+    this.caption,
+  });
+
+  factory FavoriteDarkroomImageResponseDTO.fromJson(Map<String, dynamic> json) {
+    return FavoriteDarkroomImageResponseDTO(
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      imageType: json['imageType']?.toString() ?? '',
+      caption: json['caption']?.toString(),
+    );
+  }
+}
+
+/// DTO cho GET /api/photographer/favorites/darkrooms
+class FavoriteDarkroomResponseDTO {
+  final String darkroomId;
+  final String providerUserId;
+  final String providerName;
+  final String name;
+  final String description;
+  final String address;
+  final int capacity;
+  final double? lengthM;
+  final double? widthM;
+  final double? heightM;
+  final String? supportedProcesses;
+  final String? lightingConditions;
+  final String? ventilationDetails;
+  final String? acousticDetails;
+  final double hourlyRate;
+  final String status;
+  final String conditionStatus;
+  final DateTime? favoritedAt;
+  final List<FavoriteDarkroomImageResponseDTO> images;
+
+  const FavoriteDarkroomResponseDTO({
+    required this.darkroomId,
+    required this.providerUserId,
+    required this.providerName,
+    required this.name,
+    required this.description,
+    required this.address,
+    required this.capacity,
+    this.lengthM,
+    this.widthM,
+    this.heightM,
+    this.supportedProcesses,
+    this.lightingConditions,
+    this.ventilationDetails,
+    this.acousticDetails,
+    required this.hourlyRate,
+    required this.status,
+    required this.conditionStatus,
+    this.favoritedAt,
+    required this.images,
+  });
+
+  factory FavoriteDarkroomResponseDTO.fromJson(Map<String, dynamic> json) {
+    return FavoriteDarkroomResponseDTO(
+      darkroomId: json['darkroomId']?.toString() ?? '',
+      providerUserId: json['providerUserId']?.toString() ?? '',
+      providerName: json['providerName']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+      capacity: (json['capacity'] as num?)?.toInt() ?? 1,
+      lengthM: (json['lengthM'] as num?)?.toDouble(),
+      widthM: (json['widthM'] as num?)?.toDouble(),
+      heightM: (json['heightM'] as num?)?.toDouble(),
+      supportedProcesses: json['supportedProcesses']?.toString(),
+      lightingConditions: json['lightingConditions']?.toString(),
+      ventilationDetails: json['ventilationDetails']?.toString(),
+      acousticDetails: json['acousticDetails']?.toString(),
+      hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      status: json['status']?.toString() ?? '',
+      conditionStatus: json['conditionStatus']?.toString() ?? '',
+      favoritedAt: TimezoneUtils.parseUtcIsoDate(
+        json['favoritedAt']?.toString(),
+      ),
+      images: (json['images'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(FavoriteDarkroomImageResponseDTO.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+
+  BookingItem toBookingItem() {
+    const defaultImg =
+        'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80';
+    final previews = images
+        .map((e) => e.imageUrl.trim())
+        .where((url) => url.isNotEmpty)
+        .toList();
+    if (previews.isEmpty) {
+      previews.add(defaultImg);
+    }
+
+    final parsedProcesses = (supportedProcesses ?? '').trim().isNotEmpty
+        ? ResourceDetailDTO.parseStringList(supportedProcesses!)
+        : <String>[];
+
+    return BookingItem(
+      id: darkroomId,
+      name: name.trim().isNotEmpty
+          ? name.trim()
+          : appTr('Phòng tối tiêu chuẩn', 'Standard Darkroom'),
+      category: BookingCategory.darkroom,
+      location: address.trim().isNotEmpty
+          ? address.trim()
+          : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
+      pricePerHour: hourlyRate > 0 ? hourlyRate : 180000,
+      rating: 0,
+      imageUrl: previews.first,
+      description: description.trim().isNotEmpty
+          ? description.trim()
+          : appTr(
+              'Không gian phòng tối chuyên nghiệp dành cho tráng rửa film.',
+              'Professional darkroom space for film developing and printing.',
+            ),
+      amenities: parsedProcesses.isNotEmpty
+          ? parsedProcesses
+          : [
+              appTr('Máy rọi Enlarger', 'Enlarger'),
+              appTr('Hóa chất chuẩn', 'Standard chemicals'),
+              appTr('Đèn an toàn', 'Safelight'),
+            ],
+      previewImages: previews,
+      isFavorite: true,
+      capacity: capacity > 0 ? capacity : 1,
+      providerName: providerName,
+      lengthM: lengthM ?? 0,
+      widthM: widthM ?? 0,
+      heightM: heightM ?? 0,
+      supportedProcesses: supportedProcesses ?? '',
+      lightingConditions: lightingConditions ?? '',
+      ventilationDetails: ventilationDetails ?? '',
+      acousticDetails: acousticDetails ?? '',
+    );
+  }
+}
