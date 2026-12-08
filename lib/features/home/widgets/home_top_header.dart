@@ -6,14 +6,16 @@ import 'home_location_picker_sheet.dart';
 class HomeTopHeader extends StatelessWidget {
   final String currentLocation;
   final int unreadNotifs;
-  final VoidCallback onLocationTap;
+  final bool isUsingDeviceLocation;
+  final VoidCallback? onLocationTap;
   final VoidCallback onNotificationTap;
 
   const HomeTopHeader({
     super.key,
     required this.currentLocation,
     required this.unreadNotifs,
-    required this.onLocationTap,
+    this.isUsingDeviceLocation = false,
+    this.onLocationTap,
     required this.onNotificationTap,
   });
 
@@ -43,8 +45,10 @@ class HomeTopHeader extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.location_on_rounded,
+                      Icon(
+                        isUsingDeviceLocation
+                            ? Icons.my_location_rounded
+                            : Icons.location_on_rounded,
                         color: AppColors.primary,
                         size: 18,
                       ),
@@ -61,11 +65,12 @@ class HomeTopHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color: context.textColor,
-                        size: 20,
-                      ),
+                      if (!isUsingDeviceLocation && onLocationTap != null)
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: context.textColor,
+                          size: 20,
+                        ),
                     ],
                   ),
                 ],

@@ -1,6 +1,7 @@
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'ai_markdown_text.dart';
 
 class AiMessageBubble extends StatelessWidget {
   final bool isUser;
@@ -52,9 +53,14 @@ class AiMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final renderedText = isStreaming ? '$text▍' : text;
     final hasActions = !isStreaming &&
         (onCopy != null || onEdit != null || onRedo != null);
+    final messageTextStyle = TextStyle(
+      color: isUser ? Colors.white : context.textColor,
+      fontSize: 15,
+      height: 1.5,
+      fontWeight: FontWeight.w500,
+    );
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -117,15 +123,14 @@ class AiMessageBubble extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                   ],
-                  Text(
-                    renderedText,
-                    style: TextStyle(
-                      color: isUser ? Colors.white : context.textColor,
-                      fontSize: 15,
-                      height: 1.5,
-                      fontWeight: FontWeight.w500,
+                  if (isUser)
+                    Text(text, style: messageTextStyle)
+                  else
+                    AiMarkdownText(
+                      data: text,
+                      baseStyle: messageTextStyle,
+                      isStreaming: isStreaming,
                     ),
-                  ),
                   const SizedBox(height: 6),
                   Align(
                     alignment: Alignment.bottomRight,
