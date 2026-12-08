@@ -143,6 +143,8 @@ class AiChatSession {
           'camera': chatContext.camera,
           'lens': chatContext.lens,
           'experienceLevel': chatContext.experienceLevel,
+          if (chatContext.additionalEquipment.isNotEmpty)
+            'additionalEquipment': chatContext.additionalEquipment,
         },
       };
 
@@ -154,6 +156,13 @@ class AiChatSession {
         <AiChatMessageModel>[];
 
     final rawCtx = json['chatContext'];
+    final rawAdditional =
+        rawCtx is Map<String, dynamic> ? rawCtx['additionalEquipment'] : null;
+    final additionalEquipment = rawAdditional is Map
+        ? rawAdditional.map(
+            (key, value) => MapEntry(key.toString(), value?.toString() ?? ''),
+          )
+        : const <String, String>{};
     final ctx = rawCtx is Map<String, dynamic>
         ? PhotographyChatContextDTO(
             subject: rawCtx['subject']?.toString(),
@@ -163,6 +172,7 @@ class AiChatSession {
             camera: rawCtx['camera']?.toString(),
             lens: rawCtx['lens']?.toString(),
             experienceLevel: rawCtx['experienceLevel']?.toString(),
+            additionalEquipment: additionalEquipment,
           )
         : const PhotographyChatContextDTO();
 

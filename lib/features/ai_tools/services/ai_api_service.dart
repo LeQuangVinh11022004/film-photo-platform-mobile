@@ -38,6 +38,7 @@ class PhotographyChatContextDTO {
   final String? camera;
   final String? lens;
   final String? experienceLevel;
+  final Map<String, String> additionalEquipment;
 
   const PhotographyChatContextDTO({
     this.subject,
@@ -47,6 +48,7 @@ class PhotographyChatContextDTO {
     this.camera,
     this.lens,
     this.experienceLevel,
+    this.additionalEquipment = const {},
   });
 
   bool get isEmpty =>
@@ -56,7 +58,13 @@ class PhotographyChatContextDTO {
       (filmStock == null || filmStock!.trim().isEmpty) &&
       (camera == null || camera!.trim().isEmpty) &&
       (lens == null || lens!.trim().isEmpty) &&
-      (experienceLevel == null || experienceLevel!.trim().isEmpty);
+      (experienceLevel == null || experienceLevel!.trim().isEmpty) &&
+      additionalEquipment.values.every((v) => v.trim().isEmpty);
+
+  List<String> get nonEmptyAdditionalEquipment => additionalEquipment.values
+      .map((v) => v.trim())
+      .where((v) => v.isNotEmpty)
+      .toList();
 
   Map<String, dynamic>? toJsonOrNull() {
     final map = <String, dynamic>{};

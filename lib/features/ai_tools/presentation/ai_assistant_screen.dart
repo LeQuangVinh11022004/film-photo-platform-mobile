@@ -509,6 +509,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
         _chatContext.lens!.trim(),
       if ((_chatContext.filmStock ?? '').trim().isNotEmpty)
         _chatContext.filmStock!.trim(),
+      ..._chatContext.nonEmptyAdditionalEquipment,
     ];
 
     final result = await _aiApiService.getPhotographyGuide(
@@ -634,15 +635,18 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     final trimmedTheme = theme.trim();
     if (_isBusy || trimmedTheme.isEmpty) return;
 
+    final summaryMessage = buildShotGuideSummaryMessage(
+      theme: trimmedTheme,
+      shootContext: _chatContext,
+      isEnglish: context.isEnglish,
+    );
+
     setState(() {
       _editingMessageIndex = null;
       _messages.add(
         AiChatMessageModel(
           isUser: true,
-          fullText: context.tr(
-            '[Hướng dẫn buổi chụp] $trimmedTheme',
-            '[Shoot Guide] $trimmedTheme',
-          ),
+          fullText: summaryMessage,
           time: 'Vừa xong',
           guideTheme: trimmedTheme,
         ),
@@ -659,6 +663,13 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     final result = await showAiShootContextSheet(
       context: context,
       initialContext: _chatContext,
+      onContextChanged: (updatedContext) {
+        if (!mounted) return;
+        setState(() => _chatContext = updatedContext);
+        if (_hasUserMessages) {
+          _persistCurrentSession();
+        }
+      },
     );
     if (!mounted || result == null) return;
 
@@ -810,4 +821,51 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
       ),
     );
   }
+}
+
+/// Liệt kê các thông số buổi chụp người dùng đã nhập khi bấm "Tạo Shot Guide".
+String buildShotGuideSummaryMessage({
+  required String theme,
+  required PhotographyChatContextDTO shootContext,
+  required bool isEnglish,
+}) {
+  final lines = <String>[
+    isEnglish ? 'Shot Guide:' : 'Tạo Shot Guide:',
+  ];
+
+  void addLine(String labelVi, String labelEn, String? value) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty) return;
+    lines.add('• ${isEnglish ? labelEn : labelVi}: $trimmed');
+  }
+
+  addLine('Chủ đề / Chủ thể', 'Subject / Theme', theme);
+  addLine('Địa điểm', 'Location', shootContext.location);
+  addLine('Ánh sáng', 'Available light', shootContext.availableLight);
+  addLine('Máy ảnh', 'Camera', shootContext.camera);
+  addLine('Ống kính', 'Lens', shootContext.lens);
+  addLine('Cuộn film', 'Film stock', shootContext.filmStock);
+
+  const additionalLabels = <String, (String, String)>{
+    'flash': ('Đèn flash', 'Flash'),
+    'tripod': ('Chân máy', 'Tripod'),
+    'filter': ('Kính lọc', 'Filter'),
+    'lightMeter': ('Đo sáng', 'Light meter'),
+    'other': ('Phụ kiện khác', 'Other gear'),
+  };
+  for (final entry in shootContext.additionalEquipment.entries) {
+    final label = additionalLabels[entry.key] ?? ('Phụ kiện', 'Equipment');
+    addLine(label.$1, label.$2, entry.value);
+  }
+
+  final expRaw = (shootContext.experienceLevel ?? '').trim().toLowerCase();
+  final expLabel = switch (expRaw) {
+    'intermediate' => isEnglish ? 'Intermediate' : 'Trung bình',
+    'advanced' => isEnglish ? 'Advanced' : 'Nâng cao',
+    'beginner' => isEnglish ? 'Beginner' : 'Mới bắt đầu',
+    _ => '',
+  };
+  addLine('Kinh nghiệm', 'Experience', expLabel);
+
+  return lines.join('\n');
 }
