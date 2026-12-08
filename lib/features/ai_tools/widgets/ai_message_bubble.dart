@@ -9,6 +9,12 @@ class AiMessageBubble extends StatelessWidget {
   final String timeLabel;
   final bool isStreaming;
   final bool isEditing;
+  final bool isSpeaking;
+  final int variantIndex;
+  final int variantCount;
+  final VoidCallback? onPreviousVariant;
+  final VoidCallback? onNextVariant;
+  final VoidCallback? onSpeakToggle;
   final VoidCallback? onCopy;
   final VoidCallback? onEdit;
   final VoidCallback? onRedo;
@@ -20,6 +26,12 @@ class AiMessageBubble extends StatelessWidget {
     required this.timeLabel,
     this.isStreaming = false,
     this.isEditing = false,
+    this.isSpeaking = false,
+    this.variantIndex = 0,
+    this.variantCount = 1,
+    this.onPreviousVariant,
+    this.onNextVariant,
+    this.onSpeakToggle,
     this.onCopy,
     this.onEdit,
     this.onRedo,
@@ -29,8 +41,10 @@ class AiMessageBubble extends StatelessWidget {
     required BuildContext context,
     required IconData icon,
     required String tooltip,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
+    Color? activeColor,
   }) {
+    final isEnabled = onTap != null;
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -43,7 +57,9 @@ class AiMessageBubble extends StatelessWidget {
             child: Icon(
               icon,
               size: 16,
-              color: context.textSecColor,
+              color: isEnabled
+                  ? (activeColor ?? context.textSecColor)
+                  : context.textSecColor.withValues(alpha: 0.3),
             ),
           ),
         ),
@@ -53,8 +69,13 @@ class AiMessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showVariantSwitcher = !isUser && variantCount > 1;
     final hasActions = !isStreaming &&
-        (onCopy != null || onEdit != null || onRedo != null);
+        (showVariantSwitcher ||
+            onSpeakToggle != null ||
+            onCopy != null ||
+            onEdit != null ||
+            onRedo != null);
     final messageTextStyle = TextStyle(
       color: isUser ? Colors.white : context.textColor,
       fontSize: 15,
@@ -152,6 +173,43 @@ class AiMessageBubble extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (showVariantSwitcher) ...[
+                      _buildActionButton(
+                        context: context,
+                        icon: Icons.chevron_left_rounded,
+                        tooltip: context.tr('Phản hồi trước', 'Previous reply'),
+                        onTap: variantIndex > 0 ? onPreviousVariant : null,
+                      ),
+                      Text(
+                        '${variantIndex + 1}/$variantCount',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: context.textSecColor,
+                        ),
+                      ),
+                      _buildActionButton(
+                        context: context,
+                        icon: Icons.chevron_right_rounded,
+                        tooltip: context.tr('Phản hồi tiếp theo', 'Next reply'),
+                        onTap: variantIndex < variantCount - 1
+                            ? onNextVariant
+                            : null,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    if (onSpeakToggle != null)
+                      _buildActionButton(
+                        context: context,
+                        icon: isSpeaking
+                            ? Icons.stop_circle_outlined
+                            : Icons.volume_up_rounded,
+                        tooltip: isSpeaking
+                            ? context.tr('Dừng đọc', 'Stop reading')
+                            : context.tr('Đọc to', 'Read aloud'),
+                        activeColor: isSpeaking ? AppColors.primary : null,
+                        onTap: onSpeakToggle,
+                      ),
                     if (onCopy != null)
                       _buildActionButton(
                         context: context,
