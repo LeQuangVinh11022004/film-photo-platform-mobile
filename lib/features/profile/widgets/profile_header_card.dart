@@ -41,6 +41,8 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accentColor =
+        isExpertRole ? AppColors.expertPrimary : AppColors.primary;
     final avatarProvider = SafeNetworkImage.resolveAvatarProvider(avatarUrl);
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : 'U';
 
@@ -66,7 +68,7 @@ class ProfileHeaderCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.2),
+                    color: accentColor.withValues(alpha: 0.2),
                     width: 2,
                   ),
                 ),
@@ -77,10 +79,10 @@ class ProfileHeaderCard extends StatelessWidget {
                   child: avatarProvider == null
                       ? Text(
                           initial,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: accentColor,
                           ),
                         )
                       : null,
@@ -94,7 +96,7 @@ class ProfileHeaderCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
+                      color: accentColor,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: context.cardColor,
@@ -135,15 +137,15 @@ class ProfileHeaderCard extends StatelessWidget {
               vertical: 6,
             ),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.1),
+              color: accentColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               roleLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primary,
+                color: accentColor,
               ),
             ),
           ),

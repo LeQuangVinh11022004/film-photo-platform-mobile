@@ -56,8 +56,8 @@ Future<void> showProfileMyPostsSheet({
                 },
                 child: Text(
                   sheetCtx.tr('Mở Diễn đàn', 'Open Forum'),
-                  style: const TextStyle(
-                    color: AppColors.primary,
+                  style: TextStyle(
+                    color: sheetCtx.accentColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

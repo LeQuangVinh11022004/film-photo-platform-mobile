@@ -225,9 +225,9 @@ class _CommunityCommentsSheetContentState
                       'Reload comments',
                     ),
                     onPressed: _fetchLiveComments,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.refresh_rounded,
-                      color: AppColors.primary,
+                      color: context.accentColor,
                     ),
                   ),
               ],
@@ -316,7 +316,7 @@ class _CommunityCommentsSheetContentState
                 ),
                 margin: const EdgeInsets.only(top: 6),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: context.accentColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -326,7 +326,7 @@ class _CommunityCommentsSheetContentState
                           ? Icons.edit_outlined
                           : Icons.reply_rounded,
                       size: 16,
-                      color: AppColors.primary,
+                      color: context.accentColor,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -342,10 +342,10 @@ class _CommunityCommentsSheetContentState
                               ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: context.accentColor,
                         ),
                       ),
                     ),
@@ -359,10 +359,10 @@ class _CommunityCommentsSheetContentState
                           }
                         });
                       },
-                      child: const Icon(
+                      child: Icon(
                         Icons.close,
                         size: 16,
-                        color: AppColors.primary,
+                        color: context.accentColor,
                       ),
                     ),
                   ],
@@ -419,8 +419,8 @@ class _CommunityCommentsSheetContentState
                         onTap: _isSending ? null : _sendComment,
                         child: Container(
                           padding: const EdgeInsets.all(14),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: context.accentColor,
                             shape: BoxShape.circle,
                           ),
                           child: _isSending
@@ -510,7 +510,7 @@ class _CommentItemTile extends StatelessWidget {
               );
               return CircleAvatar(
                 radius: isReply ? 16 : 20,
-                backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+                backgroundColor: context.accentColor.withValues(alpha: 0.15),
                 backgroundImage: avatarProvider,
                 child: avatarProvider == null
                     ? Text(
@@ -518,7 +518,7 @@ class _CommentItemTile extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: isReply ? 12 : 14,
-                          color: AppColors.primary,
+                          color: context.accentColor,
                         ),
                       )
                     : null,
@@ -555,7 +555,7 @@ class _CommentItemTile extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
+                              color: context.accentColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -571,10 +571,10 @@ class _CommentItemTile extends StatelessWidget {
                                           'Photographer',
                                           'Photographer',
                                         ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: context.accentColor,
                               ),
                             ),
                           ),
@@ -609,10 +609,10 @@ class _CommentItemTile extends StatelessWidget {
                       onTap: onReplyTap,
                       child: Text(
                         context.tr('Trả lời', 'Reply'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
+                          color: context.accentColor,
                         ),
                       ),
                     ),

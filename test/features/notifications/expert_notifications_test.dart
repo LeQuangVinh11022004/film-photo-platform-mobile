@@ -1,5 +1,5 @@
 import 'package:film_photography_platform/core/services/notification_service.dart';
-import 'package:film_photography_platform/features/expert/presentation/expert_home_screen.dart';
+import 'package:film_photography_platform/features/home/presentation/expert_home_screen.dart';
 import 'package:film_photography_platform/features/notifications/models/notification_item.dart';
 import 'package:film_photography_platform/features/notifications/presentation/notifications_screen.dart';
 import 'package:film_photography_platform/l10n/app_localizations.dart';

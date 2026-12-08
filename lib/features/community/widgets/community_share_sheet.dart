@@ -49,7 +49,7 @@ Future<void> showCommunityShareSheet({
               leading: CircleAvatar(
                 radius: 24,
                 backgroundColor: context.inputColor,
-                child: const Icon(Icons.copy_rounded, color: AppColors.primary),
+                child: Icon(Icons.copy_rounded, color: sheetCtx.accentColor),
               ),
               title: Text(
                 sheetCtx.tr('Sao chép liên kết', 'Copy link'),
