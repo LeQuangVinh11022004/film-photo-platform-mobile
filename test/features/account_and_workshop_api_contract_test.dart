@@ -538,7 +538,7 @@ void main() {
       ],
     });
 
-    expect(ScheduleHelpers.statusLabel('NO_SHOW'), 'Vắng mặt (No-show)');
+    expect(ScheduleHelpers.statusLabel('NO_SHOW'), 'Vắng mặt');
     expect(ScheduleHelpers.canCancelBooking(noShowBooking), isFalse);
     expect(ScheduleHelpers.canReviewBooking(noShowBooking), isFalse);
     expect(ScheduleHelpers.bookingLocalDates(noShowBooking), isNotEmpty);
