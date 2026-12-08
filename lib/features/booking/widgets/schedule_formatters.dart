@@ -168,7 +168,7 @@ class ScheduleHelpers {
       case 'CANCELLED':
         return appTr('Đã hủy', 'Cancelled');
       case 'NO_SHOW':
-        return appTr('Vắng mặt (No-show)', 'No-show');
+        return appTr('Vắng mặt', 'No show');
       default:
         return status;
     }

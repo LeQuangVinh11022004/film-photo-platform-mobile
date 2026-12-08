@@ -1470,6 +1470,7 @@ class DarkroomChemicalResponseDTO {
   final String brand;
   final double stockQuantity;
   final String stockUnit;
+  final String? imageUrl;
   final double unitSellingPrice;
   final String? expiresOn;
 
@@ -1481,6 +1482,7 @@ class DarkroomChemicalResponseDTO {
     required this.brand,
     required this.stockQuantity,
     required this.stockUnit,
+    this.imageUrl,
     required this.unitSellingPrice,
     this.expiresOn,
   });
@@ -1494,6 +1496,7 @@ class DarkroomChemicalResponseDTO {
       brand: json['brand']?.toString() ?? '',
       stockQuantity: (json['stockQuantity'] as num?)?.toDouble() ?? 0,
       stockUnit: json['stockUnit']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString(),
       unitSellingPrice: (json['unitSellingPrice'] as num?)?.toDouble() ?? 0,
       expiresOn: json['expiresOn']?.toString(),
     );

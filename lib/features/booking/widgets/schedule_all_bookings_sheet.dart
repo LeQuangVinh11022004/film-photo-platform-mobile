@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,6 +18,7 @@ Future<void> showScheduleAllBookingsSheet({
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
@@ -68,9 +70,14 @@ Future<void> showScheduleAllBookingsSheet({
           );
         }
 
+        final bottomInset = math.max(
+          MediaQuery.paddingOf(sheetCtx).bottom,
+          MediaQuery.viewPaddingOf(sheetCtx).bottom,
+        );
+
         return Container(
           height: MediaQuery.of(sheetCtx).size.height * 0.85,
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.fromLTRB(24, 24, 24, 16 + bottomInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -114,7 +121,7 @@ Future<void> showScheduleAllBookingsSheet({
                     ),
                     const SizedBox(width: 8),
                     buildFilterChip(
-                      sheetCtx.tr('Đã hủy / Vắng mặt', 'Cancelled / No-show'),
+                      sheetCtx.tr('Đã hủy / Vắng mặt', 'Cancelled / No show'),
                       3,
                     ),
                   ],

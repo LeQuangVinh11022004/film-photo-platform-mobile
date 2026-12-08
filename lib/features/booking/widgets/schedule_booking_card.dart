@@ -102,30 +102,41 @@ class ScheduleBookingCard extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        ScheduleHelpers.formatCurrency(booking.totalAmount),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
+                      Flexible(
+                        child: Text(
+                          ScheduleHelpers.formatCurrency(booking.totalAmount),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ScheduleHelpers.statusBgColor(booking.status),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          ScheduleHelpers.statusLabel(booking.status),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
                             color:
-                                ScheduleHelpers.statusTextColor(booking.status),
+                                ScheduleHelpers.statusBgColor(booking.status),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            ScheduleHelpers.statusLabel(booking.status),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: ScheduleHelpers.statusTextColor(
+                                booking.status,
+                              ),
+                            ),
                           ),
                         ),
                       ),

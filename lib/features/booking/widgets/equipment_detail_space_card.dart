@@ -181,18 +181,27 @@ class EquipmentDetailSpaceCard extends StatelessWidget {
                         if (parentSpace != null &&
                             parentSpace!.providerName.trim().isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text(
-                            context.tr(
-                              'Nhà cung cấp: ${parentSpace!.providerName}',
-                              'Provider: ${parentSpace!.providerName}',
-                            ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: context.textSecColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.storefront_outlined,
+                                size: 14,
+                                color: context.textSecColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  parentSpace!.providerName,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: context.textSecColor,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                         if (parentSpace != null) ...[
