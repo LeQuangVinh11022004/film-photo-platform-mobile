@@ -155,13 +155,16 @@ class ScheduleScreenState extends State<ScheduleScreen> {
           _hasAutoSelectedInitialDate = true;
         } else if (!_hasAutoSelectedInitialDate && loaded.isNotEmpty) {
           _hasAutoSelectedInitialDate = true;
-          final hasToday = loaded.any(
+          final calendarLoaded = loaded
+              .where((b) => b.status.toUpperCase() != 'CANCELLED')
+              .toList();
+          final hasToday = calendarLoaded.any(
             (b) => ScheduleHelpers.bookingLocalDates(b).any(
               (d) => ScheduleHelpers.isSameDay(d, _selectedDate),
             ),
           );
           if (!hasToday) {
-            final parsedDates = loaded
+            final parsedDates = calendarLoaded
                 .expand(ScheduleHelpers.bookingLocalDates)
                 .toList()
               ..sort();
@@ -222,8 +225,14 @@ class ScheduleScreenState extends State<ScheduleScreen> {
     });
   }
 
+  List<BookingResponseDTO> get _calendarBookings {
+    return _bookings
+        .where((b) => b.status.toUpperCase() != 'CANCELLED')
+        .toList();
+  }
+
   List<BookingResponseDTO> get _bookingsForSelectedDate {
-    return _bookings.where((b) {
+    return _calendarBookings.where((b) {
       return ScheduleHelpers.bookingLocalDates(b).any(
         (d) => ScheduleHelpers.isSameDay(d, _selectedDate),
       );
@@ -572,7 +581,7 @@ class ScheduleScreenState extends State<ScheduleScreen> {
                 ScheduleCalendarCard(
                   currentMonth: _currentMonth,
                   selectedDate: _selectedDate,
-                  bookings: _bookings,
+                  bookings: _calendarBookings,
                   onChangeMonth: _changeMonth,
                   onSelectDate: (cellDate) {
                     setState(() => _selectedDate = cellDate);

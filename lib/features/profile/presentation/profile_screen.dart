@@ -20,7 +20,6 @@ import '../../community/services/community_post_api_service.dart';
 import '../widgets/profile_account_settings_sheet.dart';
 import '../widgets/profile_booking_history_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
-import '../widgets/profile_expert_cta_card.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/profile_my_posts_sheet.dart';
 import '../widgets/profile_my_reviews_sheet.dart';
@@ -594,14 +593,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onReviewsTap: _showMyReviewsModal,
               ),
               const SizedBox(height: 24),
-              if (!_isExpertRole)
-                ProfileExpertCtaCard(
-                  isExpertRole: _isExpertRole,
-                  onOpenWorkspace: () =>
-                      Navigator.pushNamed(context, '/expert-workspace'),
-                  onOpenApplication: () =>
-                      Navigator.pushNamed(context, '/expert-application'),
-                ),
               ProfileSettingsMenu(
                 isExpertRole: _isExpertRole,
                 onEditProfile: _showEditProfileModal,

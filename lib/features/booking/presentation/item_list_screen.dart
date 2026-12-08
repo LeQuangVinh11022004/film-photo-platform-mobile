@@ -4,14 +4,17 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
+import '../../../core/services/device_location_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
+import '../../home/widgets/home_location_picker_sheet.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
 import '../widgets/item_list_card.dart';
 import '../widgets/item_list_empty_state.dart';
+import '../widgets/item_list_sort_sheet.dart';
 import '../widgets/item_list_tab_bar.dart';
 
 class ItemListScreen extends StatefulWidget {
@@ -39,14 +42,17 @@ class _ItemListScreenState extends State<ItemListScreen>
   List<BookingItem> _studios = [];
   List<BookingItem> _darkrooms = [];
   List<BookingItem> _equipments = [];
+  Map<String, String> _spaceAddressById = {};
 
   int _studioPage = 1;
   int _darkroomPage = 1;
   int _equipmentPage = 1;
 
-  // Filter Date
+  // Filter Date, Location & Sort
   DateTime? _selectedFromDate;
   DateTime? _selectedToDate;
+  String? _selectedLocation;
+  ItemListSortOption _sortOption = ItemListSortOption.none;
 
   int _categoryToTabIndex(BookingCategory? category) {
     switch (category) {
@@ -173,6 +179,10 @@ class _ItemListScreenState extends State<ItemListScreen>
       final studioItems = enrichedResults[0];
       final darkroomItems = enrichedResults[1];
       final equipmentItems = enrichedResults[2];
+      final spaceAddresses = <String, String>{
+        for (final s in [...studioItems, ...darkroomItems])
+          s.id.trim().toLowerCase(): s.location,
+      };
 
       if (!mounted) return;
 
@@ -180,6 +190,7 @@ class _ItemListScreenState extends State<ItemListScreen>
         _studios = studioItems;
         _darkrooms = darkroomItems;
         _equipments = equipmentItems;
+        _spaceAddressById = spaceAddresses;
         _studioPage = 1;
         _darkroomPage = 1;
         _equipmentPage = 1;
@@ -191,15 +202,113 @@ class _ItemListScreenState extends State<ItemListScreen>
     }
   }
 
+  String _resolveAddressForItem(BookingItem item) {
+    if (item.category == BookingCategory.equipment) {
+      final parentKey = (item.parentSpaceId ?? '').trim().toLowerCase();
+      final parentAddr = _spaceAddressById[parentKey];
+      if (parentAddr != null && parentAddr.isNotEmpty) {
+        return parentAddr;
+      }
+    }
+    return item.location;
+  }
+
   List<BookingItem> _filterItems(List<BookingItem> source) {
-    if (_searchQuery.isEmpty) return source;
-    final query = _searchQuery.toLowerCase();
-    return source
-        .where((e) =>
-            e.name.toLowerCase().contains(query) ||
-            e.location.toLowerCase().contains(query) ||
-            e.description.toLowerCase().contains(query))
-        .toList();
+    var list = List<BookingItem>.from(source);
+
+    if (_selectedLocation != null && _selectedLocation!.trim().isNotEmpty) {
+      list = list
+          .where(
+            (e) => DeviceLocationService.matchesLocation(
+              _resolveAddressForItem(e),
+              _selectedLocation!,
+            ),
+          )
+          .toList();
+    }
+
+    if (_searchQuery.isNotEmpty) {
+      final queryNorm =
+          DeviceLocationService.stripVietnameseDiacritics(_searchQuery);
+      list = list.where((e) {
+        final nameNorm =
+            DeviceLocationService.stripVietnameseDiacritics(e.name);
+        final locNorm = DeviceLocationService.stripVietnameseDiacritics(
+          _resolveAddressForItem(e),
+        );
+        final descNorm =
+            DeviceLocationService.stripVietnameseDiacritics(e.description);
+        return nameNorm.contains(queryNorm) ||
+            locNorm.contains(queryNorm) ||
+            descNorm.contains(queryNorm);
+      }).toList();
+    }
+
+    switch (_sortOption) {
+      case ItemListSortOption.nameAsc:
+        list.sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
+        break;
+      case ItemListSortOption.nameDesc:
+        list.sort(
+          (a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()),
+        );
+        break;
+      case ItemListSortOption.priceAsc:
+        list.sort((a, b) => a.pricePerHour.compareTo(b.pricePerHour));
+        break;
+      case ItemListSortOption.priceDesc:
+        list.sort((a, b) => b.pricePerHour.compareTo(a.pricePerHour));
+        break;
+      case ItemListSortOption.ratingDesc:
+        list.sort((a, b) {
+          final cmp = b.rating.compareTo(a.rating);
+          return cmp != 0 ? cmp : b.reviewCount.compareTo(a.reviewCount);
+        });
+        break;
+      case ItemListSortOption.ratingAsc:
+        list.sort((a, b) {
+          final cmp = a.rating.compareTo(b.rating);
+          return cmp != 0 ? cmp : a.reviewCount.compareTo(b.reviewCount);
+        });
+        break;
+      case ItemListSortOption.none:
+        break;
+    }
+
+    return list;
+  }
+
+  Future<void> _openSortSheet() async {
+    final picked = await showItemListSortSheet(
+      context: context,
+      currentSort: _sortOption,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _sortOption = picked;
+        _studioPage = 1;
+        _darkroomPage = 1;
+        _equipmentPage = 1;
+      });
+    }
+  }
+
+  void _openLocationSheet() {
+    showHomeLocationPickerSheet(
+      context: context,
+      locations: DeviceLocationService.vietnamMergedLocations,
+      currentLocation: _selectedLocation ?? '',
+      onLocationSelected: (loc) {
+        setState(() {
+          _selectedLocation = loc;
+          _studioPage = 1;
+          _darkroomPage = 1;
+          _equipmentPage = 1;
+        });
+      },
+    );
   }
 
   Future<void> _pickDateRange() async {
@@ -244,16 +353,21 @@ class _ItemListScreenState extends State<ItemListScreen>
   }
 
   void _clearFiltersAndReload() {
+    final hadDateFilter = _selectedFromDate != null || _selectedToDate != null;
     setState(() {
       _searchController.clear();
       _searchQuery = '';
       _selectedFromDate = null;
       _selectedToDate = null;
+      _selectedLocation = null;
+      _sortOption = ItemListSortOption.none;
       _studioPage = 1;
       _darkroomPage = 1;
       _equipmentPage = 1;
     });
-    _loadData();
+    if (hadDateFilter) {
+      _loadData();
+    }
   }
 
   @override
@@ -291,9 +405,9 @@ class _ItemListScreenState extends State<ItemListScreen>
         ),
         bottom: ItemListTabBar(
           tabController: _tabController,
-          studioCount: _studios.length,
-          darkroomCount: _darkrooms.length,
-          equipmentCount: _equipments.length,
+          studioCount: filteredStudios.length,
+          darkroomCount: filteredDarkrooms.length,
+          equipmentCount: filteredEquipments.length,
         ),
       ),
       body: Column(
@@ -303,6 +417,8 @@ class _ItemListScreenState extends State<ItemListScreen>
             searchQuery: _searchQuery,
             selectedFromDate: _selectedFromDate,
             selectedToDate: _selectedToDate,
+            selectedLocation: _selectedLocation,
+            sortOption: _sortOption,
             onSearchChanged: (val) => setState(() {
               _searchQuery = val.trim();
               _studioPage = 1;
@@ -326,6 +442,20 @@ class _ItemListScreenState extends State<ItemListScreen>
               });
               _loadData();
             },
+            onPickLocation: _openLocationSheet,
+            onClearLocation: () => setState(() {
+              _selectedLocation = null;
+              _studioPage = 1;
+              _darkroomPage = 1;
+              _equipmentPage = 1;
+            }),
+            onOpenSort: _openSortSheet,
+            onClearSort: () => setState(() {
+              _sortOption = ItemListSortOption.none;
+              _studioPage = 1;
+              _darkroomPage = 1;
+              _equipmentPage = 1;
+            }),
           ),
           Expanded(
             child: _isLoading
@@ -423,8 +553,10 @@ class _ItemListScreenState extends State<ItemListScreen>
       return ItemListEmptyState(
         categoryLabel: categoryLabel,
         emptyIcon: emptyIcon,
-        hasActiveFilters:
-            _searchQuery.isNotEmpty || _selectedFromDate != null,
+        hasActiveFilters: _searchQuery.isNotEmpty ||
+            _selectedFromDate != null ||
+            _selectedLocation != null ||
+            _sortOption != ItemListSortOption.none,
         onClearFilters: _clearFiltersAndReload,
       );
     }

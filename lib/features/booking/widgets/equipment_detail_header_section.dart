@@ -175,7 +175,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               child: _buildStatCard(
                 context,
                 icon: Icons.inventory_2_outlined,
-                label: context.tr('Số lượng sẵn có', 'Available quantity'),
+                label: context.tr('Số lượng', 'Available quantity'),
                 value: quantityTotal != null
                     ? context.tr(
                         '$quantityTotal thiết bị',
@@ -191,7 +191,7 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
                 icon: spaceTypeRaw == 'DARKROOM'
                     ? Icons.science_outlined
                     : Icons.storefront_outlined,
-                label: context.tr('Thuộc loại hình', 'Space type'),
+                label: context.tr('Thuộc', 'Space type'),
                 value: spaceTypeLabel,
               ),
             ),

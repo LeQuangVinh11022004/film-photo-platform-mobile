@@ -1,3 +1,4 @@
+import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/theme/app_colors.dart';
@@ -169,16 +170,19 @@ class SpaceDetailRentalsSection extends StatelessWidget {
           ...darkroomChemicals.map((chem) {
             final price = chem.unitSellingPrice.round();
             final priceFormatted = _formatAmount(price);
+            final unit = chem.stockUnit.trim();
             final qtyText = chem.stockQuantity % 1 == 0
                 ? chem.stockQuantity.toInt().toString()
                 : chem.stockQuantity.toString();
-            final metaParts = <String>[
+            final brandAndType = <String>[
               if (chem.brand.trim().isNotEmpty) chem.brand.trim(),
               if (chem.chemicalType.trim().isNotEmpty) chem.chemicalType.trim(),
-              if (chem.stockQuantity > 0 || chem.stockUnit.trim().isNotEmpty)
-                'Tồn: $qtyText${chem.stockUnit.trim().isNotEmpty ? ' ${chem.stockUnit.trim()}' : ''}',
             ];
+            final hasStock = chem.stockQuantity > 0 || unit.isNotEmpty;
+            final stockText = unit.isNotEmpty ? '$qtyText $unit' : qtyText;
             final expiryDisplay = _formatChemicalExpiry(chem.expiresOn);
+            final hasImage =
+                chem.imageUrl != null && chem.imageUrl!.trim().isNotEmpty;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
@@ -189,19 +193,32 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                 border: Border.all(color: context.borderColor),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                  if (hasImage)
+                    ClipRRect(
                       borderRadius: BorderRadius.circular(12),
+                      child: SafeNetworkImage(
+                        url: chem.imageUrl!.trim(),
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  else
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.science_rounded,
+                        color: AppColors.primary,
+                        size: 20,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.science_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -209,16 +226,30 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                       children: [
                         Text(
                           chem.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                             color: context.textColor,
                           ),
                         ),
-                        if (metaParts.isNotEmpty) ...[
+                        if (brandAndType.isNotEmpty) ...[
                           const SizedBox(height: 3),
                           Text(
-                            metaParts.join(' • '),
+                            brandAndType.join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: context.textSecColor,
+                            ),
+                          ),
+                        ],
+                        if (hasStock) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            context.tr('Tồn: $stockText', 'Stock: $stockText'),
                             style: TextStyle(
                               fontSize: 12,
                               color: context.textSecColor,
@@ -228,9 +259,12 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                         if (expiryDisplay != null) ...[
                           const SizedBox(height: 2),
                           Text(
-                            'HSD: $expiryDisplay',
+                            context.tr(
+                              'HSD: $expiryDisplay',
+                              'Exp: $expiryDisplay',
+                            ),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               color: context.textSecColor,
                             ),
                           ),
@@ -241,7 +275,9 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                   if (price > 0) ...[
                     const SizedBox(width: 8),
                     Text(
-                      '$priceFormattedđ',
+                      unit.isNotEmpty
+                          ? '$priceFormattedđ/$unit'
+                          : '$priceFormattedđ',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
