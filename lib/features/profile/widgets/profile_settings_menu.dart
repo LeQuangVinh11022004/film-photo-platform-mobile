@@ -27,6 +27,8 @@ class ProfileSettingsMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final accentColor =
+        isExpertRole ? AppColors.expertPrimary : AppColors.primary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -62,6 +64,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               _ProfileTile(
                 icon: Icons.person_outline_rounded,
                 title: l10n.profilePersonalInfo,
+                accentColor: accentColor,
                 onTap: onEditProfile,
               ),
               if (!isExpertRole) ...[
@@ -74,6 +77,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 _ProfileTile(
                   icon: Icons.history_rounded,
                   title: l10n.profileBookingHistory,
+                  accentColor: accentColor,
                   onTap: onBookingHistory,
                 ),
                 Divider(
@@ -85,6 +89,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 _ProfileTile(
                   icon: Icons.card_membership_rounded,
                   title: l10n.profilePackages,
+                  accentColor: accentColor,
                   onTap: onServicePackages,
                 ),
                 Divider(
@@ -96,6 +101,7 @@ class ProfileSettingsMenu extends StatelessWidget {
                 _ProfileTile(
                   icon: Icons.favorite_border_rounded,
                   title: l10n.profileSavedStudios,
+                  accentColor: accentColor,
                   onTap: onSavedList,
                 ),
               ],
@@ -108,6 +114,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               _ProfileTile(
                 icon: Icons.history_rounded,
                 title: l10n.profilePostHistory,
+                accentColor: accentColor,
                 onTap: onMyPosts,
               ),
               Divider(
@@ -119,6 +126,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               _ProfileTile(
                 icon: Icons.settings_outlined,
                 title: l10n.profileAppSettings,
+                accentColor: accentColor,
                 onTap: onAccountSettings,
               ),
               Divider(
@@ -130,6 +138,7 @@ class ProfileSettingsMenu extends StatelessWidget {
               _ProfileTile(
                 icon: Icons.logout_rounded,
                 title: l10n.profileLogout,
+                accentColor: accentColor,
                 isDestructive: true,
                 onTap: onLogout,
               ),
@@ -145,12 +154,14 @@ class ProfileSettingsMenu extends StatelessWidget {
 class _ProfileTile extends StatelessWidget {
   final IconData icon;
   final String title;
+  final Color accentColor;
   final VoidCallback onTap;
   final bool isDestructive;
 
   const _ProfileTile({
     required this.icon,
     required this.title,
+    required this.accentColor,
     required this.onTap,
     this.isDestructive = false,
   });
@@ -164,12 +175,12 @@ class _ProfileTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: isDestructive
               ? Colors.red.shade50
-              : AppColors.primary.withValues(alpha: 0.1),
+              : accentColor.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
           icon,
-          color: isDestructive ? Colors.red : AppColors.primary,
+          color: isDestructive ? Colors.red : accentColor,
           size: 22,
         ),
       ),

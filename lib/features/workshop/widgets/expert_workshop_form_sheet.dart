@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../core/theme/app_colors.dart';
-import '../../../../../core/utils/timezone_utils.dart';
-import '../../../models/expert_workshop.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
+import '../models/expert_workshop.dart';
 
 class WorkshopFormSheet extends StatefulWidget {
   final ExpertWorkshop? initial;
@@ -24,7 +26,7 @@ class WorkshopFormSheet extends StatefulWidget {
 }
 
 class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
-  static const Color _accent = Color(0xFF7C5CFC);
+  static const Color _accent = AppColors.expertPrimary;
 
   List<String> _weekdays(BuildContext context) => [
         context.tr('Thứ 2', 'Monday'),
@@ -270,7 +272,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final safeBottom = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
     final maxSheetHeight = MediaQuery.sizeOf(context).height * 0.90;
     final dateFormatted =
         '${_weekdays(context)[_date.weekday - 1]}, ${_date.day.toString().padLeft(2, '0')}/${_date.month.toString().padLeft(2, '0')}/${_date.year}';
@@ -743,7 +748,7 @@ class _TimeSelectBox extends StatelessWidget {
               const Icon(
                 Icons.access_time_rounded,
                 size: 18,
-                color: Color(0xFF7C5CFC),
+                color: AppColors.expertPrimary,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -802,7 +807,7 @@ class WorkshopDetailSheet extends StatelessWidget {
       default:
         return (
           context.tr('Sắp diễn ra', 'Upcoming'),
-          const Color(0xFF7C5CFC),
+          AppColors.expertPrimary,
         );
     }
   }
@@ -823,7 +828,10 @@ class WorkshopDetailSheet extends StatelessWidget {
         !rawEndsAt!.toUtc().isAfter(nowUtc);
     final (statusLabel, statusColor) = _statusStyle(context, upperStatus);
     final maxHeight = MediaQuery.sizeOf(context).height * 0.85;
-    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final safeBottom = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
 
     final capacityText = item.capacity > 0
         ? (registeredCount != null
@@ -935,9 +943,9 @@ class WorkshopDetailSheet extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => Navigator.pop(context, 'registrations'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF7C5CFC),
+                    foregroundColor: AppColors.expertPrimary,
                     side: BorderSide(
-                      color: const Color(0xFF7C5CFC).withValues(alpha: 0.5),
+                      color: AppColors.expertPrimary.withValues(alpha: 0.5),
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
@@ -985,7 +993,7 @@ class WorkshopDetailSheet extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: () => Navigator.pop(context, 'edit'),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF7C5CFC),
+                            backgroundColor: AppColors.expertPrimary,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -1040,7 +1048,7 @@ class WorkshopDetailSheet extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: const Color(0xFF7C5CFC)),
+            Icon(icon, size: 18, color: AppColors.expertPrimary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(

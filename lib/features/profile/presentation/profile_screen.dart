@@ -277,8 +277,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined,
-                    color: AppColors.primary),
+                leading: Icon(
+                  Icons.photo_library_outlined,
+                  color: _isExpertRole
+                      ? AppColors.expertPrimary
+                      : AppColors.primary,
+                ),
                 title: Text(
                   sheetCtx.tr(
                     'Tải ảnh đại diện mới từ thiết bị',

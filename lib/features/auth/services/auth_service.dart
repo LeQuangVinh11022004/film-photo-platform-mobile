@@ -6,7 +6,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/services/favorite_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../expert/models/expert_application_state.dart';
 import '../../profile/models/photo_collection.dart';
 import '../models/auth_models.dart';
 
@@ -523,7 +522,6 @@ class AuthService {
     currentUser = null;
     FavoriteService().clear();
     PhotoCollection.clear();
-    ExpertApplicationState.instance.reset();
     AppDataSyncService().reset();
     await NotificationService().clear();
     try {

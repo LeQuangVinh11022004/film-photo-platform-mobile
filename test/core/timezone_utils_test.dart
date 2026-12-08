@@ -6,7 +6,7 @@ import 'package:film_photography_platform/core/utils/timezone_utils.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
 import 'package:film_photography_platform/features/booking/services/booking_api_service.dart';
 import 'package:film_photography_platform/features/booking/widgets/schedule_formatters.dart';
-import 'package:film_photography_platform/features/expert/models/workshop_api_models.dart';
+import 'package:film_photography_platform/features/workshop/models/workshop_api_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -78,9 +78,9 @@ Future<void> showProfileAccountSettingsSheet({
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.language_rounded,
-                                        color: AppColors.primary,
+                                        color: sheetCtx.accentColor,
                                         size: 20,
                                       ),
                                       const SizedBox(width: 10),
@@ -160,7 +160,7 @@ Future<void> showProfileAccountSettingsSheet({
                               ),
                               value: true,
                               activeThumbColor: context.cardColor,
-                              activeTrackColor: AppColors.primary,
+                              activeTrackColor: sheetCtx.accentColor,
                               onChanged: (val) {},
                             ),
                             const Divider(height: 1, indent: 16, endIndent: 16),
@@ -178,7 +178,7 @@ Future<void> showProfileAccountSettingsSheet({
                               ),
                               value: isDark,
                               activeThumbColor: context.cardColor,
-                              activeTrackColor: AppColors.primary,
+                              activeTrackColor: sheetCtx.accentColor,
                               onChanged: (val) {
                                 themeNotifier.value = val
                                     ? ThemeMode.dark
@@ -215,9 +215,9 @@ Future<void> showProfileAccountSettingsSheet({
                                 ),
                                 style: const TextStyle(fontSize: 12),
                               ),
-                              trailing: const Icon(
+                              trailing: Icon(
                                 Icons.system_update_rounded,
-                                color: AppColors.primary,
+                                color: sheetCtx.accentColor,
                               ),
                               onTap: () {
                                 Navigator.pop(sheetCtx);
@@ -261,7 +261,7 @@ class _LanguageOptionChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.transparent,
+          color: selected ? context.accentColor : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
         ),
         alignment: Alignment.center,

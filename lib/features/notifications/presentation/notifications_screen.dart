@@ -269,18 +269,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? null
                   : _markAllAsRead,
               child: _isMarkingAll
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.primary,
+                        color: _accentColor,
                       ),
                     )
                   : Text(
                       context.tr('Đọc tất cả', 'Read all'),
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: _accentColor,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -306,7 +306,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: ChoiceChip(
                       label: Text(filters[index]),
                       selected: isSelected,
-                      selectedColor: AppColors.primary,
+                      selectedColor: _accentColor,
                       backgroundColor: context.cardColor,
                       checkmarkColor: Colors.white,
                       side: BorderSide(
@@ -339,7 +339,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             // Notifications List
             Expanded(
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(
+                      child: CircularProgressIndicator(color: _accentColor),
+                    )
                   : _hasError
                       ? Center(
                           child: Column(
@@ -368,7 +370,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         )
                       : RefreshIndicator(
-                          color: AppColors.primary,
+                          color: _accentColor,
                           onRefresh: () => _loadNotifications(reset: true),
                           child: _filteredNotifications.isEmpty
                               ? ListView(
@@ -462,6 +464,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  Color get _accentColor =>
+      widget.expertMode ? AppColors.expertPrimary : AppColors.primary;
+
+  Color get _accentSoftColor =>
+      widget.expertMode ? AppColors.expertPrimarySoft : AppColors.primarySoft;
+
   Widget _buildNotificationCard(NotificationItem notif) {
     IconData iconData;
     Color iconColor;
@@ -469,7 +477,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     switch (notif.type) {
       case NotificationType.booking:
         iconData = Icons.event_available_rounded;
-        iconColor = AppColors.primary;
+        iconColor = _accentColor;
         break;
       case NotificationType.community:
         iconData = Icons.forum_rounded;
@@ -494,13 +502,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           color: notif.isRead
               ? context.cardColor
               : (context.isDark
-                  ? AppColors.primary.withValues(alpha: 0.14)
-                  : AppColors.primarySoft.withValues(alpha: 0.45)),
+                  ? _accentColor.withValues(alpha: 0.14)
+                  : _accentSoftColor.withValues(alpha: 0.45)),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: notif.isRead
                 ? context.borderColor
-                : AppColors.primary.withValues(alpha: 0.35),
+                : _accentColor.withValues(alpha: 0.35),
             width: 1,
           ),
           boxShadow: [
@@ -550,8 +558,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           width: 10,
                           height: 10,
                           margin: const EdgeInsets.only(left: 8),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: _accentColor,
                             shape: BoxShape.circle,
                           ),
                         ),

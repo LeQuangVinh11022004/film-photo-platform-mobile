@@ -7,8 +7,8 @@ import 'package:film_photography_platform/features/ai_tools/services/ai_api_serv
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
 import 'package:film_photography_platform/features/booking/widgets/schedule_formatters.dart';
 import 'package:film_photography_platform/features/community/models/community_post_api_models.dart';
-import 'package:film_photography_platform/features/expert/models/workshop_api_models.dart';
-import 'package:film_photography_platform/features/expert/services/workshop_api_service.dart';
+import 'package:film_photography_platform/features/workshop/models/workshop_api_models.dart';
+import 'package:film_photography_platform/features/workshop/services/workshop_api_service.dart';
 import 'package:film_photography_platform/features/profile/services/account_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';

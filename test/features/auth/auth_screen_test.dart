@@ -5,7 +5,6 @@ import 'package:film_photography_platform/features/auth/presentation/register_sc
 import 'package:film_photography_platform/features/auth/presentation/forgot_password_screen.dart';
 import 'package:film_photography_platform/features/auth/presentation/reset_password_screen.dart';
 import 'package:film_photography_platform/features/auth/services/auth_service.dart';
-import 'package:film_photography_platform/features/expert/models/expert_application_state.dart';
 import 'package:film_photography_platform/features/notifications/models/notification_item.dart';
 import 'package:film_photography_platform/features/profile/models/photo_collection.dart';
 import 'package:film_photography_platform/l10n/app_localizations.dart';
@@ -156,8 +155,6 @@ void main() {
         photos: [],
       ),
     );
-    ExpertApplicationState.instance.status.value =
-        ExpertApplicationStatus.approved;
 
     await AuthService().logout();
 
@@ -167,10 +164,6 @@ void main() {
     expect(NotificationService().unreadCount.value, 0);
     expect(NotificationItem.notifications, isEmpty);
     expect(PhotoCollection.collections, isEmpty);
-    expect(
-      ExpertApplicationState.instance.status.value,
-      ExpertApplicationStatus.notApplied,
-    );
   });
 
   testWidgets('ResetPasswordScreen back button pops without wiping parent stack',
