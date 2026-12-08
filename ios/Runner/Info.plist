@@ -18,6 +18,8 @@
 	<string>film_photography_platform</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Chọn ảnh để chia sẻ trong bài đăng cộng đồng.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Cho phép truy cập vị trí để gợi ý Studio và Phòng tối gần bạn.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

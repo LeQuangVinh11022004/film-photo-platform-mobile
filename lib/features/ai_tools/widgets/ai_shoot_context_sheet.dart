@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
@@ -20,6 +21,7 @@ Future<AiShootContextResult?> showAiShootContextSheet({
   return showModalBottomSheet<AiShootContextResult>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -116,14 +118,24 @@ class _AiShootContextSheetBodyState extends State<_AiShootContextSheetBody> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        16,
-        20,
-        20 + MediaQuery.viewInsetsOf(context).bottom,
+    final bottomInset = math.max(
+      MediaQuery.paddingOf(context).bottom,
+      MediaQuery.viewPaddingOf(context).bottom,
+    );
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
-      child: SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          16,
+          20,
+          20 + math.max(bottomInset, keyboardInset),
+        ),
+        child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,6 +328,7 @@ class _AiShootContextSheetBodyState extends State<_AiShootContextSheetBody> {
           ],
         ),
       ),
+    ),
     );
   }
 }

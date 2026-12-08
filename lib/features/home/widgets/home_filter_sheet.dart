@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
@@ -22,6 +23,7 @@ Future<void> showHomeFilterSheet({
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -74,9 +76,18 @@ Future<void> showHomeFilterSheet({
               (Match m) => '${m[1]}.',
             );
 
-        return Container(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+        final bottomInset = math.max(
+          MediaQuery.paddingOf(sheetCtx).bottom,
+          MediaQuery.viewPaddingOf(sheetCtx).bottom,
+        );
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetCtx).height * 0.88,
+          ),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(24, 24, 24, 20 + bottomInset),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -212,10 +223,11 @@ Future<void> showHomeFilterSheet({
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
             ],
           ),
-        );
+        ),
+      );
       },
     ),
   );

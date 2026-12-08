@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:toastification/toastification.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
@@ -30,20 +31,30 @@ Future<bool?> showServiceRedeemSubscriptionSheet({
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: context.cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModalState) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 20,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 28,
+        final bottomInset = math.max(
+          MediaQuery.paddingOf(ctx).bottom,
+          MediaQuery.viewPaddingOf(ctx).bottom,
+        );
+        final keyboardInset = MediaQuery.viewInsetsOf(ctx).bottom;
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.88,
           ),
           child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(
+              24,
+              20,
+              24,
+              24 + math.max(bottomInset, keyboardInset),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

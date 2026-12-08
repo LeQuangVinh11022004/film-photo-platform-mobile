@@ -1,6 +1,8 @@
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
+import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/services/device_location_service.dart';
 import '../../../core/services/favorite_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -26,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String _currentLocation = 'Hồ Chí Minh, Việt Nam';
+  bool _isUsingDeviceLocation = false;
   int _selectedCategoryIndex = 0;
   int _currentBannerIndex = 0;
   final TextEditingController _searchController = TextEditingController();
@@ -34,7 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // API Data state
   static const int _popularPageSize = 5;
   final BookingApiService _bookingApiService = BookingApiService();
+  final DeviceLocationService _deviceLocationService = DeviceLocationService();
   List<BookingItem> _apiItems = [];
+  Map<String, String> _spaceAddressById = {};
   bool _isLoadingItems = true;
   bool _hasLoadError = false;
   int _popularPage = 1;
@@ -96,12 +101,9 @@ class _HomeScreenState extends State<HomeScreen> {
   double _minRatingFilter = 0.0;
   String _sortBy = 'default';
 
-  final List<String> _locations = [
-    'Hồ Chí Minh, Việt Nam',
-    'Hà Nội, Việt Nam',
-    'Đà Nẵng, Việt Nam',
-    'Cần Thơ, Việt Nam',
-  ];
+  final List<String> _locations = List<String>.from(
+    DeviceLocationService.vietnamMergedLocations,
+  );
 
   List<String> _buildCategories(BuildContext context) => [
         context.tr('Tất cả', 'All'),
@@ -129,6 +131,68 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncService.addListener(_onDataSyncChanged);
     _favoriteService.favoriteSpaceIds.addListener(_onFavoritesChanged);
     _fetchApiResources();
+    _detectDeviceLocation(silent: true);
+  }
+
+  Future<bool> _detectDeviceLocation({bool silent = false}) async {
+    final result = await _deviceLocationService.detectCurrentCity();
+    if (!mounted) return false;
+
+    if (result.isSuccess) {
+      final detected = result.locationLabel!;
+      setState(() {
+        _currentLocation = detected;
+        _isUsingDeviceLocation = true;
+        if (!_locations.contains(detected)) {
+          _locations.insert(0, detected);
+        }
+      });
+      return true;
+    }
+
+    if (mounted && _isUsingDeviceLocation) {
+      setState(() => _isUsingDeviceLocation = false);
+    }
+
+    if (!silent) {
+      String message;
+      switch (result.status) {
+        case DeviceLocationStatus.serviceDisabled:
+          message = context.tr(
+            'Vui lòng bật dịch vụ định vị (GPS) trên thiết bị.',
+            'Please enable location services (GPS) on your device.',
+          );
+          break;
+        case DeviceLocationStatus.permissionDenied:
+          message = context.tr(
+            'Bạn chưa cấp quyền truy cập vị trí cho ứng dụng.',
+            'Location permission was denied.',
+          );
+          break;
+        case DeviceLocationStatus.permissionDeniedForever:
+          message = context.tr(
+            'Quyền vị trí bị từ chối vĩnh viễn. Hãy mở Cài đặt để cấp quyền.',
+            'Location permission is permanently denied. Please enable it in Settings.',
+          );
+          break;
+        default:
+          message = context.tr(
+            'Không thể xác định tỉnh/thành phố hiện tại. Vui lòng thử lại.',
+            'Unable to determine your current city/province. Please try again.',
+          );
+      }
+      toastification.show(
+        context: context,
+        type: ToastificationType.warning,
+        style: ToastificationStyle.flatColored,
+        title: Text(context.tr('Không lấy được vị trí', 'Location unavailable')),
+        description: Text(message),
+        alignment: Alignment.topCenter,
+        autoCloseDuration: const Duration(seconds: 3),
+        showProgressBar: false,
+      );
+    }
+    return false;
   }
 
   @override
@@ -209,6 +273,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ? item.copyWith(bookingCount: count)
             : item;
       }).toList();
+      final spaceAddresses = <String, String>{
+        for (final s in spaces) s.id.trim().toLowerCase(): s.location,
+      };
       final List<BookingItem> combined = [...spaces, ...equipment];
 
       if (mounted) {
@@ -217,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (changed) {
           setState(() {
             _apiItems = combined;
+            _spaceAddressById = spaceAddresses;
             _isLoadingItems = false;
             _hasLoadError = false;
           });
@@ -294,6 +362,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return list;
   }
 
+  String _resolveAddressForItem(BookingItem item) {
+    if (item.category == BookingCategory.equipment) {
+      final parentKey = (item.parentSpaceId ?? '').trim().toLowerCase();
+      final parentAddr = _spaceAddressById[parentKey];
+      if (parentAddr != null && parentAddr.isNotEmpty) {
+        return parentAddr;
+      }
+    }
+    return item.location;
+  }
+
+  /// Các mục có địa chỉ trùng với tỉnh/thành phố hiện tại của người dùng.
+  List<BookingItem> get _nearItems {
+    return _filteredItems
+        .where(
+          (item) => DeviceLocationService.matchesLocation(
+            _resolveAddressForItem(item),
+            _currentLocation,
+          ),
+        )
+        .toList();
+  }
+
   void _showFilterModal() {
     showHomeFilterSheet(
       context: context,
@@ -322,6 +413,7 @@ class _HomeScreenState extends State<HomeScreen> {
       locations: _locations,
       currentLocation: _currentLocation,
       onLocationSelected: (loc) => setState(() => _currentLocation = loc),
+      onUseCurrentLocation: () => _detectDeviceLocation(silent: false),
     );
   }
 
@@ -343,7 +435,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredItems = _filteredItems;
+    final nearItems = _nearItems;
     final popularItems = _popularItems;
 
     return Scaffold(
@@ -369,7 +461,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     return HomeTopHeader(
                       currentLocation: _currentLocation,
                       unreadNotifs: unreadNotifs,
-                      onLocationTap: _showLocationPicker,
+                      isUsingDeviceLocation: _isUsingDeviceLocation,
+                      onLocationTap:
+                          _isUsingDeviceLocation ? null : _showLocationPicker,
                       onNotificationTap: () async {
                         await Navigator.pushNamed(context, '/notifications');
                         if (mounted) {
@@ -426,8 +520,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Text(
                           context.tr(
-                            'Gần vị trí của bạn (${filteredItems.length})',
-                            'Near your location (${filteredItems.length})',
+                            'Gần vị trí của bạn (${nearItems.length})',
+                            'Near your location (${nearItems.length})',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -488,20 +582,23 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           )
-                        : filteredItems.isEmpty
+                        : nearItems.isEmpty
                             ? Container(
                                 height: 100,
                                 alignment: Alignment.center,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 20),
                                 child: Text(
                                   _selectedCategoryIndex == 4
                                       ? context.tr(
-                                          'Chưa có không gian yêu thích nào',
-                                          'No favorite spaces yet',
+                                          'Chưa có không gian yêu thích nào tại ${localizeHomeLocation(context, _currentLocation)}',
+                                          'No favorite spaces in ${localizeHomeLocation(context, _currentLocation)} yet',
                                         )
                                       : context.tr(
-                                          'Không tìm thấy kết quả phù hợp',
-                                          'No matching results found',
+                                          'Không có không gian nào tại ${localizeHomeLocation(context, _currentLocation)}',
+                                          'No spaces found in ${localizeHomeLocation(context, _currentLocation)}',
                                         ),
+                                  textAlign: TextAlign.center,
                                 ),
                               )
                             : SizedBox(
@@ -513,9 +610,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     horizontal: 20,
                                     vertical: 4,
                                   ),
-                                  itemCount: filteredItems.length,
+                                  itemCount: nearItems.length,
                                   itemBuilder: (context, index) {
-                                    final item = filteredItems[index];
+                                    final item = nearItems[index];
                                     return HomeNearItemCard(
                                       item: item,
                                       onTap: () => Navigator.pushNamed(

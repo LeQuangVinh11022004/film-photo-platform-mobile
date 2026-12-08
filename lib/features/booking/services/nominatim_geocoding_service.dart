@@ -16,10 +16,78 @@ class NominatimLocation {
 
 class NominatimGeocodingService {
   static const String _baseUrl = 'https://nominatim.openstreetmap.org/search';
+  static const String _reverseBaseUrl =
+      'https://nominatim.openstreetmap.org/reverse';
   static const String _userAgent =
       'FilmPhotographyPlatformMobile/1.0 (com.fa26se091.film_photography_platform)';
 
   static final Map<String, NominatimLocation?> _cache = {};
+
+  /// Reverse geocode coordinates into city/province and country via Nominatim.
+  static Future<({String cityOrProvince, String country})?> reverseGeocodeCity(
+    double latitude,
+    double longitude,
+  ) async {
+    try {
+      final uri = Uri.parse(_reverseBaseUrl).replace(
+        queryParameters: {
+          'lat': latitude.toString(),
+          'lon': longitude.toString(),
+          'format': 'jsonv2',
+          'addressdetails': '1',
+          'zoom': '10',
+          'accept-language': 'vi,en',
+        },
+      );
+
+      final response = await http
+          .get(
+            uri,
+            headers: const {
+              'User-Agent': _userAgent,
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) return null;
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) return null;
+
+      final address = decoded['address'];
+      if (address is! Map<String, dynamic>) return null;
+
+      // In Vietnam, Nominatim puts centrally-governed cities (HCMC, Hanoi, Da Nang, Can Tho)
+      // in `city` or `state`, and provinces in `state` or `province`.
+      final candidates = [
+        address['state'],
+        address['city'],
+        address['province'],
+        address['county'],
+        address['town'],
+      ];
+
+      String? resolvedCity;
+      for (final candidate in candidates) {
+        final text = candidate?.toString().trim() ?? '';
+        if (text.isNotEmpty) {
+          resolvedCity = text;
+          break;
+        }
+      }
+
+      if (resolvedCity == null || resolvedCity.isEmpty) return null;
+      final country = (address['country']?.toString().trim() ?? '').isNotEmpty
+          ? address['country'].toString().trim()
+          : 'Việt Nam';
+
+      return (cityOrProvince: resolvedCity, country: country);
+    } catch (e) {
+      debugPrint('Nominatim reverse geocoding error: $e');
+      return null;
+    }
+  }
 
   /// Geocode an address string via OpenStreetMap Nominatim.
   /// Falls back to progressively broader address segments if the full string
