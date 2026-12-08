@@ -1,7 +1,15 @@
+import 'dart:async';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:toastification/toastification.dart';
 import '../../../core/theme/app_colors.dart';
 import '../services/ai_api_service.dart';
+import '../widgets/ai_chat_input_bar.dart';
+import '../widgets/ai_loading_bubble.dart';
+import '../widgets/ai_message_bubble.dart';
+import '../widgets/ai_shoot_context_sheet.dart';
+import '../widgets/ai_suggested_questions_bar.dart';
 
 class AIAssistantScreen extends StatefulWidget {
   final AiApiService? aiApiService;
@@ -12,26 +20,53 @@ class AIAssistantScreen extends StatefulWidget {
   State<AIAssistantScreen> createState() => _AIAssistantScreenState();
 }
 
+class _ChatMessage {
+  final bool isUser;
+  final String fullText;
+  String displayedText;
+  final String time;
+  final bool isWelcome;
+  final bool isError;
+  final String? guideTheme;
+  bool isStreaming;
+
+  _ChatMessage({
+    required this.isUser,
+    required this.fullText,
+    String? displayedText,
+    required this.time,
+    this.isWelcome = false,
+    this.isError = false,
+    this.guideTheme,
+    this.isStreaming = false,
+  }) : displayedText = displayedText ?? fullText;
+}
+
 class _AIAssistantScreenState extends State<AIAssistantScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
   late final AiApiService _aiApiService;
 
   bool _isLoading = false;
+  Timer? _typingTimer;
+  int? _editingMessageIndex;
   PhotographyChatContextDTO _chatContext = const PhotographyChatContextDTO();
 
   static const String _welcomeMessageVi =
       'Xin chào! Tôi là Trợ Lý Nhiếp Ảnh Film AI. Bạn có thể trò chuyện trực tiếp nhiều lượt về bố cục, ánh sáng, cuộn film, máy ảnh hoặc bấm biểu tượng thiết lập để nhập thông số buổi chụp nhé!';
 
-  final List<Map<String, dynamic>> _messages = [
-    {
-      'isUser': false,
-      'text': _welcomeMessageVi,
-      'time': '10:00 AM',
-      'isWelcome': true,
-      'isError': false,
-    },
+  final List<_ChatMessage> _messages = [
+    _ChatMessage(
+      isUser: false,
+      fullText: _welcomeMessageVi,
+      time: '10:00 AM',
+      isWelcome: true,
+    ),
   ];
+
+  bool get _isStreaming => _typingTimer != null;
+  bool get _isBusy => _isLoading || _isStreaming;
 
   @override
   void initState() {
@@ -51,32 +86,32 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
   @override
   void dispose() {
+    _typingTimer?.cancel();
     _messageController.dispose();
+    _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  /// Trích xuất các lượt hội thoại hợp lệ (user -> assistant) trước tin nhắn hiện tại.
-  List<PhotographyChatMessageDTO> _buildConversationHistory() {
+  /// Trích xuất các lượt hội thoại hợp lệ (user -> assistant) trước [endExclusive].
+  List<PhotographyChatMessageDTO> _buildConversationHistory({
+    int? endExclusive,
+  }) {
+    final limit = (endExclusive ?? _messages.length).clamp(0, _messages.length);
     final turns = <PhotographyChatMessageDTO>[];
-    for (int i = 0; i < _messages.length; i++) {
+    for (int i = 0; i < limit; i++) {
       final msg = _messages[i];
-      if (msg['isWelcome'] == true || msg['isError'] == true) continue;
-      if (msg['isUser'] == true && i + 1 < _messages.length) {
+      if (msg.isWelcome || msg.isError) continue;
+      if (msg.isUser && i + 1 < limit) {
         final next = _messages[i + 1];
-        if (next['isUser'] == false &&
-            next['isWelcome'] != true &&
-            next['isError'] != true) {
+        if (!next.isUser && !next.isWelcome && !next.isError) {
           turns.add(
-            PhotographyChatMessageDTO(
-              role: 'user',
-              content: (msg['text'] as String?) ?? '',
-            ),
+            PhotographyChatMessageDTO(role: 'user', content: msg.fullText),
           );
           turns.add(
             PhotographyChatMessageDTO(
               role: 'assistant',
-              content: (next['text'] as String?) ?? '',
+              content: next.fullText,
             ),
           );
           i++;
@@ -86,62 +121,158 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     return normalizePhotographyChatHistory(turns);
   }
 
-  Future<void> _sendMessage(String text) async {
-    final trimmed = text.trim();
-    if (_isLoading || trimmed.isEmpty) return;
+  Future<void> _copyMessage(String text) async {
+    if (text.trim().isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    toastification.show(
+      context: context,
+      type: ToastificationType.success,
+      style: ToastificationStyle.flatColored,
+      title: Text(context.tr('Đã sao chép', 'Copied')),
+      alignment: Alignment.topCenter,
+      autoCloseDuration: const Duration(milliseconds: 1600),
+      showProgressBar: false,
+    );
+  }
 
-    final historyBeforeSend = _buildConversationHistory();
+  void _startEditingMessage(int index) {
+    if (_isBusy || index < 0 || index >= _messages.length) return;
+    final msg = _messages[index];
+    if (!msg.isUser) return;
+
+    final editableText = msg.guideTheme ?? msg.fullText;
+    setState(() => _editingMessageIndex = index);
+    _messageController
+      ..text = editableText
+      ..selection = TextSelection.fromPosition(
+        TextPosition(offset: editableText.length),
+      );
+    _inputFocusNode.requestFocus();
+  }
+
+  void _cancelEditing() {
+    if (_editingMessageIndex == null) return;
+    setState(() => _editingMessageIndex = null);
+    _messageController.clear();
+    _inputFocusNode.unfocus();
+  }
+
+  void _appendStreamingAiReply(String fullReply) {
+    final msg = _ChatMessage(
+      isUser: false,
+      fullText: fullReply,
+      displayedText: '',
+      time: 'Vừa xong',
+      isStreaming: true,
+    );
 
     setState(() {
-      _messages.add({
-        'isUser': true,
-        'text': trimmed,
-        'time': 'Vừa xong',
-        'isError': false,
-      });
-      _isLoading = true;
+      _isLoading = false;
+      _messages.add(msg);
     });
 
-    _messageController.clear();
+    final messageIndex = _messages.length - 1;
     _scrollToBottom();
+    _startTypewriterEffect(messageIndex);
+  }
 
+  void _startTypewriterEffect(int messageIndex) {
+    _typingTimer?.cancel();
+    if (messageIndex < 0 || messageIndex >= _messages.length) return;
+
+    final target = _messages[messageIndex];
+    final graphemes = target.fullText.characters.toList();
+    if (graphemes.isEmpty) {
+      setState(() {
+        target.displayedText = target.fullText;
+        target.isStreaming = false;
+      });
+      return;
+    }
+
+    final charsPerTick = (graphemes.length / 180).ceil().clamp(2, 10);
+    var cursor = 0;
+
+    _typingTimer = Timer.periodic(const Duration(milliseconds: 20), (timer) {
+      if (!mounted || messageIndex >= _messages.length) {
+        timer.cancel();
+        _typingTimer = null;
+        return;
+      }
+
+      final shouldStickToBottom = _isNearBottom();
+      cursor = (cursor + charsPerTick).clamp(0, graphemes.length);
+      final done = cursor >= graphemes.length;
+
+      setState(() {
+        target.displayedText =
+            done ? target.fullText : graphemes.take(cursor).join();
+        if (done) {
+          target.isStreaming = false;
+        }
+      });
+
+      if (done) {
+        timer.cancel();
+        _typingTimer = null;
+      }
+
+      if (shouldStickToBottom) {
+        _scrollToBottom(animated: false);
+      }
+    });
+  }
+
+  void _stopStreaming() {
+    if (_typingTimer == null) return;
+    _typingTimer?.cancel();
+    _typingTimer = null;
+    setState(() {
+      for (final msg in _messages) {
+        if (msg.isStreaming) {
+          msg.displayedText = msg.fullText;
+          msg.isStreaming = false;
+        }
+      }
+    });
+    _scrollToBottom();
+  }
+
+  Future<void> _requestChatReply({
+    required String prompt,
+    required List<PhotographyChatMessageDTO> history,
+  }) async {
     final result = await _aiApiService.sendPhotographyChat(
-      message: trimmed,
-      history: historyBeforeSend,
+      message: prompt,
+      history: history,
       context: _chatContext.isEmpty ? null : _chatContext,
     );
 
     if (!mounted) return;
 
-    setState(() {
-      _isLoading = false;
-      if (result['success'] == true) {
-        _messages.add({
-          'isUser': false,
-          'text': result['reply'] as String,
-          'time': 'Vừa xong',
-          'isError': false,
-        });
-      } else {
-        _messages.add({
-          'isUser': false,
-          'text': context.tr(
-            'Rất tiếc, đã xảy ra lỗi: ${result['message']}',
-            'Sorry, an error occurred: ${result['message']}',
+    if (result['success'] == true) {
+      _appendStreamingAiReply(result['reply'] as String);
+    } else {
+      setState(() {
+        _isLoading = false;
+        _messages.add(
+          _ChatMessage(
+            isUser: false,
+            fullText: context.tr(
+              'Rất tiếc, đã xảy ra lỗi: ${result['message']}',
+              'Sorry, an error occurred: ${result['message']}',
+            ),
+            time: 'Vừa xong',
+            isError: true,
           ),
-          'time': 'Vừa xong',
-          'isError': true,
-        });
-      }
-    });
-
-    _scrollToBottom();
+        );
+      });
+      _scrollToBottom();
+    }
   }
 
-  Future<void> _generateStructuredGuide(String theme) async {
-    final trimmedTheme = theme.trim();
-    if (_isLoading || trimmedTheme.isEmpty) return;
-
+  Future<void> _requestGuideReply(String theme) async {
     final equipmentParts = [
       if ((_chatContext.camera ?? '').trim().isNotEmpty)
         _chatContext.camera!.trim(),
@@ -151,22 +282,8 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
         _chatContext.filmStock!.trim(),
     ];
 
-    setState(() {
-      _messages.add({
-        'isUser': true,
-        'text': context.tr(
-          '[Hướng dẫn buổi chụp] $trimmedTheme',
-          '[Shoot Guide] $trimmedTheme',
-        ),
-        'time': 'Vừa xong',
-        'isError': false,
-      });
-      _isLoading = true;
-    });
-    _scrollToBottom();
-
     final result = await _aiApiService.getPhotographyGuide(
-      theme: trimmedTheme,
+      theme: theme,
       location: (_chatContext.location ?? '').trim().isNotEmpty
           ? _chatContext.location!.trim()
           : context.tr('Chưa xác định', 'Unspecified'),
@@ -182,337 +299,187 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     );
 
     if (!mounted) return;
-    setState(() {
-      _isLoading = false;
-      if (result['success'] == true) {
-        _messages.add({
-          'isUser': false,
-          'text': result['guide'] as String,
-          'time': 'Vừa xong',
-          'isError': false,
-        });
-      } else {
-        _messages.add({
-          'isUser': false,
-          'text': context.tr(
-            'Rất tiếc, đã xảy ra lỗi: ${result['message']}',
-            'Sorry, an error occurred: ${result['message']}',
+
+    if (result['success'] == true) {
+      _appendStreamingAiReply(result['guide'] as String);
+    } else {
+      setState(() {
+        _isLoading = false;
+        _messages.add(
+          _ChatMessage(
+            isUser: false,
+            fullText: context.tr(
+              'Rất tiếc, đã xảy ra lỗi: ${result['message']}',
+              'Sorry, an error occurred: ${result['message']}',
+            ),
+            time: 'Vừa xong',
+            isError: true,
           ),
-          'time': 'Vừa xong',
-          'isError': true,
+        );
+      });
+      _scrollToBottom();
+    }
+  }
+
+  Future<void> _sendMessage(String text) async {
+    final trimmed = text.trim();
+    if (_isBusy || trimmed.isEmpty) return;
+
+    final editIndex = _editingMessageIndex;
+    final bool wasEditingGuide = editIndex != null &&
+        editIndex >= 0 &&
+        editIndex < _messages.length &&
+        _messages[editIndex].guideTheme != null;
+
+    if (editIndex != null && editIndex >= 0 && editIndex < _messages.length) {
+      if (wasEditingGuide) {
+        setState(() {
+          _messages.removeRange(editIndex, _messages.length);
+          _editingMessageIndex = null;
         });
+        _messageController.clear();
+        _inputFocusNode.unfocus();
+        await _generateStructuredGuide(trimmed);
+        return;
       }
+    }
+
+    final historyBeforeSend = _buildConversationHistory(
+      endExclusive: editIndex,
+    );
+
+    setState(() {
+      if (editIndex != null && editIndex >= 0 && editIndex < _messages.length) {
+        _messages.removeRange(editIndex, _messages.length);
+      }
+      _editingMessageIndex = null;
+      _messages.add(
+        _ChatMessage(
+          isUser: true,
+          fullText: trimmed,
+          time: 'Vừa xong',
+        ),
+      );
+      _isLoading = true;
+    });
+
+    _messageController.clear();
+    _inputFocusNode.unfocus();
+    _scrollToBottom();
+
+    await _requestChatReply(prompt: trimmed, history: historyBeforeSend);
+  }
+
+  Future<void> _redoAiResponse(int aiIndex) async {
+    if (_isBusy || aiIndex <= 0 || aiIndex >= _messages.length) return;
+    final aiMsg = _messages[aiIndex];
+    if (aiMsg.isUser || aiMsg.isWelcome) return;
+
+    // Tìm tin nhắn user gần nhất trước phản hồi AI này
+    int userIndex = aiIndex - 1;
+    while (userIndex >= 0 && !_messages[userIndex].isUser) {
+      userIndex--;
+    }
+    if (userIndex < 0) return;
+
+    final userMsg = _messages[userIndex];
+    final historyBeforeUser = _buildConversationHistory(
+      endExclusive: userIndex,
+    );
+
+    setState(() {
+      _editingMessageIndex = null;
+      _messages.removeRange(aiIndex, _messages.length);
+      _isLoading = true;
     });
     _scrollToBottom();
+
+    if (userMsg.guideTheme != null && userMsg.guideTheme!.isNotEmpty) {
+      await _requestGuideReply(userMsg.guideTheme!);
+    } else {
+      await _requestChatReply(
+        prompt: userMsg.fullText,
+        history: historyBeforeUser,
+      );
+    }
+  }
+
+  Future<void> _generateStructuredGuide(String theme) async {
+    final trimmedTheme = theme.trim();
+    if (_isBusy || trimmedTheme.isEmpty) return;
+
+    setState(() {
+      _editingMessageIndex = null;
+      _messages.add(
+        _ChatMessage(
+          isUser: true,
+          fullText: context.tr(
+            '[Hướng dẫn buổi chụp] $trimmedTheme',
+            '[Shoot Guide] $trimmedTheme',
+          ),
+          time: 'Vừa xong',
+          guideTheme: trimmedTheme,
+        ),
+      );
+      _isLoading = true;
+    });
+    _scrollToBottom();
+
+    await _requestGuideReply(trimmedTheme);
   }
 
   void _resetConversation() {
     if (_isLoading) return;
+    _typingTimer?.cancel();
+    _typingTimer = null;
     setState(() {
+      _editingMessageIndex = null;
       _messages
         ..clear()
-        ..add({
-          'isUser': false,
-          'text': _welcomeMessageVi,
-          'time': 'Vừa xong',
-          'isWelcome': true,
-          'isError': false,
-        });
+        ..add(
+          _ChatMessage(
+            isUser: false,
+            fullText: _welcomeMessageVi,
+            time: 'Vừa xong',
+            isWelcome: true,
+          ),
+        );
     });
+    _messageController.clear();
   }
 
   Future<void> _openContextSheet() async {
-    final subjectCtrl =
-        TextEditingController(text: _chatContext.subject ?? '');
-    final locationCtrl =
-        TextEditingController(text: _chatContext.location ?? '');
-    final lightCtrl =
-        TextEditingController(text: _chatContext.availableLight ?? '');
-    final filmCtrl =
-        TextEditingController(text: _chatContext.filmStock ?? '');
-    final cameraCtrl =
-        TextEditingController(text: _chatContext.camera ?? '');
-    final lensCtrl = TextEditingController(text: _chatContext.lens ?? '');
-    String experience = (_chatContext.experienceLevel ?? '').trim().isNotEmpty
-        ? _chatContext.experienceLevel!.trim()
-        : 'Beginner';
-
-    await showModalBottomSheet<void>(
+    final result = await showAiShootContextSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: context.cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (sheetCtx, setSheetState) {
-            Widget buildField({
-              required TextEditingController controller,
-              required String label,
-              required String hint,
-              required int maxLength,
-            }) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: TextField(
-                  controller: controller,
-                  maxLength: maxLength,
-                  decoration: InputDecoration(
-                    labelText: label,
-                    hintText: hint,
-                    counterText: '',
-                    filled: true,
-                    fillColor: sheetCtx.inputColor,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                16,
-                20,
-                20 + MediaQuery.viewInsetsOf(sheetCtx).bottom,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: sheetCtx.borderColor,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            sheetCtx.tr(
-                              'Thông Số Buổi Chụp (Tùy Chọn)',
-                              'Shoot Context (Optional)',
-                            ),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: sheetCtx.textColor,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            subjectCtrl.clear();
-                            locationCtrl.clear();
-                            lightCtrl.clear();
-                            filmCtrl.clear();
-                            cameraCtrl.clear();
-                            lensCtrl.clear();
-                            setSheetState(() => experience = 'Beginner');
-                          },
-                          child: Text(sheetCtx.tr('Xóa trắng', 'Clear')),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    buildField(
-                      controller: subjectCtrl,
-                      label: sheetCtx.tr('Chủ đề / Chủ thể', 'Subject / Theme'),
-                      hint: sheetCtx.tr(
-                        'VD: Chân dung áo dài cổ điển',
-                        'e.g., Vintage portrait',
-                      ),
-                      maxLength: 200,
-                    ),
-                    buildField(
-                      controller: locationCtrl,
-                      label: sheetCtx.tr('Địa điểm', 'Location'),
-                      hint: sheetCtx.tr(
-                        'VD: Quán cà phê tối / Studio',
-                        'e.g., Cozy cafe / Studio',
-                      ),
-                      maxLength: 150,
-                    ),
-                    buildField(
-                      controller: lightCtrl,
-                      label: sheetCtx.tr('Ánh sáng', 'Available light'),
-                      hint: sheetCtx.tr(
-                        'VD: Nắng chiều qua cửa sổ',
-                        'e.g., Afternoon window light',
-                      ),
-                      maxLength: 200,
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: buildField(
-                            controller: filmCtrl,
-                            label: sheetCtx.tr('Cuộn film', 'Film stock'),
-                            hint: 'Kodak Portra 400',
-                            maxLength: 100,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: buildField(
-                            controller: cameraCtrl,
-                            label: sheetCtx.tr('Máy ảnh', 'Camera'),
-                            hint: 'Canon AE-1',
-                            maxLength: 150,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: buildField(
-                            controller: lensCtrl,
-                            label: sheetCtx.tr('Ống kính', 'Lens'),
-                            hint: '50mm f/1.8',
-                            maxLength: 150,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: DropdownButtonFormField<String>(
-                              initialValue: experience,
-                              decoration: InputDecoration(
-                                labelText: sheetCtx.tr(
-                                  'Kinh nghiệm',
-                                  'Experience',
-                                ),
-                                filled: true,
-                                fillColor: sheetCtx.inputColor,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide.none,
-                                ),
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'Beginner',
-                                  child: Text(
-                                    sheetCtx.tr('Mới bắt đầu', 'Beginner'),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Intermediate',
-                                  child: Text(
-                                    sheetCtx.tr('Trung bình', 'Intermediate'),
-                                  ),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'Advanced',
-                                  child: Text(
-                                    sheetCtx.tr('Nâng cao', 'Advanced'),
-                                  ),
-                                ),
-                              ],
-                              onChanged: (val) {
-                                if (val != null) {
-                                  setSheetState(() => experience = val);
-                                }
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              final nextCtx = PhotographyChatContextDTO(
-                                subject: subjectCtrl.text,
-                                location: locationCtrl.text,
-                                availableLight: lightCtrl.text,
-                                filmStock: filmCtrl.text,
-                                camera: cameraCtrl.text,
-                                lens: lensCtrl.text,
-                                experienceLevel: experience,
-                              );
-                              setState(() => _chatContext = nextCtx);
-                              final theme = subjectCtrl.text.trim();
-                              Navigator.pop(sheetCtx);
-                              if (theme.isNotEmpty) {
-                                _generateStructuredGuide(theme);
-                              }
-                            },
-                            icon: const Icon(
-                              Icons.menu_book_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              sheetCtx.tr(
-                                'Tạo Shot Guide',
-                                'Generate Guide',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _chatContext = PhotographyChatContextDTO(
-                                  subject: subjectCtrl.text,
-                                  location: locationCtrl.text,
-                                  availableLight: lightCtrl.text,
-                                  filmStock: filmCtrl.text,
-                                  camera: cameraCtrl.text,
-                                  lens: lensCtrl.text,
-                                  experienceLevel: experience,
-                                );
-                              });
-                              Navigator.pop(sheetCtx);
-                            },
-                            child: Text(
-                              sheetCtx.tr('Lưu ngữ cảnh', 'Save context'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      initialContext: _chatContext,
     );
+    if (!mounted || result == null) return;
+
+    setState(() => _chatContext = result.context);
+    final theme = result.generateGuideTheme;
+    if (theme != null && theme.isNotEmpty) {
+      _generateStructuredGuide(theme);
+    }
   }
 
-  void _scrollToBottom() {
+  bool _isNearBottom() {
+    if (!_scrollController.hasClients) return true;
+    final position = _scrollController.position;
+    return (position.maxScrollExtent - position.pixels) <= 80;
+  }
+
+  void _scrollToBottom({bool animated = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (!_scrollController.hasClients) return;
+      final targetOffset = _scrollController.position.maxScrollExtent;
+      if (animated) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          targetOffset,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
+      } else {
+        _scrollController.jumpTo(targetOffset);
       }
     });
   }
@@ -545,44 +512,11 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
       ),
       body: Column(
         children: [
-          // Suggested Questions Chips Row
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: context.cardColor,
-              border: Border(bottom: BorderSide(color: context.borderColor)),
-            ),
-            child: SizedBox(
-              height: 36,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                physics: const BouncingScrollPhysics(),
-                itemCount: suggestedQuestions.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: ActionChip(
-                      label: Text(suggestedQuestions[index]),
-                      backgroundColor: AppColors.primarySoft,
-                      side: BorderSide.none,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      labelStyle: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.primaryDark,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      onPressed: () => _sendMessage(suggestedQuestions[index]),
-                    ),
-                  );
-                },
-              ),
-            ),
+          AiSuggestedQuestionsBar(
+            questions: suggestedQuestions,
+            enabled: !_isBusy,
+            onQuestionTap: _sendMessage,
           ),
-
-          // Messages Feed
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -591,216 +525,46 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
               itemCount: _messages.length + (_isLoading ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == _messages.length && _isLoading) {
-                  return Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.inputColor,
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(20),
-                          topRight: Radius.circular(20),
-                          bottomRight: Radius.circular(20),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            context.tr(
-                              'AI đang phân tích...',
-                              'AI is analyzing...',
-                            ),
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppColors.primary,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
+                  return const AiLoadingBubble();
                 }
 
                 final msg = _messages[index];
-                final isUser = msg['isUser'] as bool;
-                final rawText = msg['text'] as String;
-                final displayText = msg['isWelcome'] == true
+                final displayText = msg.isWelcome
                     ? context.tr(
                         _welcomeMessageVi,
                         'Hello! I am your Film Photography AI Assistant. Chat back and forth about composition, light, film stocks, or tap the tune icon to configure your shoot context!',
                       )
-                    : rawText;
-                final rawTime = msg['time'] as String;
-                final displayTime = rawTime == 'Vừa xong'
+                    : msg.displayedText;
+                final displayTime = msg.time == 'Vừa xong'
                     ? context.tr('Vừa xong', 'Just now')
-                    : rawTime;
+                    : msg.time;
 
-                return Align(
-                  alignment:
-                      isUser ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.78,
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: isUser ? AppColors.primaryGradient : null,
-                      color: isUser ? null : context.cardColor,
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(20),
-                        topRight: const Radius.circular(20),
-                        bottomLeft: Radius.circular(isUser ? 20 : 4),
-                        bottomRight: Radius.circular(isUser ? 4 : 20),
-                      ),
-                      border: isUser
-                          ? null
-                          : Border.all(color: context.borderColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isUser
-                              ? AppColors.primary.withValues(alpha: 0.2)
-                              : Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!isUser)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome,
-                                size: 16,
-                                color: AppColors.primary,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                context.tr(
-                                  'Trợ Lý AI Film',
-                                  'Film AI Assistant',
-                                ),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (!isUser) const SizedBox(height: 8),
-                        Text(
-                          displayText,
-                          style: TextStyle(
-                            color: isUser ? Colors.white : context.textColor,
-                            fontSize: 15,
-                            height: 1.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Align(
-                          alignment: Alignment.bottomRight,
-                          child: Text(
-                            displayTime,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  isUser ? Colors.white70 : AppColors.textHint,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                final canEdit = msg.isUser && !_isBusy;
+                final canRedo = !msg.isUser && !msg.isWelcome && !_isBusy;
+                final canCopy = !msg.isWelcome && !msg.isStreaming;
+
+                return AiMessageBubble(
+                  isUser: msg.isUser,
+                  text: displayText,
+                  timeLabel: displayTime,
+                  isStreaming: msg.isStreaming,
+                  isEditing: _editingMessageIndex == index,
+                  onCopy: canCopy ? () => _copyMessage(msg.fullText) : null,
+                  onEdit: canEdit ? () => _startEditingMessage(index) : null,
+                  onRedo: canRedo ? () => _redoAiResponse(index) : null,
                 );
               },
             ),
           ),
-
-          // Input Bar
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.cardColor,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, -4),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _messageController,
-                      maxLength: 1200,
-                      decoration: InputDecoration(
-                        counterText: '',
-                        hintText: context.tr(
-                          'Hỏi AI về kỹ thuật, tráng film...',
-                          'Ask AI about film techniques, developing...',
-                        ),
-                        hintStyle: const TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textHint,
-                        ),
-                        filled: true,
-                        fillColor: context.inputColor,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 14,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                      onSubmitted: _sendMessage,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: () => _sendMessage(_messageController.text),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: const BoxDecoration(
-                        gradient: AppColors.primaryGradient,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          AiChatInputBar(
+            controller: _messageController,
+            focusNode: _inputFocusNode,
+            isBusy: _isBusy,
+            isStreaming: _isStreaming,
+            isEditing: _editingMessageIndex != null,
+            onSend: _sendMessage,
+            onStopStreaming: _stopStreaming,
+            onCancelEdit: _cancelEditing,
           ),
         ],
       ),
