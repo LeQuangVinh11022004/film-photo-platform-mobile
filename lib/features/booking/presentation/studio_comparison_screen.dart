@@ -40,20 +40,45 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
   Future<void> _loadLiveSpaces() async {
     setState(() => _isLoading = true);
     try {
-      final results = await Future.wait<List<ResourceItemResponseDTO>>([
-        _bookingApiService.getStudios(),
-        _bookingApiService.getDarkrooms(),
+      final searchResults = await Future.wait([
+        _bookingApiService.searchSpaces(
+          spaceType: 'STUDIO',
+          page: 1,
+          pageSize: 50,
+        ),
+        _bookingApiService.searchSpaces(
+          spaceType: 'DARKROOM',
+          page: 1,
+          pageSize: 50,
+        ),
       ]);
+
+      List<BookingItem> studios;
+      List<BookingItem> darkrooms;
+
+      if (searchResults[0] != null || searchResults[1] != null) {
+        studios =
+            searchResults[0]?.items.map((e) => e.toBookingItem()).toList() ??
+                [];
+        darkrooms =
+            searchResults[1]?.items.map((e) => e.toBookingItem()).toList() ??
+                [];
+      } else {
+        final results = await Future.wait<List<ResourceItemResponseDTO>>([
+          _bookingApiService.getStudios(),
+          _bookingApiService.getDarkrooms(),
+        ]);
+        if (!mounted) return;
+        final rawStudios = results[0].map((e) => e.toBookingItem()).toList();
+        final rawDarkrooms = results[1].map((e) => e.toBookingItem()).toList();
+        final enriched = await Future.wait([
+          _bookingApiService.enrichSpaceRatings(rawStudios),
+          _bookingApiService.enrichSpaceRatings(rawDarkrooms),
+        ]);
+        studios = enriched[0];
+        darkrooms = enriched[1];
+      }
       if (!mounted) return;
-      final rawStudios = results[0].map((e) => e.toBookingItem()).toList();
-      final rawDarkrooms = results[1].map((e) => e.toBookingItem()).toList();
-      final enriched = await Future.wait([
-        _bookingApiService.enrichSpaceRatings(rawStudios),
-        _bookingApiService.enrichSpaceRatings(rawDarkrooms),
-      ]);
-      if (!mounted) return;
-      final studios = enriched[0];
-      final darkrooms = enriched[1];
 
       setState(() {
         _studios = studios;
@@ -69,11 +94,46 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
         }
         _isLoading = false;
       });
+      await _syncCurrentPairFromCompareApi();
     } catch (_) {
       if (mounted) {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _syncCurrentPairFromCompareApi() async {
+    final isStudioTab = _selectedSpaceTab == 0;
+    final first = isStudioTab ? _studio1 : _darkroom1;
+    final second = isStudioTab ? _studio2 : _darkroom2;
+    if (first == null ||
+        second == null ||
+        first.id.trim().toLowerCase() == second.id.trim().toLowerCase()) {
+      return;
+    }
+    final compared = await _bookingApiService.compareSpaces(
+      spaceType: isStudioTab ? 'STUDIO' : 'DARKROOM',
+      ids: [first.id, second.id],
+    );
+    if (!mounted || compared == null || compared.spaces.length < 2) return;
+
+    final byId = <String, BookingItem>{
+      for (final s in compared.spaces)
+        s.spaceId.trim().toLowerCase(): s.toBookingItem(),
+    };
+    final updated1 = byId[first.id.trim().toLowerCase()];
+    final updated2 = byId[second.id.trim().toLowerCase()];
+    if (updated1 == null && updated2 == null) return;
+
+    setState(() {
+      if (isStudioTab) {
+        if (updated1 != null) _studio1 = updated1;
+        if (updated2 != null) _studio2 = updated2;
+      } else {
+        if (updated1 != null) _darkroom1 = updated1;
+        if (updated2 != null) _darkroom2 = updated2;
+      }
+    });
   }
 
   List<BookingItem> get _currentList =>
@@ -110,8 +170,10 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
                     selectedTab: _selectedSpaceTab,
                     studioCount: _studios.length,
                     darkroomCount: _darkrooms.length,
-                    onTabChanged: (tab) =>
-                        setState(() => _selectedSpaceTab = tab),
+                    onTabChanged: (tab) {
+                      setState(() => _selectedSpaceTab = tab);
+                      _syncCurrentPairFromCompareApi();
+                    },
                   ),
                   Expanded(
                     child: _buildComparisonBody(),
@@ -183,6 +245,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
                   _darkroom1 = val;
                 }
               });
+              _syncCurrentPairFromCompareApi();
             },
             onItem2Changed: (val) {
               setState(() {
@@ -192,6 +255,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
                   _darkroom2 = val;
                 }
               });
+              _syncCurrentPairFromCompareApi();
             },
           ),
           const SizedBox(height: 24),

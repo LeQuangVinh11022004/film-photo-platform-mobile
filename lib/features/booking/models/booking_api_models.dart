@@ -510,6 +510,29 @@ class PhotographerEquipmentAvailabilityResponseDTO {
   }
 }
 
+class EquipmentImageResponseDTO {
+  final String imageId;
+  final String imageUrl;
+  final int displayOrder;
+  final DateTime? createdAt;
+
+  const EquipmentImageResponseDTO({
+    required this.imageId,
+    required this.imageUrl,
+    this.displayOrder = 0,
+    this.createdAt,
+  });
+
+  factory EquipmentImageResponseDTO.fromJson(Map<String, dynamic> json) {
+    return EquipmentImageResponseDTO(
+      imageId: json['imageId']?.toString() ?? '',
+      imageUrl: json['imageUrl']?.toString() ?? '',
+      displayOrder: (json['displayOrder'] as num?)?.toInt() ?? 0,
+      createdAt: TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()),
+    );
+  }
+}
+
 class PhotographerEquipmentResponseDTO {
   final String equipmentId;
   final String spaceId;
@@ -522,7 +545,8 @@ class PhotographerEquipmentResponseDTO {
   final String? description;
   final String? specificationsJson;
   final String? imageUrl;
-  final int quantityTotal;
+  final List<EquipmentImageResponseDTO> images;
+  final int? quantityTotal;
   final double? rentalPrice;
   final double? priceForSelectedSlot;
 
@@ -538,12 +562,41 @@ class PhotographerEquipmentResponseDTO {
     this.description,
     this.specificationsJson,
     this.imageUrl,
-    required this.quantityTotal,
+    this.images = const [],
+    this.quantityTotal,
     this.rentalPrice,
     this.priceForSelectedSlot,
   });
 
+  List<String> get allImageUrls {
+    final urls = <String>[];
+    final primary = imageUrl?.trim() ?? '';
+    if (primary.isNotEmpty) {
+      urls.add(primary);
+    }
+    final sorted = List<EquipmentImageResponseDTO>.from(images)
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    for (final img in sorted) {
+      final url = img.imageUrl.trim();
+      if (url.isNotEmpty && !urls.contains(url)) {
+        urls.add(url);
+      }
+    }
+    return urls;
+  }
+
   factory PhotographerEquipmentResponseDTO.fromJson(Map<String, dynamic> json) {
+    final parsedImages = ((json['images'] as List<dynamic>?)
+                ?.whereType<Map<String, dynamic>>()
+                .map(EquipmentImageResponseDTO.fromJson)
+                .toList() ??
+            <EquipmentImageResponseDTO>[])
+      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    final rawPrimary = json['imageUrl']?.toString();
+    final resolvedPrimary = (rawPrimary != null && rawPrimary.trim().isNotEmpty)
+        ? rawPrimary.trim()
+        : (parsedImages.isNotEmpty ? parsedImages.first.imageUrl : rawPrimary);
+
     return PhotographerEquipmentResponseDTO(
       equipmentId: json['equipmentId']?.toString() ?? '',
       spaceId: json['spaceId']?.toString() ?? '',
@@ -555,16 +608,51 @@ class PhotographerEquipmentResponseDTO {
       variant: json['variant']?.toString(),
       description: json['description']?.toString(),
       specificationsJson: json['specificationsJson']?.toString(),
-      imageUrl: json['imageUrl']?.toString(),
-      quantityTotal: (json['quantityTotal'] as num?)?.toInt() ?? 1,
+      imageUrl: resolvedPrimary,
+      images: parsedImages,
+      quantityTotal: (json['quantityTotal'] as num?)?.toInt(),
       rentalPrice: (json['rentalPrice'] as num?)?.toDouble(),
       priceForSelectedSlot: (json['priceForSelectedSlot'] as num?)?.toDouble(),
     );
   }
 }
 
+class PhotographerCustomizeSubscriptionItemDTO {
+  final String subscriptionItemId;
+  final String? equipmentId;
+  final String? chemicalId;
+  final String? notes;
+
+  const PhotographerCustomizeSubscriptionItemDTO({
+    required this.subscriptionItemId,
+    this.equipmentId,
+    this.chemicalId,
+    this.notes,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'subscriptionItemId': subscriptionItemId,
+        if (equipmentId != null && equipmentId!.trim().isNotEmpty)
+          'equipmentId': equipmentId!.trim(),
+        if (chemicalId != null && chemicalId!.trim().isNotEmpty)
+          'chemicalId': chemicalId!.trim(),
+        if (notes != null) 'notes': notes,
+      };
+}
+
+class PhotographerCustomizeSubscriptionRequestDTO {
+  final List<PhotographerCustomizeSubscriptionItemDTO> items;
+
+  const PhotographerCustomizeSubscriptionRequestDTO({required this.items});
+
+  Map<String, dynamic> toJson() => {
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
 class PhotographerServicePackageItemResponseDTO {
   final String packageItemId;
+  final String? subscriptionItemId;
   final String componentType; // STUDIO, DARKROOM, EQUIPMENT, CHEMICAL, SERVICE
   final String resourceId;
   final String resourceName;
@@ -577,6 +665,7 @@ class PhotographerServicePackageItemResponseDTO {
 
   PhotographerServicePackageItemResponseDTO({
     required this.packageItemId,
+    this.subscriptionItemId,
     required this.componentType,
     required this.resourceId,
     required this.resourceName,
@@ -593,6 +682,7 @@ class PhotographerServicePackageItemResponseDTO {
   ) {
     return PhotographerServicePackageItemResponseDTO(
       packageItemId: json['packageItemId']?.toString() ?? '',
+      subscriptionItemId: json['subscriptionItemId']?.toString(),
       componentType: json['componentType']?.toString() ?? '',
       resourceId: json['resourceId']?.toString() ?? '',
       resourceName: json['resourceName']?.toString() ?? '',
@@ -1763,6 +1853,289 @@ class FavoriteDarkroomResponseDTO {
       lightingConditions: lightingConditions ?? '',
       ventilationDetails: ventilationDetails ?? '',
       acousticDetails: acousticDetails ?? '',
+    );
+  }
+}
+
+/// DTO cho GET /api/photographer/spaces/search,
+/// GET /api/photographer/studios/{studioId},
+/// GET /api/photographer/darkrooms/{darkroomId}
+class PhotographerSpaceDetailResponseDTO {
+  final String spaceId;
+  final String spaceType; // STUDIO or DARKROOM
+  final String name;
+  final String? description;
+  final String address;
+  final String? city;
+  final String? district;
+  final double? latitude;
+  final double? longitude;
+  final int capacity;
+  final double hourlyRate;
+  final String providerUserId;
+  final String providerName;
+  final String? providerPhone;
+  final double averageRating;
+  final int reviewCount;
+  final bool isFavorited;
+  final int activeEquipmentCount;
+  final int activeChemicalCount;
+  final ResourceDetailDTO? details;
+  final List<ResourceImageDTO> images;
+  final List<ResourceAvailableSlotDTO> upcomingSlots;
+
+  const PhotographerSpaceDetailResponseDTO({
+    required this.spaceId,
+    required this.spaceType,
+    required this.name,
+    this.description,
+    required this.address,
+    this.city,
+    this.district,
+    this.latitude,
+    this.longitude,
+    required this.capacity,
+    required this.hourlyRate,
+    required this.providerUserId,
+    required this.providerName,
+    this.providerPhone,
+    this.averageRating = 0.0,
+    this.reviewCount = 0,
+    this.isFavorited = false,
+    this.activeEquipmentCount = 0,
+    this.activeChemicalCount = 0,
+    this.details,
+    this.images = const [],
+    this.upcomingSlots = const [],
+  });
+
+  factory PhotographerSpaceDetailResponseDTO.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PhotographerSpaceDetailResponseDTO(
+      spaceId: json['spaceId']?.toString() ?? '',
+      spaceType: json['spaceType']?.toString() ?? 'STUDIO',
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      address: json['address']?.toString() ?? '',
+      city: json['city']?.toString(),
+      district: json['district']?.toString(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      capacity: (json['capacity'] as num?)?.toInt() ?? 1,
+      hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      providerUserId: json['providerUserId']?.toString() ?? '',
+      providerName: json['providerName']?.toString() ?? '',
+      providerPhone: json['providerPhone']?.toString(),
+      averageRating: (json['averageRating'] as num?)?.toDouble() ?? 0.0,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      isFavorited: json['isFavorited'] == true,
+      activeEquipmentCount:
+          (json['activeEquipmentCount'] as num?)?.toInt() ?? 0,
+      activeChemicalCount:
+          (json['activeChemicalCount'] as num?)?.toInt() ?? 0,
+      details: json['details'] is Map<String, dynamic>
+          ? ResourceDetailDTO.fromJson(json['details'] as Map<String, dynamic>)
+          : null,
+      images: (json['images'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ResourceImageDTO.fromJson)
+              .toList() ??
+          const [],
+      upcomingSlots: (json['upcomingSlots'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ResourceAvailableSlotDTO.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+
+  BookingItem toBookingItem() {
+    final isDarkroom = spaceType.trim().toUpperCase() == 'DARKROOM';
+    final defaultImg = isDarkroom
+        ? 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80'
+        : 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=800&auto=format&fit=crop&q=80';
+
+    final allPreviews = images
+        .map((img) => img.imageUrl.trim())
+        .where((url) => url.isNotEmpty)
+        .toList();
+    if (allPreviews.isEmpty) {
+      allPreviews.add(defaultImg);
+    }
+
+    List<String> parsedAmenities = [];
+    if (details != null) {
+      if (details!.amenitiesList.isNotEmpty) {
+        parsedAmenities = List<String>.from(details!.amenitiesList);
+      } else if (details!.amenities.isNotEmpty) {
+        parsedAmenities = ResourceDetailDTO.parseStringList(details!.amenities);
+      }
+    }
+    if (parsedAmenities.isEmpty) {
+      parsedAmenities = isDarkroom
+          ? [
+              appTr('Máy rọi Enlarger', 'Enlarger'),
+              appTr('Hóa chất chuẩn', 'Standard chemicals'),
+              appTr('Đèn an toàn', 'Safelight'),
+            ]
+          : [
+              appTr('Đèn Studio chuyên dụng', 'Professional studio lighting'),
+              appTr('Điều hòa', 'Air conditioning'),
+              appTr('Wifi tốc độ cao', 'High-speed Wi-Fi'),
+            ];
+    }
+
+    double resolvedPrice = hourlyRate;
+    if (resolvedPrice <= 0 && upcomingSlots.isNotEmpty) {
+      resolvedPrice = upcomingSlots.first.price;
+    }
+    if (resolvedPrice <= 0) {
+      resolvedPrice = isDarkroom ? 180000 : 250000;
+    }
+
+    final cleanDesc = description?.trim() ?? '';
+    final locationParts = <String>[
+      if (address.trim().isNotEmpty) address.trim(),
+      if (district != null &&
+          district!.trim().isNotEmpty &&
+          !address.toLowerCase().contains(district!.trim().toLowerCase()))
+        district!.trim(),
+      if (city != null &&
+          city!.trim().isNotEmpty &&
+          !address.toLowerCase().contains(city!.trim().toLowerCase()))
+        city!.trim(),
+    ];
+    final fullLocation = locationParts.isNotEmpty
+        ? locationParts.join(', ')
+        : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam');
+
+    return BookingItem(
+      id: spaceId,
+      name: name.trim().isNotEmpty
+          ? name.trim()
+          : (isDarkroom
+              ? appTr('Phòng tối tiêu chuẩn', 'Standard Darkroom')
+              : appTr('Studio tiêu chuẩn', 'Standard Studio')),
+      category: isDarkroom ? BookingCategory.darkroom : BookingCategory.studio,
+      location: fullLocation,
+      pricePerHour: resolvedPrice,
+      rating: averageRating,
+      reviewCount: reviewCount,
+      imageUrl: allPreviews.first,
+      description: cleanDesc.isNotEmpty
+          ? cleanDesc
+          : (details?.artisticStyle.isNotEmpty == true
+              ? appTr(
+                  'Phong cách: ${details!.artisticStyle}. ${details!.usagePolicies}',
+                  'Style: ${details!.artisticStyle}. ${details!.usagePolicies}',
+                )
+              : appTr(
+                  'Không gian chuyên nghiệp dành cho nghệ sĩ nhiếp ảnh film.',
+                  'Professional space for film photography artists.',
+                )),
+      amenities: parsedAmenities,
+      previewImages: allPreviews,
+      isFavorite: isFavorited,
+      capacity: capacity > 0 ? capacity : 1,
+      providerName: providerName,
+      lengthM: details?.lengthM ?? 0,
+      widthM: details?.widthM ?? 0,
+      heightM: details?.heightM ?? 0,
+      artisticStyle: details?.artisticStyle ?? '',
+      supportedProcesses: details?.supportedProcesses ?? '',
+      lightingConditions: details?.lightingConditions ?? '',
+      ventilationDetails: details?.ventilationDetails ?? '',
+      acousticDetails: details?.acousticDetails ?? '',
+      operatingHours: details?.operatingHours ?? '',
+      operatingHoursSchedule: details?.operatingHoursSchedule ?? const {},
+      usagePolicies: details?.usagePolicies ?? '',
+      availableSlots: upcomingSlots
+          .map(
+            (s) => {
+              'availabilityId': s.availabilityId,
+              'startAt': s.startAt?.toIso8601String(),
+              'endAt': s.endAt?.toIso8601String(),
+              'price': s.price,
+            },
+          )
+          .toList(),
+    );
+  }
+}
+
+/// DTO cho GET /api/photographer/spaces/compare
+class PhotographerSpaceCompareResponseDTO {
+  final String spaceType;
+  final List<PhotographerSpaceDetailResponseDTO> spaces;
+
+  const PhotographerSpaceCompareResponseDTO({
+    required this.spaceType,
+    this.spaces = const [],
+  });
+
+  factory PhotographerSpaceCompareResponseDTO.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PhotographerSpaceCompareResponseDTO(
+      spaceType: json['spaceType']?.toString() ?? 'STUDIO',
+      spaces: (json['spaces'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(PhotographerSpaceDetailResponseDTO.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+}
+
+/// DTO cho GET /api/photographer/payments
+class PhotographerPaymentHistoryResponseDTO {
+  final String transactionId;
+  final String orderId;
+  final String orderType;
+  final String orderStatus;
+  final String transactionType;
+  final double amount;
+  final String? paymentMethod;
+  final String? gatewayName;
+  final String? transactionCode;
+  final String status;
+  final DateTime? paidAt;
+  final DateTime createdAt;
+
+  const PhotographerPaymentHistoryResponseDTO({
+    required this.transactionId,
+    required this.orderId,
+    required this.orderType,
+    required this.orderStatus,
+    required this.transactionType,
+    required this.amount,
+    this.paymentMethod,
+    this.gatewayName,
+    this.transactionCode,
+    required this.status,
+    this.paidAt,
+    required this.createdAt,
+  });
+
+  factory PhotographerPaymentHistoryResponseDTO.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return PhotographerPaymentHistoryResponseDTO(
+      transactionId: json['transactionId']?.toString() ?? '',
+      orderId: json['orderId']?.toString() ?? '',
+      orderType: json['orderType']?.toString() ?? '',
+      orderStatus: json['orderStatus']?.toString() ?? '',
+      transactionType: json['transactionType']?.toString() ?? '',
+      amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+      paymentMethod: json['paymentMethod']?.toString(),
+      gatewayName: json['gatewayName']?.toString(),
+      transactionCode: json['transactionCode']?.toString(),
+      status: json['status']?.toString() ?? '',
+      paidAt: TimezoneUtils.parseUtcIsoDate(json['paidAt']?.toString()),
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
     );
   }
 }

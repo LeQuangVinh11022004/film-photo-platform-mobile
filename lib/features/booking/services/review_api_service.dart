@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../models/booking_api_models.dart';
 import '../models/review_api_models.dart';
 
 class ReviewApiService {
@@ -176,6 +177,118 @@ class ReviewApiService {
         'message': appTr(
           'Lỗi kết nối khi gửi đánh giá: $e',
           'Connection error while submitting review: $e',
+        ),
+      };
+    }
+  }
+
+  /// GET /api/photographer/reviews?page=1&pageSize=20
+  /// Lấy toàn bộ lịch sử đánh giá của Photographer hiện tại
+  Future<PagedResponseDTO<SpaceReviewResponseDTO>?> getMyReviews({
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        '/api/photographer/reviews?page=$page&pageSize=$pageSize',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return PagedResponseDTO<SpaceReviewResponseDTO>.fromJson(
+          json,
+          SpaceReviewResponseDTO.fromJson,
+        );
+      }
+      if (kDebugMode) {
+        print('getMyReviews failed (${response.statusCode}): ${response.body}');
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getMyReviews error: $e');
+      return null;
+    }
+  }
+
+  /// PUT /api/photographer/reviews/{reviewId}
+  /// Cập nhật đánh giá của Photographer hiện tại
+  Future<Map<String, dynamic>> updateMyReview({
+    required String reviewId,
+    required PhotographerReviewUpdateRequestDTO request,
+  }) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/photographer/reviews/$reviewId',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        final updated = SpaceReviewResponseDTO.fromJson(json);
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.reviews,
+          DataSyncTopic.spaces,
+          DataSyncTopic.profile,
+        });
+        return {
+          'success': true,
+          'review': updated,
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể cập nhật đánh giá (Mã lỗi: ${response.statusCode}).',
+            'Unable to update review (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('updateMyReview error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật đánh giá: $e',
+          'Connection error while updating review: $e',
+        ),
+      };
+    }
+  }
+
+  /// DELETE /api/photographer/reviews/{reviewId}
+  /// Xóa đánh giá của Photographer hiện tại
+  Future<Map<String, dynamic>> deleteMyReview(String reviewId) async {
+    try {
+      final response = await _apiClient.delete(
+        '/api/photographer/reviews/$reviewId',
+      );
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.reviews,
+          DataSyncTopic.spaces,
+          DataSyncTopic.profile,
+        });
+        return {'success': true};
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể xóa đánh giá (Mã lỗi: ${response.statusCode}).',
+            'Unable to delete review (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('deleteMyReview error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi xóa đánh giá: $e',
+          'Connection error while deleting review: $e',
         ),
       };
     }

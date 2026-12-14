@@ -17,7 +17,8 @@ class ResetPasswordScreen extends StatefulWidget {
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _tokenController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _otpController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _authService = AuthService();
@@ -29,11 +30,28 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     super.didChangeDependencies();
     if (!_isArgsInitialized) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      if (args is String && args.trim().isNotEmpty && !args.contains('@')) {
-        _tokenController.text = extractPasswordResetToken(args);
-      } else if (args is Map && args['token'] != null) {
-        _tokenController.text =
-            extractPasswordResetToken(args['token'].toString());
+      if (args is String && args.trim().isNotEmpty) {
+        if (args.contains('@')) {
+          _emailController.text = args.trim();
+        } else {
+          _otpController.text = extractPasswordResetOtp(args);
+        }
+      } else if (args is Map) {
+        final argEmail = args['email']?.toString().trim() ?? '';
+        if (argEmail.isNotEmpty) {
+          _emailController.text = argEmail;
+        }
+        final argOtp =
+            (args['otp'] ?? args['token'])?.toString().trim() ?? '';
+        if (argOtp.isNotEmpty) {
+          _otpController.text = extractPasswordResetOtp(argOtp);
+        }
+      }
+      if (_emailController.text.trim().isEmpty) {
+        final currentEmail = _authService.currentUser?.email.trim() ?? '';
+        if (currentEmail.isNotEmpty) {
+          _emailController.text = currentEmail;
+        }
       }
       _isArgsInitialized = true;
     }
@@ -41,7 +59,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   void dispose() {
-    _tokenController.dispose();
+    _emailController.dispose();
+    _otpController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -52,7 +71,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     setState(() => _isLoading = true);
     final res = await _authService.resetPassword(
-      token: _tokenController.text,
+      email: _emailController.text.trim(),
+      otp: _otpController.text.trim(),
       newPassword: _newPasswordController.text,
     );
     if (!mounted) return;
@@ -181,18 +201,33 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  // Reset Token / Link Field
+                  // Email Field
                   CustomTextField(
-                    controller: _tokenController,
-                    hintText: l10n.resetTokenHint,
-                    prefixIcon: Icons.vpn_key_outlined,
-                    keyboardType: TextInputType.text,
+                    controller: _emailController,
+                    hintText: l10n.forgotEmailHint,
+                    prefixIcon: Icons.email_outlined,
+                    keyboardType: TextInputType.emailAddress,
                     validator: (value) {
-                      final token = extractPasswordResetToken(value ?? '');
-                      if (token.isEmpty) {
+                      if (validateEmailAddress(value) == null) return null;
+                      return (value?.trim().isEmpty ?? true)
+                          ? l10n.emailRequired
+                          : l10n.emailInvalid;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 6-digit OTP Field
+                  CustomTextField(
+                    controller: _otpController,
+                    hintText: l10n.resetTokenHint,
+                    prefixIcon: Icons.pin_outlined,
+                    keyboardType: TextInputType.number,
+                    validator: (value) {
+                      final otp = extractPasswordResetOtp(value ?? '');
+                      if (otp.isEmpty) {
                         return l10n.resetTokenRequired;
                       }
-                      if (token.length > 4096) {
+                      if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
                         return l10n.resetTokenTooLong;
                       }
                       return null;

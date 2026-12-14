@@ -197,6 +197,67 @@ class AuthService {
     return '/login';
   }
 
+  Future<LoginResponse> _handleAuthenticatedLoginJson(
+    Map<String, dynamic>? json,
+  ) async {
+    if (json == null) {
+      return LoginResponse(
+        success: false,
+        message: appTr(
+          'Máy chủ không trả về dữ liệu đăng nhập hợp lệ.',
+          'Server did not return valid login data.',
+        ),
+      );
+    }
+    final loginResponse = LoginResponse.fromJson(json);
+    if (loginResponse.success) {
+      if (loginResponse.user == null ||
+          loginResponse.token == null ||
+          loginResponse.token!.isEmpty) {
+        return LoginResponse(
+          success: false,
+          message: appTr(
+            'Máy chủ không trả về thông tin đăng nhập hợp lệ.',
+            'Server did not return valid login credentials.',
+          ),
+        );
+      }
+      if (homeRouteForRole(loginResponse.user?.role) == null) {
+        await logout();
+        return LoginResponse(
+          success: false,
+          message: appTr(
+            'Ứng dụng di động chỉ hỗ trợ tài khoản Photographer và Expert.',
+            'The mobile app only supports Photographer and Expert accounts.',
+          ),
+        );
+      }
+      final token = loginResponse.token!.trim();
+      _apiClient.setToken(token);
+      currentUser = loginResponse.user;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(tokenStorageKey, token);
+      await prefs.setString(
+        currentUserStorageKey,
+        jsonEncode(loginResponse.user!.toJson()),
+      );
+
+      final rawExpiresAt = json['expiresAtUtc']?.toString();
+      final expiryToStore =
+          parseUtcDateTime(rawExpiresAt) ?? extractJwtExpiryUtc(token);
+      if (expiryToStore != null) {
+        await prefs.setString(
+          tokenExpiresAtStorageKey,
+          expiryToStore.toIso8601String(),
+        );
+      } else {
+        await prefs.remove(tokenExpiresAtStorageKey);
+      }
+    }
+    return loginResponse;
+  }
+
   /// Gọi API thực tế: POST /api/auth/login
   Future<LoginResponse> login(String username, String password) async {
     final requestDto = LoginRequest(username: username.trim(), password: password);
@@ -210,63 +271,7 @@ class AuthService {
       final json = ApiClient.tryDecodeMap(response);
 
       if (response.statusCode == 200) {
-        if (json == null) {
-          return LoginResponse(
-            success: false,
-            message: appTr(
-              'Máy chủ không trả về dữ liệu đăng nhập hợp lệ.',
-              'Server did not return valid login data.',
-            ),
-          );
-        }
-        final loginResponse = LoginResponse.fromJson(json);
-        if (loginResponse.success) {
-          if (loginResponse.user == null ||
-              loginResponse.token == null ||
-              loginResponse.token!.isEmpty) {
-            return LoginResponse(
-              success: false,
-              message: appTr(
-                'Máy chủ không trả về thông tin đăng nhập hợp lệ.',
-                'Server did not return valid login credentials.',
-              ),
-            );
-          }
-          if (homeRouteForRole(loginResponse.user?.role) == null) {
-            await logout();
-            return LoginResponse(
-              success: false,
-              message: appTr(
-                'Ứng dụng di động chỉ hỗ trợ tài khoản Photographer và Expert.',
-                'The mobile app only supports Photographer and Expert accounts.',
-              ),
-            );
-          }
-          // Lưu token vào ApiClient & SharedPreferences
-          final token = loginResponse.token!.trim();
-          _apiClient.setToken(token);
-          currentUser = loginResponse.user;
-
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(tokenStorageKey, token);
-          await prefs.setString(
-            currentUserStorageKey,
-            jsonEncode(loginResponse.user!.toJson()),
-          );
-
-          final rawExpiresAt = json['expiresAtUtc']?.toString();
-          final expiryToStore =
-              parseUtcDateTime(rawExpiresAt) ?? extractJwtExpiryUtc(token);
-          if (expiryToStore != null) {
-            await prefs.setString(
-              tokenExpiresAtStorageKey,
-              expiryToStore.toIso8601String(),
-            );
-          } else {
-            await prefs.remove(tokenExpiresAtStorageKey);
-          }
-        }
-        return loginResponse;
+        return await _handleAuthenticatedLoginJson(json);
       } else {
         return LoginResponse(
           success: false,
@@ -292,6 +297,62 @@ class AuthService {
     }
   }
 
+  /// Gọi API: POST /api/auth/google
+  Future<LoginResponse> loginWithGoogle(String idToken) async {
+    final trimmedToken = idToken.trim();
+    if (trimmedToken.length < 20) {
+      return LoginResponse(
+        success: false,
+        message: appTr(
+          'Google ID token không hợp lệ.',
+          'Invalid Google ID token.',
+        ),
+      );
+    }
+    final requestDto = GoogleLoginRequest(idToken: trimmedToken);
+    try {
+      final response = await _apiClient.post(
+        '/api/auth/google',
+        body: requestDto.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200) {
+        return await _handleAuthenticatedLoginJson(json);
+      }
+      if (response.statusCode == 503) {
+        return LoginResponse(
+          success: false,
+          message: ApiClient.extractErrorMessage(
+            response,
+            fallback: appTr(
+              'Đăng nhập Google hiện chưa được cấu hình hoặc tạm thời không khả dụng.',
+              'Google authentication is not configured or temporarily unavailable.',
+            ),
+          ),
+        );
+      }
+      return LoginResponse(
+        success: false,
+        message: ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể xác thực tài khoản Google.',
+            'Unable to authenticate Google account.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) print('GoogleLogin API Error: $e');
+      return LoginResponse(
+        success: false,
+        message: appTr(
+          'Không thể kết nối tới máy chủ API. Vui lòng thử lại sau.',
+          'Unable to connect to the API server. Please try again later.',
+        ),
+      );
+    }
+  }
+
   /// Gọi API: POST /api/auth/forgot-password
   Future<Map<String, dynamic>> forgotPassword(String email) async {
     final requestDto = ForgotPasswordRequest(email: email.trim());
@@ -306,8 +367,8 @@ class AuthService {
           'success': true,
           'message': json?['message']?.toString() ??
               appTr(
-                'Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi.',
-                'If the email exists in our system, a password reset link has been sent.',
+                'Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi.',
+                'If an account exists for this email, a password reset code will be sent.',
               ),
         };
       }
@@ -335,21 +396,31 @@ class AuthService {
 
   /// Gọi API: POST /api/auth/reset-password
   Future<Map<String, dynamic>> resetPassword({
-    required String token,
+    required String email,
+    required String otp,
     required String newPassword,
   }) async {
-    final extractedToken = extractPasswordResetToken(token);
-    if (extractedToken.isEmpty) {
+    final trimmedEmail = email.trim();
+    final extractedOtp = extractPasswordResetOtp(otp);
+    if (validateEmailAddress(trimmedEmail) != null) {
       return {
         'success': false,
         'message': appTr(
-          'Vui lòng nhập mã token hoặc đường dẫn đặt lại mật khẩu.',
-          'Please enter the reset token or password reset link.',
+          'Vui lòng nhập địa chỉ Email hợp lệ.',
+          'Please enter a valid email address.',
         ),
       };
     }
+    final otpError = validatePasswordResetOtp(extractedOtp);
+    if (otpError != null) {
+      return {
+        'success': false,
+        'message': otpError,
+      };
+    }
     final requestDto = ResetPasswordRequest(
-      token: extractedToken,
+      email: trimmedEmail,
+      otp: extractedOtp,
       newPassword: newPassword,
     );
     try {
@@ -364,7 +435,7 @@ class AuthService {
           'message': json?['message']?.toString() ??
               appTr(
                 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
-                'Password reset successfully. You can now sign in with your new password.',
+                'Password reset successful. You can now sign in with your new password.',
               ),
         };
       }
@@ -373,8 +444,8 @@ class AuthService {
         'message': ApiClient.extractErrorMessage(
           response,
           fallback: appTr(
-            'Liên kết/token đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.',
-            'The password reset link/token is invalid, expired, or has already been used.',
+            'Mã OTP không hợp lệ, đã hết hạn hoặc đã được sử dụng.',
+            'The OTP is invalid, expired, or has already been used.',
           ),
         ),
       };
@@ -484,9 +555,10 @@ class AuthService {
     );
   }
 
-  /// Đồng bộ lại thông tin hồ sơ người dùng hiện tại (tên, email, avatar) vào bộ nhớ phiên & SharedPreferences.
+  /// Đồng bộ lại thông tin hồ sơ người dùng hiện tại (tên, username, email, avatar) vào bộ nhớ phiên & SharedPreferences.
   Future<void> syncCurrentUserProfile({
     String? fullName,
+    String? username,
     String? email,
     String? avatarUrl,
   }) async {
@@ -497,7 +569,9 @@ class AuthService {
       fullName: (fullName != null && fullName.trim().isNotEmpty)
           ? fullName.trim()
           : existing.fullName,
-      username: existing.username,
+      username: (username != null && username.trim().isNotEmpty)
+          ? username.trim()
+          : existing.username,
       email: (email != null && email.trim().isNotEmpty)
           ? email.trim()
           : existing.email,

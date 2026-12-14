@@ -174,15 +174,21 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
       );
     }
 
-    final primaryImage =
-        (_equipmentDetail?.imageUrl?.trim().isNotEmpty ?? false)
-            ? _equipmentDetail!.imageUrl!.trim()
-            : _item.imageUrl.trim();
+    final dtoImages = _equipmentDetail?.allImageUrls ?? const <String>[];
+    final primaryImage = dtoImages.isNotEmpty
+        ? dtoImages.first
+        : _item.imageUrl.trim();
     final allImages = <String>[
       primaryImage,
+      ...dtoImages.where((img) => img.isNotEmpty && img != primaryImage),
       ..._item.previewImages
           .map((img) => img.trim())
-          .where((img) => img.isNotEmpty && img != primaryImage),
+          .where(
+            (img) =>
+                img.isNotEmpty &&
+                img != primaryImage &&
+                !dtoImages.contains(img),
+          ),
     ];
 
     final effectiveDescription =

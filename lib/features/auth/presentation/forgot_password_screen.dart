@@ -30,7 +30,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
-    final res = await _authService.forgotPassword(_emailController.text.trim());
+    final enteredEmail = _emailController.text.trim();
+    final res = await _authService.forgotPassword(enteredEmail);
     if (!mounted) return;
     setState(() => _isLoading = false);
     final l10n = context.l10n;
@@ -49,7 +50,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         autoCloseDuration: const Duration(seconds: 4),
         showProgressBar: false,
       );
-      Navigator.pushNamed(context, '/reset-password');
+      Navigator.pushNamed(
+        context,
+        '/reset-password',
+        arguments: {'email': enteredEmail},
+      );
     } else {
       toastification.show(
         context: context,
@@ -175,10 +180,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Secondary Button: Already have token?
+                  // Secondary Button: Already have OTP?
                   OutlinedButton(
                     onPressed: () {
-                      Navigator.pushNamed(context, '/reset-password');
+                      Navigator.pushNamed(
+                        context,
+                        '/reset-password',
+                        arguments: {
+                          'email': _emailController.text.trim(),
+                        },
+                      );
                     },
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),

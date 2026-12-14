@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 Future<void> showProfileAccountSettingsSheet({
   required BuildContext context,
   required VoidCallback onOpenForgotPassword,
+  VoidCallback? onOpenChangePassword,
   required VoidCallback onCheckUpdate,
 }) {
   return showModalBottomSheet(
@@ -197,7 +198,11 @@ Future<void> showProfileAccountSettingsSheet({
                               trailing: const Icon(Icons.chevron_right),
                               onTap: () {
                                 Navigator.pop(sheetCtx);
-                                onOpenForgotPassword();
+                                if (onOpenChangePassword != null) {
+                                  onOpenChangePassword();
+                                } else {
+                                  onOpenForgotPassword();
+                                }
                               },
                             ),
                             const Divider(height: 1, indent: 16, endIndent: 16),

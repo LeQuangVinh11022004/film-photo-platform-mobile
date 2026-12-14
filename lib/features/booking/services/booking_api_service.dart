@@ -352,6 +352,173 @@ class BookingApiService {
     return (detail: matched, siblings: siblings);
   }
 
+  /// Tìm kiếm & lọc danh sách Studio / Phòng tối (GET /api/photographer/spaces/search)
+  Future<PagedResponseDTO<PhotographerSpaceDetailResponseDTO>?> searchSpaces({
+    String? spaceType,
+    String? keyword,
+    String? city,
+    String? district,
+    double? minHourlyRate,
+    double? maxHourlyRate,
+    int? minCapacity,
+    String? styleOrProcess,
+    String? sortBy,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final params = <String, String>{
+        'page': page.toString(),
+        'pageSize': pageSize.toString(),
+      };
+      if (spaceType != null && spaceType.trim().isNotEmpty) {
+        params['spaceType'] = spaceType.trim().toUpperCase();
+      }
+      if (keyword != null && keyword.trim().isNotEmpty) {
+        params['keyword'] = keyword.trim();
+      }
+      if (city != null && city.trim().isNotEmpty) {
+        params['city'] = city.trim();
+      }
+      if (district != null && district.trim().isNotEmpty) {
+        params['district'] = district.trim();
+      }
+      if (minHourlyRate != null) {
+        params['minHourlyRate'] = minHourlyRate.toString();
+      }
+      if (maxHourlyRate != null) {
+        params['maxHourlyRate'] = maxHourlyRate.toString();
+      }
+      if (minCapacity != null) {
+        params['minCapacity'] = minCapacity.toString();
+      }
+      if (styleOrProcess != null && styleOrProcess.trim().isNotEmpty) {
+        params['styleOrProcess'] = styleOrProcess.trim();
+      }
+      if (sortBy != null && sortBy.trim().isNotEmpty) {
+        params['sortBy'] = sortBy.trim();
+      }
+      final queryString = Uri(queryParameters: params).query;
+      final response = await _apiClient.get(
+        '/api/photographer/spaces/search?$queryString',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        final pageDto =
+            PagedResponseDTO<PhotographerSpaceDetailResponseDTO>.fromJson(
+          json,
+          PhotographerSpaceDetailResponseDTO.fromJson,
+        );
+        for (final s in pageDto.items) {
+          if (s.reviewCount > 0 && s.averageRating > 0) {
+            updateCachedSpaceRating(
+              s.spaceId,
+              s.averageRating,
+              reviewCount: s.reviewCount,
+            );
+          }
+        }
+        return pageDto;
+      }
+      if (kDebugMode) {
+        print('searchSpaces failed (${response.statusCode}): ${response.body}');
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('searchSpaces API Error: $e');
+      return null;
+    }
+  }
+
+  /// Lấy chi tiết một Studio theo ID (GET /api/photographer/studios/{studioId})
+  Future<PhotographerSpaceDetailResponseDTO?> getStudioDetail(
+    String studioId,
+  ) async {
+    final id = studioId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final response = await _apiClient.get('/api/photographer/studios/$id');
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        final dto = PhotographerSpaceDetailResponseDTO.fromJson(json);
+        if (dto.reviewCount > 0 && dto.averageRating > 0) {
+          updateCachedSpaceRating(
+            dto.spaceId,
+            dto.averageRating,
+            reviewCount: dto.reviewCount,
+          );
+        }
+        return dto;
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getStudioDetail API Error: $e');
+      return null;
+    }
+  }
+
+  /// Lấy chi tiết một Phòng tối theo ID (GET /api/photographer/darkrooms/{darkroomId})
+  Future<PhotographerSpaceDetailResponseDTO?> getDarkroomDetail(
+    String darkroomId,
+  ) async {
+    final id = darkroomId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final response = await _apiClient.get('/api/photographer/darkrooms/$id');
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        final dto = PhotographerSpaceDetailResponseDTO.fromJson(json);
+        if (dto.reviewCount > 0 && dto.averageRating > 0) {
+          updateCachedSpaceRating(
+            dto.spaceId,
+            dto.averageRating,
+            reviewCount: dto.reviewCount,
+          );
+        }
+        return dto;
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getDarkroomDetail API Error: $e');
+      return null;
+    }
+  }
+
+  /// So sánh từ 2 đến 4 không gian cùng loại (GET /api/photographer/spaces/compare)
+  Future<PhotographerSpaceCompareResponseDTO?> compareSpaces({
+    required String spaceType,
+    required List<String> ids,
+  }) async {
+    final normalizedType = spaceType.trim().toUpperCase();
+    final distinctIds = ids
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    if (distinctIds.length < 2 || distinctIds.length > 4) return null;
+    try {
+      final idParams = distinctIds
+          .map((id) => 'ids=${Uri.encodeQueryComponent(id)}')
+          .join('&');
+      final response = await _apiClient.get(
+        '/api/photographer/spaces/compare?spaceType=${Uri.encodeQueryComponent(normalizedType)}&$idParams',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return PhotographerSpaceCompareResponseDTO.fromJson(json);
+      }
+      if (kDebugMode) {
+        print(
+          'compareSpaces failed (${response.statusCode}): ${response.body}',
+        );
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('compareSpaces API Error: $e');
+      return null;
+    }
+  }
+
   /// Tìm thông tin Space cha (Studio / Darkroom) theo `spaceId` từ API.
   Future<BookingItem?> getSpaceById({
     required String spaceId,
@@ -361,6 +528,27 @@ class BookingApiService {
     if (normalizedId.isEmpty) return null;
 
     final upperType = (spaceType ?? '').trim().toUpperCase();
+    if (upperType == 'DARKROOM') {
+      final detail = await getDarkroomDetail(spaceId);
+      if (detail != null && detail.spaceId.trim().isNotEmpty) {
+        return detail.toBookingItem();
+      }
+    } else if (upperType == 'STUDIO') {
+      final detail = await getStudioDetail(spaceId);
+      if (detail != null && detail.spaceId.trim().isNotEmpty) {
+        return detail.toBookingItem();
+      }
+    } else {
+      final studioDetail = await getStudioDetail(spaceId);
+      if (studioDetail != null && studioDetail.spaceId.trim().isNotEmpty) {
+        return studioDetail.toBookingItem();
+      }
+      final darkroomDetail = await getDarkroomDetail(spaceId);
+      if (darkroomDetail != null && darkroomDetail.spaceId.trim().isNotEmpty) {
+        return darkroomDetail.toBookingItem();
+      }
+    }
+
     final List<ResourceItemResponseDTO> candidates = [];
 
     if (upperType == 'DARKROOM') {
@@ -501,6 +689,80 @@ class BookingApiService {
     } catch (e) {
       if (kDebugMode) print('getServicePackages API Error: $e');
       rethrow;
+    }
+  }
+
+  /// Lấy chi tiết một Gói dịch vụ Combo theo ID (GET /api/photographer/service-packages/{packageId})
+  Future<PhotographerServicePackageResponseDTO?> getServicePackageDetail(
+    String packageId,
+  ) async {
+    final id = packageId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final response = await _apiClient.get(
+        '/api/photographer/service-packages/$id',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return PhotographerServicePackageResponseDTO.fromJson(json);
+      }
+      if (kDebugMode) {
+        print(
+          'getServicePackageDetail failed (${response.statusCode}): ${response.body}',
+        );
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getServicePackageDetail API Error: $e');
+      return null;
+    }
+  }
+
+  /// Tùy chỉnh thiết bị/hóa chất trong Gói Subscription đã mua
+  /// (PUT /api/photographer/package-subscriptions/{subscriptionId}/items)
+  Future<Map<String, dynamic>> customizePackageSubscription({
+    required String subscriptionId,
+    required PhotographerCustomizeSubscriptionRequestDTO request,
+  }) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/photographer/package-subscriptions/${subscriptionId.trim()}/items',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        final updated = PhotographerPackageSubscriptionResponseDTO.fromJson(
+          json,
+        );
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.packages,
+          DataSyncTopic.profile,
+        });
+        return {
+          'success': true,
+          'subscription': updated,
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể cập nhật cấu hình gói dịch vụ (Mã lỗi: ${response.statusCode}).',
+            'Unable to customize package subscription (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('customizePackageSubscription API Error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi tùy chỉnh gói dịch vụ: $e',
+          'Connection error while customizing package subscription: $e',
+        ),
+      };
     }
   }
 

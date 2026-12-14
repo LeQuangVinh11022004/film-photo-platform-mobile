@@ -73,8 +73,8 @@ void main() {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: ForgotPasswordScreen(),
     ));
-    await tester.ensureVisible(find.text('Gửi liên kết khôi phục'));
-    await tester.tap(find.text('Gửi liên kết khôi phục'));
+    await tester.ensureVisible(find.text('Gửi mã OTP khôi phục'));
+    await tester.tap(find.text('Gửi mã OTP khôi phục'));
     await tester.pump();
     expect(find.text('Vui lòng nhập Email'), findsOneWidget);
     expect(find.byType(ResetPasswordScreen), findsNothing);
@@ -102,8 +102,8 @@ void main() {
       localizationsDelegates: delegates,
       home: ForgotPasswordScreen(),
     ));
-    await tester.ensureVisible(find.text('Send reset link'));
-    await tester.tap(find.text('Send reset link'));
+    await tester.ensureVisible(find.text('Send reset OTP'));
+    await tester.tap(find.text('Send reset OTP'));
     await tester.pump();
     expect(find.text('Please enter your email'), findsOneWidget);
 
@@ -116,7 +116,8 @@ void main() {
     await tester.ensureVisible(find.text('Update password'));
     await tester.tap(find.text('Update password'));
     await tester.pump();
-    expect(find.text('Please enter your reset token'), findsOneWidget);
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter your reset OTP'), findsOneWidget);
     expect(find.text('Please enter your new password'), findsOneWidget);
   });
 
