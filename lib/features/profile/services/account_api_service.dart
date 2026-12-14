@@ -42,7 +42,108 @@ class AccountProfileResponseDTO {
   }
 }
 
-/// Service gọi API hồ sơ tài khoản & ảnh đại diện (/api/account/me)
+class PhotographerProfileResponseDTO {
+  final String userId;
+  final String fullName;
+  final String username;
+  final String email;
+  final String? phone;
+  final String avatarUrl;
+  final String? bio;
+  final String? location;
+  final dynamic preferences;
+  final String status;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const PhotographerProfileResponseDTO({
+    required this.userId,
+    required this.fullName,
+    required this.username,
+    required this.email,
+    this.phone,
+    required this.avatarUrl,
+    this.bio,
+    this.location,
+    this.preferences,
+    this.status = '',
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory PhotographerProfileResponseDTO.fromJson(Map<String, dynamic> json) {
+    return PhotographerProfileResponseDTO(
+      userId: json['userId']?.toString() ?? '',
+      fullName: json['fullName']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      phone: json['phone']?.toString(),
+      avatarUrl: json['avatarUrl']?.toString() ?? '',
+      bio: json['bio']?.toString(),
+      location: json['location']?.toString(),
+      preferences: json['preferences'],
+      status: json['status']?.toString() ?? '',
+      createdAt: TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()),
+      updatedAt: TimezoneUtils.parseUtcIsoDate(json['updatedAt']?.toString()),
+    );
+  }
+
+  AccountProfileResponseDTO toAccountProfile() => AccountProfileResponseDTO(
+        userId: userId,
+        fullName: fullName,
+        username: username,
+        email: email,
+        role: 'PHOTOGRAPHER',
+        avatarUrl: avatarUrl,
+        updatedAt: updatedAt,
+      );
+}
+
+class PhotographerProfileUpdateRequestDTO {
+  final String fullName;
+  final String username;
+  final String? phone;
+  final String? bio;
+  final String? location;
+  final dynamic preferences;
+
+  const PhotographerProfileUpdateRequestDTO({
+    required this.fullName,
+    required this.username,
+    this.phone,
+    this.bio,
+    this.location,
+    this.preferences,
+  });
+
+  Map<String, dynamic> toJson() {
+    final map = <String, dynamic>{
+      'fullName': fullName.trim(),
+      'username': username.trim(),
+    };
+    if (phone != null && phone!.trim().isNotEmpty) {
+      map['phone'] = phone!.trim();
+    } else {
+      map['phone'] = null;
+    }
+    if (bio != null && bio!.trim().isNotEmpty) {
+      map['bio'] = bio!.trim();
+    } else {
+      map['bio'] = null;
+    }
+    if (location != null && location!.trim().isNotEmpty) {
+      map['location'] = location!.trim();
+    } else {
+      map['location'] = null;
+    }
+    if (preferences != null) {
+      map['preferences'] = preferences;
+    }
+    return map;
+  }
+}
+
+/// Service gọi API hồ sơ tài khoản & ảnh đại diện (/api/account/me & /api/photographer/profile)
 /// Hỗ trợ cả PHOTOGRAPHER và EXPERT.
 class AccountApiService {
   static final AccountApiService _instance = AccountApiService._internal();
@@ -50,6 +151,140 @@ class AccountApiService {
   AccountApiService._internal();
 
   final ApiClient _apiClient = ApiClient();
+
+  bool get _isCurrentUserPhotographer {
+    final role = (AuthService().currentUser?.role ?? '').trim().toUpperCase();
+    return role == 'PHOTOGRAPHER';
+  }
+
+  /// GET /api/photographer/profile
+  Future<PhotographerProfileResponseDTO?> getPhotographerProfile() async {
+    try {
+      final response = await _apiClient.get('/api/photographer/profile');
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          final profile = PhotographerProfileResponseDTO.fromJson(decoded);
+          await AuthService().syncCurrentUserProfile(
+            fullName: profile.fullName,
+            username: profile.username,
+            email: profile.email,
+            avatarUrl: profile.avatarUrl,
+          );
+          return profile;
+        }
+      }
+      if (kDebugMode) {
+        print(
+          'getPhotographerProfile failed (${response.statusCode}): ${response.body}',
+        );
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getPhotographerProfile error: $e');
+      return null;
+    }
+  }
+
+  /// PUT /api/photographer/profile
+  Future<Map<String, dynamic>> updatePhotographerProfile(
+    PhotographerProfileUpdateRequestDTO request,
+  ) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/photographer/profile',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        final profile = PhotographerProfileResponseDTO.fromJson(json);
+        await AuthService().syncCurrentUserProfile(
+          fullName: profile.fullName,
+          username: profile.username,
+          email: profile.email,
+          avatarUrl: profile.avatarUrl,
+        );
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.profile,
+          DataSyncTopic.community,
+        });
+        return {
+          'success': true,
+          'profile': profile,
+        };
+      }
+      if (response.statusCode == 409) {
+        return {
+          'success': false,
+          'conflict': true,
+          'message': ApiClient.extractErrorMessage(
+            response,
+            fallback: appTr(
+              'Tên đăng nhập này đã được sử dụng.',
+              'This username is already taken.',
+            ),
+          ),
+        };
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể cập nhật thông tin hồ sơ (Mã lỗi: ${response.statusCode}).',
+            'Unable to update profile (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('updatePhotographerProfile error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật hồ sơ: $e',
+          'Connection error while updating profile: $e',
+        ),
+      };
+    }
+  }
+
+  /// PUT /api/photographer/profile/password
+  Future<Map<String, dynamic>> changePhotographerPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/photographer/profile/password',
+        body: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        return {'success': true};
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Mật khẩu hiện tại không đúng hoặc mật khẩu mới không hợp lệ.',
+            'Current password is incorrect or new password is invalid.',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('changePhotographerPassword error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi đổi mật khẩu: $e',
+          'Connection error while changing password: $e',
+        ),
+      };
+    }
+  }
 
   /// GET /api/account/me
   Future<AccountProfileResponseDTO?> getMyProfile() async {
@@ -77,8 +312,12 @@ class AccountApiService {
     }
   }
 
-  /// POST /api/account/me/avatar (multipart/form-data, field "file")
-  Future<Map<String, dynamic>> uploadAvatar(XFile file) async {
+  /// POST /api/photographer/profile/avatar (cho PHOTOGRAPHER)
+  /// hoặc POST /api/account/me/avatar (cho EXPERT / chung)
+  Future<Map<String, dynamic>> uploadAvatar(
+    XFile file, {
+    bool? usePhotographerEndpoint,
+  }) async {
     try {
       Uint8List uploadBytes;
       String uploadFilename;
@@ -120,10 +359,15 @@ class AccountApiService {
         };
       }
 
+      final isPhotographer =
+          usePhotographerEndpoint ?? _isCurrentUserPhotographer;
+      final endpointPath = isPhotographer
+          ? '/api/photographer/profile/avatar'
+          : '/api/account/me/avatar';
       final baseUrl = _apiClient.baseUrl.replaceFirst(RegExp(r'/+$'), '');
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('$baseUrl/api/account/me/avatar'),
+        Uri.parse('$baseUrl$endpointPath'),
       )..files.add(
           http.MultipartFile.fromBytes(
             'file',
@@ -151,9 +395,15 @@ class AccountApiService {
       }
 
       if (response.statusCode == 200 && json.isNotEmpty) {
-        final profile = AccountProfileResponseDTO.fromJson(json);
+        final photographerProfile = isPhotographer
+            ? PhotographerProfileResponseDTO.fromJson(json)
+            : null;
+        final profile = photographerProfile != null
+            ? photographerProfile.toAccountProfile()
+            : AccountProfileResponseDTO.fromJson(json);
         await AuthService().syncCurrentUserProfile(
           fullName: profile.fullName,
+          username: profile.username,
           email: profile.email,
           avatarUrl: profile.avatarUrl,
         );
@@ -164,6 +414,7 @@ class AccountApiService {
         return {
           'success': true,
           'profile': profile,
+          'photographerProfile': photographerProfile,
         };
       }
 
@@ -187,10 +438,18 @@ class AccountApiService {
     }
   }
 
-  /// DELETE /api/account/me/avatar
-  Future<Map<String, dynamic>> deleteAvatar() async {
+  /// DELETE /api/photographer/profile/avatar (cho PHOTOGRAPHER)
+  /// hoặc DELETE /api/account/me/avatar (cho EXPERT / chung)
+  Future<Map<String, dynamic>> deleteAvatar({
+    bool? usePhotographerEndpoint,
+  }) async {
     try {
-      final response = await _apiClient.delete('/api/account/me/avatar');
+      final isPhotographer =
+          usePhotographerEndpoint ?? _isCurrentUserPhotographer;
+      final endpointPath = isPhotographer
+          ? '/api/photographer/profile/avatar'
+          : '/api/account/me/avatar';
+      final response = await _apiClient.delete(endpointPath);
       if (response.statusCode == 204 || response.statusCode == 200) {
         await AuthService().syncCurrentUserProfile(avatarUrl: '');
         AppDataSyncService().notifyChanged(const {

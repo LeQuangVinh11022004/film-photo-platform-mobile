@@ -6,9 +6,18 @@ import '../../../core/theme/app_colors.dart';
 Future<void> showProfileEditSheet({
   required BuildContext context,
   required String initialName,
+  String initialUsername = '',
   required String initialPhone,
+  String initialLocation = '',
   required String initialBio,
-  required void Function(String name, String phone, String bio) onSave,
+  bool showPhotographerFields = false,
+  required Future<String?> Function(
+    String name,
+    String username,
+    String phone,
+    String location,
+    String bio,
+  ) onSave,
 }) {
   return showModalBottomSheet(
     context: context,
@@ -18,8 +27,11 @@ Future<void> showProfileEditSheet({
     ),
     builder: (_) => _ProfileEditSheetContent(
       initialName: initialName,
+      initialUsername: initialUsername,
       initialPhone: initialPhone,
+      initialLocation: initialLocation,
       initialBio: initialBio,
+      showPhotographerFields: showPhotographerFields,
       onSave: onSave,
     ),
   );
@@ -27,14 +39,26 @@ Future<void> showProfileEditSheet({
 
 class _ProfileEditSheetContent extends StatefulWidget {
   final String initialName;
+  final String initialUsername;
   final String initialPhone;
+  final String initialLocation;
   final String initialBio;
-  final void Function(String name, String phone, String bio) onSave;
+  final bool showPhotographerFields;
+  final Future<String?> Function(
+    String name,
+    String username,
+    String phone,
+    String location,
+    String bio,
+  ) onSave;
 
   const _ProfileEditSheetContent({
     required this.initialName,
+    required this.initialUsername,
     required this.initialPhone,
+    required this.initialLocation,
     required this.initialBio,
+    required this.showPhotographerFields,
     required this.onSave,
   });
 
@@ -45,21 +69,29 @@ class _ProfileEditSheetContent extends StatefulWidget {
 
 class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
   late final TextEditingController _nameController;
+  late final TextEditingController _usernameController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _locationController;
   late final TextEditingController _bioController;
+  bool _isSaving = false;
+  String? _errorText;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.initialName);
+    _usernameController = TextEditingController(text: widget.initialUsername);
     _phoneController = TextEditingController(text: widget.initialPhone);
+    _locationController = TextEditingController(text: widget.initialLocation);
     _bioController = TextEditingController(text: widget.initialBio);
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _phoneController.dispose();
+    _locationController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -76,6 +108,58 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
         ),
       ),
     );
+  }
+
+  Future<void> _submit() async {
+    final trimmedName = _nameController.text.trim();
+    final trimmedUsername = _usernameController.text.trim();
+
+    if (trimmedName.isEmpty) {
+      setState(() {
+        _errorText = context.tr(
+          'Họ và tên không được để trống.',
+          'Full name cannot be empty.',
+        );
+      });
+      return;
+    }
+
+    if (widget.showPhotographerFields) {
+      if (trimmedUsername.isEmpty ||
+          trimmedUsername.length > 50 ||
+          trimmedUsername.contains(RegExp(r'\s'))) {
+        setState(() {
+          _errorText = context.tr(
+            'Tên đăng nhập không được để trống, không chứa khoảng trắng và tối đa 50 ký tự.',
+            'Username is required, must not contain spaces, and must be at most 50 characters.',
+          );
+        });
+        return;
+      }
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorText = null;
+    });
+
+    final err = await widget.onSave(
+      trimmedName,
+      trimmedUsername,
+      _phoneController.text.trim(),
+      _locationController.text.trim(),
+      _bioController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (err == null) {
+      Navigator.pop(context);
+    } else {
+      setState(() {
+        _isSaving = false;
+        _errorText = err;
+      });
+    }
   }
 
   @override
@@ -119,7 +203,26 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 color: context.textColor,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            if (_errorText != null) ...[
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
             _buildInputLabel(context, context.tr('Họ và tên', 'Full name')),
             TextField(
               controller: _nameController,
@@ -137,6 +240,32 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
+            if (widget.showPhotographerFields) ...[
+              const SizedBox(height: 16),
+              _buildInputLabel(
+                context,
+                context.tr('Tên đăng nhập', 'Username'),
+              ),
+              TextField(
+                controller: _usernameController,
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'Nhập tên đăng nhập',
+                    'Enter username',
+                  ),
+                  filled: true,
+                  fillColor: context.inputColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             _buildInputLabel(
               context,
@@ -144,6 +273,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
             ),
             TextField(
               controller: _phoneController,
+              keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 hintText: context.tr(
                   'Nhập số điện thoại',
@@ -161,6 +291,32 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
+            if (widget.showPhotographerFields) ...[
+              const SizedBox(height: 16),
+              _buildInputLabel(
+                context,
+                context.tr('Khu vực / Địa chỉ', 'Location'),
+              ),
+              TextField(
+                controller: _locationController,
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'VD: Hồ Chí Minh, Việt Nam',
+                    'e.g. Ho Chi Minh City, Vietnam',
+                  ),
+                  filled: true,
+                  fillColor: context.inputColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             _buildInputLabel(
               context,
@@ -186,30 +342,9 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 28),
             ElevatedButton(
-              onPressed: () {
-                final trimmedName = _nameController.text.trim();
-                if (trimmedName.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        context.tr(
-                          'Họ và tên không được để trống.',
-                          'Full name cannot be empty.',
-                        ),
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                widget.onSave(
-                  trimmedName,
-                  _phoneController.text.trim(),
-                  _bioController.text.trim(),
-                );
-                Navigator.pop(context);
-              },
+              onPressed: _isSaving ? null : _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: context.accentColor,
                 minimumSize: const Size(double.infinity, 56),
@@ -218,14 +353,23 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
                 elevation: 0,
               ),
-              child: Text(
-                context.tr('Lưu Thay Đổi', 'Save Changes'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      context.tr('Lưu Thay Đổi', 'Save Changes'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
             ),
             const SizedBox(height: 24),
           ],

@@ -93,8 +93,10 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
         _isInitialized = true;
         if (_item.category == BookingCategory.studio) {
           FavoriteService().syncFavoriteStudioIds();
+          _refreshSpaceDetailSilently();
         } else if (_item.category == BookingCategory.darkroom) {
           FavoriteService().syncFavoriteDarkroomIds();
+          _refreshSpaceDetailSilently();
         }
         _loadSpaceReviewsAndBookings();
       }
@@ -193,6 +195,33 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
     }
   }
 
+  Future<void> _refreshSpaceDetailSilently() async {
+    final spaceId = _resolvedSpaceId;
+    if (spaceId.length < 32) return;
+    try {
+      final detail = _item.category == BookingCategory.darkroom
+          ? await _bookingApiService.getDarkroomDetail(spaceId)
+          : await _bookingApiService.getStudioDetail(spaceId);
+      if (detail != null && mounted) {
+        final updated = detail.toBookingItem();
+        updated.isFavorite =
+            detail.isFavorited ||
+            FavoriteService().isFavorite(
+              updated.id,
+              category: _item.category,
+            );
+        setState(() {
+          _item = updated.copyWith(
+            rating: detail.reviewCount > 0 ? detail.averageRating : _item.rating,
+            reviewCount: detail.reviewCount > 0
+                ? detail.reviewCount
+                : _item.reviewCount,
+          );
+        });
+      }
+    } catch (_) {}
+  }
+
   Future<void> _handleRefresh() async {
     final spaceId = _resolvedSpaceId;
     if (spaceId.length < 32) return;
@@ -200,6 +229,27 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
     Future<void> refreshSpaceInfo() async {
       try {
         if (_item.category == BookingCategory.studio) {
+          final detail = await _bookingApiService.getStudioDetail(spaceId);
+          if (detail != null && mounted) {
+            final updated = detail.toBookingItem();
+            updated.isFavorite =
+                detail.isFavorited ||
+                FavoriteService().isFavorite(
+                  updated.id,
+                  category: BookingCategory.studio,
+                );
+            setState(() {
+              _item = updated.copyWith(
+                rating: detail.reviewCount > 0
+                    ? detail.averageRating
+                    : _item.rating,
+                reviewCount: detail.reviewCount > 0
+                    ? detail.reviewCount
+                    : _item.reviewCount,
+              );
+            });
+            return;
+          }
           final studios = await _bookingApiService.getStudios();
           final matched = studios.where(
             (s) => s.resourceId.toLowerCase() == spaceId.toLowerCase(),
@@ -218,6 +268,27 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
             });
           }
         } else if (_item.category == BookingCategory.darkroom) {
+          final detail = await _bookingApiService.getDarkroomDetail(spaceId);
+          if (detail != null && mounted) {
+            final updated = detail.toBookingItem();
+            updated.isFavorite =
+                detail.isFavorited ||
+                FavoriteService().isFavorite(
+                  updated.id,
+                  category: BookingCategory.darkroom,
+                );
+            setState(() {
+              _item = updated.copyWith(
+                rating: detail.reviewCount > 0
+                    ? detail.averageRating
+                    : _item.rating,
+                reviewCount: detail.reviewCount > 0
+                    ? detail.reviewCount
+                    : _item.reviewCount,
+              );
+            });
+            return;
+          }
           final darkrooms = await _bookingApiService.getDarkrooms();
           final matched = darkrooms.where(
             (d) => d.resourceId.toLowerCase() == spaceId.toLowerCase(),

@@ -266,4 +266,49 @@ class PaymentApiService {
       return null;
     }
   }
+
+  /// GET /api/photographer/payments?status=&transactionType=&bookingId=&page=1&pageSize=20
+  /// Lấy lịch sử thanh toán (đặt cọc, mua gói, hoàn tiền...) của Photographer hiện tại
+  Future<PagedResponseDTO<PhotographerPaymentHistoryResponseDTO>?>
+      getMyPayments({
+    String? status,
+    String? transactionType,
+    String? bookingId,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final params = <String, String>{
+        'page': page.toString(),
+        'pageSize': pageSize.toString(),
+      };
+      if (status != null && status.trim().isNotEmpty) {
+        params['status'] = status.trim().toUpperCase();
+      }
+      if (transactionType != null && transactionType.trim().isNotEmpty) {
+        params['transactionType'] = transactionType.trim().toUpperCase();
+      }
+      if (bookingId != null && bookingId.trim().isNotEmpty) {
+        params['bookingId'] = bookingId.trim();
+      }
+      final queryString = Uri(queryParameters: params).query;
+      final response = await ApiClient().get(
+        '/api/photographer/payments?$queryString',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return PagedResponseDTO<PhotographerPaymentHistoryResponseDTO>.fromJson(
+          json,
+          PhotographerPaymentHistoryResponseDTO.fromJson,
+        );
+      }
+      _paymentApiLog(
+        'getMyPayments failed (${response.statusCode}): ${response.body}',
+      );
+      return null;
+    } catch (e, stackTrace) {
+      _paymentApiLog('getMyPayments error: $e\n$stackTrace');
+      return null;
+    }
+  }
 }

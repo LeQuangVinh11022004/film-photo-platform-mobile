@@ -6,8 +6,10 @@ class ProfileSettingsMenu extends StatelessWidget {
   final bool isExpertRole;
   final VoidCallback onEditProfile;
   final VoidCallback onBookingHistory;
+  final VoidCallback? onPaymentHistory;
   final VoidCallback onServicePackages;
   final VoidCallback onSavedList;
+  final VoidCallback? onDigitalCollections;
   final VoidCallback onMyPosts;
   final VoidCallback onAccountSettings;
   final VoidCallback onLogout;
@@ -17,8 +19,10 @@ class ProfileSettingsMenu extends StatelessWidget {
     required this.isExpertRole,
     required this.onEditProfile,
     required this.onBookingHistory,
+    this.onPaymentHistory,
     required this.onServicePackages,
     required this.onSavedList,
+    this.onDigitalCollections,
     required this.onMyPosts,
     required this.onAccountSettings,
     required this.onLogout,
@@ -80,6 +84,22 @@ class ProfileSettingsMenu extends StatelessWidget {
                   accentColor: accentColor,
                   onTap: onBookingHistory,
                 ),
+                if (onPaymentHistory != null) ...[
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    endIndent: 20,
+                    color: context.inputColor,
+                  ),
+                  _ProfileTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: context.tr(
+                      'Lịch sử giao dịch & thanh toán',
+                      'Payment & transaction history',
+                    ),
+                    onTap: onPaymentHistory!,
+                  ),
+                ],
                 Divider(
                   height: 1,
                   indent: 60,
@@ -104,6 +124,22 @@ class ProfileSettingsMenu extends StatelessWidget {
                   accentColor: accentColor,
                   onTap: onSavedList,
                 ),
+                if (onDigitalCollections != null) ...[
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    endIndent: 20,
+                    color: context.inputColor,
+                  ),
+                  _ProfileTile(
+                    icon: Icons.photo_library_outlined,
+                    title: context.tr(
+                      'Album ảnh film số hóa',
+                      'Digitized film albums',
+                    ),
+                    onTap: onDigitalCollections!,
+                  ),
+                ],
               ],
               Divider(
                 height: 1,

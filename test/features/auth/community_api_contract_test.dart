@@ -223,13 +223,15 @@ void main() {
     expect(requests.last.body, {'email': 'film@example.test'});
 
     final reset = await AuthService().resetPassword(
-      token: 'https://app.example.test/reset?token=jwt.reset.token',
+      email: 'film@example.test',
+      otp: '482915',
       newPassword: 'newPassword123',
     );
     expect(reset['success'], isTrue);
     expect(requests.last.path, '/api/auth/reset-password');
     expect(requests.last.body, {
-      'token': 'jwt.reset.token',
+      'email': 'film@example.test',
+      'otp': '482915',
       'newPassword': 'newPassword123',
     });
 

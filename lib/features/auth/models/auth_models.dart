@@ -25,19 +25,29 @@ String? validateEmailAddress(String? value) {
   return null;
 }
 
-/// Trích xuất token đặt lại mật khẩu từ chuỗi người dùng nhập (chấp nhận cả URL đầy đủ từ email lẫn chuỗi token thuần).
-String extractPasswordResetToken(String raw) {
+/// Trích xuất mã OTP 6 chữ số từ chuỗi người dùng nhập.
+String extractPasswordResetOtp(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) return '';
-  final uri = Uri.tryParse(trimmed);
-  if (uri != null && uri.queryParameters['token'] != null) {
-    return uri.queryParameters['token']!.trim();
-  }
-  final match = RegExp(r'[?&]token=([^&\s]+)').firstMatch(trimmed);
-  if (match != null && match.group(1) != null) {
-    return Uri.decodeComponent(match.group(1)!.trim());
+  final digitsOnly = RegExp(r'\b(\d{6})\b').firstMatch(trimmed);
+  if (digitsOnly != null && digitsOnly.group(1) != null) {
+    return digitsOnly.group(1)!;
   }
   return trimmed;
+}
+
+String? validatePasswordResetOtp(String? value) {
+  final otp = (value ?? '').trim();
+  if (otp.isEmpty) {
+    return appTr('Vui lòng nhập mã OTP', 'Please enter the OTP code');
+  }
+  if (!RegExp(r'^\d{6}$').hasMatch(otp)) {
+    return appTr(
+      'Mã OTP phải gồm đúng 6 chữ số',
+      'OTP code must be exactly 6 digits',
+    );
+  }
+  return null;
 }
 
 class LoginRequest {
@@ -52,6 +62,14 @@ class LoginRequest {
       };
 }
 
+class GoogleLoginRequest {
+  final String idToken;
+
+  const GoogleLoginRequest({required this.idToken});
+
+  Map<String, dynamic> toJson() => {'idToken': idToken};
+}
+
 class ForgotPasswordRequest {
   final String email;
 
@@ -61,16 +79,19 @@ class ForgotPasswordRequest {
 }
 
 class ResetPasswordRequest {
-  final String token;
+  final String email;
+  final String otp;
   final String newPassword;
 
   const ResetPasswordRequest({
-    required this.token,
+    required this.email,
+    required this.otp,
     required this.newPassword,
   });
 
   Map<String, dynamic> toJson() => {
-        'token': token,
+        'email': email,
+        'otp': otp,
         'newPassword': newPassword,
       };
 }

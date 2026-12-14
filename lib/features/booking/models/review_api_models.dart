@@ -140,3 +140,20 @@ class SpaceReviewWriteRequestDTO {
     return map;
   }
 }
+
+class PhotographerReviewUpdateRequestDTO {
+  final int rating; // 1 to 5
+  final String? comment;
+
+  const PhotographerReviewUpdateRequestDTO({
+    required this.rating,
+    this.comment,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'rating': rating,
+        'comment': (comment != null && comment!.trim().isNotEmpty)
+            ? comment!.trim()
+            : null,
+      };
+}

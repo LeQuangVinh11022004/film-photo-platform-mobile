@@ -257,10 +257,10 @@ class BookingItem {
     final variant = dto.variant?.trim() ?? '';
     const fallbackImg =
         'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';
-    final resolvedImage =
-        (dto.imageUrl != null && dto.imageUrl!.trim().isNotEmpty)
-            ? dto.imageUrl!.trim()
-            : fallbackImg;
+    final allImages = dto.allImageUrls;
+    final resolvedImage = allImages.isNotEmpty ? allImages.first : fallbackImg;
+    final resolvedPreviews =
+        allImages.isNotEmpty ? allImages : <String>[resolvedImage];
 
     return BookingItem(
       id: dto.equipmentId,
@@ -283,9 +283,10 @@ class BookingItem {
       amenities: [
         if (dto.category.isNotEmpty) dto.category,
         if (variant.isNotEmpty) variant,
-        appTr('Số lượng: ${dto.quantityTotal}', 'Quantity: ${dto.quantityTotal}'),
+        if (dto.quantityTotal != null)
+          appTr('Số lượng: ${dto.quantityTotal}', 'Quantity: ${dto.quantityTotal}'),
       ],
-      previewImages: [resolvedImage],
+      previewImages: resolvedPreviews,
       parentSpaceId: dto.spaceId.isNotEmpty ? dto.spaceId : null,
       parentSpaceType: dto.spaceType.isNotEmpty ? dto.spaceType : null,
       parentSpaceName: spaceName.isNotEmpty ? spaceName : null,

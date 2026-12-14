@@ -23,6 +23,7 @@ import '../widgets/profile_edit_sheet.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/profile_my_posts_sheet.dart';
 import '../widgets/profile_my_reviews_sheet.dart';
+import '../widgets/profile_payment_history_sheet.dart';
 import '../widgets/profile_saved_list_sheet.dart';
 import '../widgets/profile_settings_menu.dart';
 
@@ -44,8 +45,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'Chuyên gia Nhiếp ảnh Film & Phòng tối — hướng dẫn kỹ thuật tráng rọi và đo sáng.';
 
   String _name = _defaultNameVi;
+  String _username = '';
   String _phone = '';
+  String _location = '';
   String _email = '';
+  dynamic _preferences;
   String _roleLabel = _defaultPhotographerRoleVi;
   bool _isExpertRole = false;
   int _totalBookingsCount = 0;
@@ -104,6 +108,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (user.fullName.trim().isNotEmpty) {
         _name = user.fullName.trim();
       }
+      if (user.username.trim().isNotEmpty) {
+        _username = user.username.trim();
+      }
       if (user.email.trim().isNotEmpty) {
         _email = user.email.trim();
       }
@@ -142,11 +149,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadProfileApiStats() async {
     try {
-      final profileFuture = AccountApiService().getMyProfile();
-
       if (_isExpertRole) {
         final results = await Future.wait([
-          profileFuture,
+          AccountApiService().getMyProfile(),
           CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         ]);
         if (!mounted) return;
@@ -157,6 +162,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (accountProfile != null) {
             if (accountProfile.fullName.trim().isNotEmpty) {
               _name = accountProfile.fullName.trim();
+            }
+            if (accountProfile.username.trim().isNotEmpty) {
+              _username = accountProfile.username.trim();
             }
             if (accountProfile.email.trim().isNotEmpty) {
               _email = accountProfile.email.trim();
@@ -179,9 +187,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return <PhotographerPackageSubscriptionResponseDTO>[];
         }),
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
-        BookingApiService().getStudios(),
-        BookingApiService().getDarkrooms(),
-        profileFuture,
+        BookingApiService().searchSpaces(page: 1, pageSize: 100),
+        ReviewApiService().getMyReviews(page: 1, pageSize: 50),
+        AccountApiService().getPhotographerProfile(),
       ]);
       if (!mounted) return;
       final page = results[0] as PagedResponseDTO<BookingResponseDTO>?;
@@ -189,46 +197,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
           results[1] as List<PhotographerPackageSubscriptionResponseDTO>;
       final myPostsPage =
           results[2] as PagedResponseDTO<CommunityPostResponseDTO>?;
-      final studios = results[3] as List<ResourceItemResponseDTO>;
-      final darkrooms = results[4] as List<ResourceItemResponseDTO>;
-      final accountProfile = results[5] as AccountProfileResponseDTO?;
+      final searchedSpaces =
+          results[3] as PagedResponseDTO<PhotographerSpaceDetailResponseDTO>?;
+      final myReviewsPage =
+          results[4] as PagedResponseDTO<SpaceReviewResponseDTO>?;
+      final photographerProfile =
+          results[5] as PhotographerProfileResponseDTO?;
 
-      final List<SpaceReviewResponseDTO> collectedReviews = [];
-      final reviewFutures = <Future<SpaceReviewPageResponseDTO?>>[
-        ...studios.take(5).map((s) => ReviewApiService().getStudioReviews(
-              studioId: s.resourceId,
-              page: 1,
-              pageSize: 20,
-            )),
-        ...darkrooms.take(5).map((d) => ReviewApiService().getDarkroomReviews(
-              darkroomId: d.resourceId,
-              page: 1,
-              pageSize: 20,
-            )),
-      ];
-      final reviewPages = await Future.wait(reviewFutures);
-      for (final revPage in reviewPages) {
-        if (revPage != null) {
-          collectedReviews.addAll(revPage.items);
+      AccountProfileResponseDTO? fallbackProfile;
+      if (photographerProfile == null) {
+        fallbackProfile = await AccountApiService().getMyProfile();
+      }
+
+      final Map<String, BookingItem> spacesMap = {};
+      if (searchedSpaces != null) {
+        for (final s in searchedSpaces.items) {
+          spacesMap[s.spaceId.toLowerCase()] = s.toBookingItem();
         }
       }
 
-      final Map<String, BookingItem> spacesMap = {
-        for (final s in studios) s.resourceId.toLowerCase(): s.toBookingItem(),
-        for (final d in darkrooms) d.resourceId.toLowerCase(): d.toBookingItem(),
-      };
-
       if (!mounted) return;
       setState(() {
-        if (accountProfile != null) {
-          if (accountProfile.fullName.trim().isNotEmpty) {
-            _name = accountProfile.fullName.trim();
+        if (photographerProfile != null) {
+          if (photographerProfile.fullName.trim().isNotEmpty) {
+            _name = photographerProfile.fullName.trim();
           }
-          if (accountProfile.email.trim().isNotEmpty) {
-            _email = accountProfile.email.trim();
+          if (photographerProfile.username.trim().isNotEmpty) {
+            _username = photographerProfile.username.trim();
           }
-          _avatarUrl = accountProfile.avatarUrl.trim().isNotEmpty
-              ? accountProfile.avatarUrl.trim()
+          if (photographerProfile.email.trim().isNotEmpty) {
+            _email = photographerProfile.email.trim();
+          }
+          _phone = photographerProfile.phone?.trim() ?? '';
+          _location = photographerProfile.location?.trim() ?? '';
+          _preferences = photographerProfile.preferences;
+          if (photographerProfile.bio != null &&
+              photographerProfile.bio!.trim().isNotEmpty) {
+            _bio = photographerProfile.bio!.trim();
+          }
+          _avatarUrl = photographerProfile.avatarUrl.trim().isNotEmpty
+              ? photographerProfile.avatarUrl.trim()
+              : _defaultAvatarUrl;
+        } else if (fallbackProfile != null) {
+          if (fallbackProfile.fullName.trim().isNotEmpty) {
+            _name = fallbackProfile.fullName.trim();
+          }
+          if (fallbackProfile.username.trim().isNotEmpty) {
+            _username = fallbackProfile.username.trim();
+          }
+          if (fallbackProfile.email.trim().isNotEmpty) {
+            _email = fallbackProfile.email.trim();
+          }
+          _avatarUrl = fallbackProfile.avatarUrl.trim().isNotEmpty
+              ? fallbackProfile.avatarUrl.trim()
               : _defaultAvatarUrl;
         }
         _loadedSpacesById = spacesMap;
@@ -241,12 +262,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (myPostsPage != null) {
           _loadedMyCommunityPosts = myPostsPage.items;
         }
-        final userId = AuthService().currentUser?.userId.toLowerCase();
-        _loadedSpaceReviews = userId == null || userId.isEmpty
-            ? []
-            : collectedReviews
-                .where((review) => review.customerUserId.toLowerCase() == userId)
-                .toList();
+        if (myReviewsPage != null) {
+          _loadedSpaceReviews = myReviewsPage.items;
+        }
       });
     } catch (e) {
       debugPrint('Không thể tải thông tin hồ sơ: $e');
@@ -413,25 +431,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showProfileEditSheet(
       context: context,
       initialName: _localizedName(context),
+      initialUsername: _username.isNotEmpty
+          ? _username
+          : (AuthService().currentUser?.username ?? ''),
       initialPhone: _phone,
+      initialLocation: _location,
       initialBio: _localizedBio(context),
-      onSave: (name, phone, bio) {
-        setState(() {
-          _name = name;
-          _phone = phone;
-          _bio = bio;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.tr(
-                'Đã cập nhật thông tin thành công!',
-                'Profile updated successfully!',
-              ),
+      showPhotographerFields: !_isExpertRole,
+      onSave: (name, username, phone, location, bio) async {
+        if (!_isExpertRole) {
+          final res = await AccountApiService().updatePhotographerProfile(
+            PhotographerProfileUpdateRequestDTO(
+              fullName: name,
+              username: username,
+              phone: phone,
+              location: location,
+              bio: bio,
+              preferences: _preferences,
             ),
-            backgroundColor: Colors.green,
-          ),
-        );
+          );
+          if (!mounted) return null;
+          if (res['success'] != true) {
+            return res['message']?.toString() ??
+                context.tr(
+                  'Không thể cập nhật thông tin hồ sơ.',
+                  'Unable to update profile.',
+                );
+          }
+          final updated = res['profile'] as PhotographerProfileResponseDTO?;
+          setState(() {
+            _name = updated?.fullName ?? name;
+            _username = updated?.username ?? username;
+            _phone = updated?.phone ?? phone;
+            _location = updated?.location ?? location;
+            _bio = (updated?.bio != null && updated!.bio!.trim().isNotEmpty)
+                ? updated.bio!.trim()
+                : bio;
+          });
+        } else {
+          setState(() {
+            _name = name;
+            _phone = phone;
+            _bio = bio;
+          });
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                context.tr(
+                  'Đã cập nhật thông tin thành công!',
+                  'Profile updated successfully!',
+                ),
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        return null;
       },
     );
   }
@@ -515,11 +572,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showMyReviewsModal() {
+  Future<void> _showMyReviewsModal() async {
+    if (!_isExpertRole) {
+      final refreshed = await ReviewApiService().getMyReviews(
+        page: 1,
+        pageSize: 50,
+      );
+      if (!mounted) return;
+      if (refreshed != null) {
+        setState(() => _loadedSpaceReviews = refreshed.items);
+      }
+    }
     showProfileMyReviewsSheet(
       context: context,
       reviews: _loadedSpaceReviews,
       spacesById: _loadedSpacesById,
+      onReviewsUpdated: (updated) {
+        if (mounted) {
+          setState(() => _loadedSpaceReviews = updated);
+        }
+      },
       onOpenSpaceDetail: (spaceItem) {
         Navigator.pushNamed(
           context,
@@ -530,6 +602,212 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
       },
     );
+  }
+
+  void _showPaymentHistoryModal() {
+    showProfilePaymentHistorySheet(context: context);
+  }
+
+  void _openDigitalCollections() {
+    Navigator.pushNamed(context, '/digital-collections').then((_) {
+      if (mounted) _loadProfileApiStats();
+    });
+  }
+
+  Future<void> _showPhotographerChangePasswordDialog() async {
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    String? errorMsg;
+    bool isSubmitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          backgroundColor: dialogCtx.cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            dialogCtx.tr('Đổi Mật Khẩu Bảo Mật', 'Change Password'),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: dialogCtx.textColor,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (errorMsg != null) ...[
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      errorMsg!,
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+                TextField(
+                  controller: currentCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: dialogCtx.tr(
+                      'Mật khẩu hiện tại',
+                      'Current password',
+                    ),
+                    filled: true,
+                    fillColor: dialogCtx.inputColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: dialogCtx.tr('Mật khẩu mới', 'New password'),
+                    filled: true,
+                    fillColor: dialogCtx.inputColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: dialogCtx.tr(
+                      'Xác nhận mật khẩu mới',
+                      'Confirm new password',
+                    ),
+                    filled: true,
+                    fillColor: dialogCtx.inputColor,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      Navigator.pushNamed(context, '/forgot-password');
+                    },
+                    child: Text(
+                      dialogCtx.tr(
+                        'Quên mật khẩu? Nhận OTP qua Email',
+                        'Forgot password? Get OTP via Email',
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(dialogCtx),
+              child: Text(dialogCtx.tr('Hủy', 'Cancel')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final cur = currentCtrl.text;
+                      final nw = newCtrl.text;
+                      final cf = confirmCtrl.text;
+                      if (cur.isEmpty || nw.length < 6) {
+                        setDialogState(() {
+                          errorMsg = dialogCtx.tr(
+                            'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới tối thiểu 6 ký tự.',
+                            'Please enter current password and a new password of at least 6 characters.',
+                          );
+                        });
+                        return;
+                      }
+                      if (nw != cf) {
+                        setDialogState(() {
+                          errorMsg = dialogCtx.tr(
+                            'Mật khẩu xác nhận không khớp.',
+                            'Passwords do not match.',
+                          );
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        isSubmitting = true;
+                        errorMsg = null;
+                      });
+                      final res = await AccountApiService()
+                          .changePhotographerPassword(
+                        currentPassword: cur,
+                        newPassword: nw,
+                      );
+                      if (!dialogCtx.mounted) return;
+                      if (res['success'] == true) {
+                        Navigator.pop(dialogCtx);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              context.tr(
+                                'Đã đổi mật khẩu thành công!',
+                                'Password changed successfully!',
+                              ),
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      } else {
+                        setDialogState(() {
+                          isSubmitting = false;
+                          errorMsg = res['message']?.toString() ??
+                              dialogCtx.tr(
+                                'Không thể đổi mật khẩu.',
+                                'Unable to change password.',
+                              );
+                        });
+                      }
+                    },
+              child: Text(dialogCtx.tr('Cập nhật', 'Update')),
+            ),
+          ],
+        ),
+      ),
+    );
+    currentCtrl.dispose();
+    newCtrl.dispose();
+    confirmCtrl.dispose();
   }
 
   void _showSavedListModal() {
@@ -550,6 +828,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       onOpenForgotPassword: () =>
           Navigator.pushNamed(context, '/forgot-password'),
+      onOpenChangePassword:
+          !_isExpertRole ? _showPhotographerChangePasswordDialog : null,
       onCheckUpdate: () =>
           AppUpdateService().checkAndPromptUpdate(context, force: true),
     );
@@ -601,8 +881,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 isExpertRole: _isExpertRole,
                 onEditProfile: _showEditProfileModal,
                 onBookingHistory: _showBookingHistoryModal,
+                onPaymentHistory:
+                    !_isExpertRole ? _showPaymentHistoryModal : null,
                 onServicePackages: _openServicePackages,
                 onSavedList: _showSavedListModal,
+                onDigitalCollections:
+                    !_isExpertRole ? _openDigitalCollections : null,
                 onMyPosts: _showMyPostsModal,
                 onAccountSettings: _showAccountSettingsModal,
                 onLogout: () async {

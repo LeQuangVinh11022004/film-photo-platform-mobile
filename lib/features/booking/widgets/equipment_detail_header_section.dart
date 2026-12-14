@@ -175,13 +175,15 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               child: _buildStatCard(
                 context,
                 icon: Icons.inventory_2_outlined,
-                label: context.tr('Số lượng', 'Available quantity'),
+                label: quantityTotal != null
+                    ? context.tr('Số lượng', 'Available quantity')
+                    : context.tr('Tình trạng', 'Availability'),
                 value: quantityTotal != null
                     ? context.tr(
                         '$quantityTotal thiết bị',
                         '$quantityTotal units',
                       )
-                    : context.tr('Đang cập nhật', 'Updating'),
+                    : context.tr('Sẵn sàng cho thuê', 'Ready to rent'),
               ),
             ),
             const SizedBox(width: 12),
