@@ -21,11 +21,30 @@ class BookingItem {
   // Chi tiết kỹ thuật & tiện ích từ API
   final int capacity;
   final String providerName;
+  final int? floorNumber;
+  final bool hasElevator;
+  final int minBookingHours;
+  final double securityDeposit;
+  final double cleaningFee;
   final double lengthM;
   final double widthM;
   final double heightM;
   final String artisticStyle;
   final String supportedProcesses;
+  final bool hasNaturalLight;
+  final bool hasBlackoutCurtains;
+  final String backdropTypes;
+  final int? powerCapacityAmps;
+  final bool hasThreePhasePower;
+  final bool hasMakeupRoom;
+  final String supportedFilmFormats;
+  final bool isTotalLightTight;
+  final String safelightTypes;
+  final int enlargerStationCount;
+  final String waterSupplyDetails;
+  final bool hasTempControlledWater;
+  final String chemicalPolicy;
+  final String safetyEquipment;
   final String lightingConditions;
   final String ventilationDetails;
   final String acousticDetails;
@@ -38,6 +57,7 @@ class BookingItem {
   final String? parentSpaceId;
   final String? parentSpaceType;
   final String? parentSpaceName;
+  final String? equipmentUnitId;
 
   BookingItem({
     required this.id,
@@ -55,11 +75,30 @@ class BookingItem {
     this.isFavorite = false,
     this.capacity = 1,
     this.providerName = '',
+    this.floorNumber,
+    this.hasElevator = false,
+    this.minBookingHours = 1,
+    this.securityDeposit = 0,
+    this.cleaningFee = 0,
     this.lengthM = 0,
     this.widthM = 0,
     this.heightM = 0,
     this.artisticStyle = '',
     this.supportedProcesses = '',
+    this.hasNaturalLight = false,
+    this.hasBlackoutCurtains = false,
+    this.backdropTypes = '',
+    this.powerCapacityAmps,
+    this.hasThreePhasePower = false,
+    this.hasMakeupRoom = false,
+    this.supportedFilmFormats = '',
+    this.isTotalLightTight = false,
+    this.safelightTypes = '',
+    this.enlargerStationCount = 0,
+    this.waterSupplyDetails = '',
+    this.hasTempControlledWater = false,
+    this.chemicalPolicy = '',
+    this.safetyEquipment = '',
     this.lightingConditions = '',
     this.ventilationDetails = '',
     this.acousticDetails = '',
@@ -70,6 +109,7 @@ class BookingItem {
     this.parentSpaceId,
     this.parentSpaceType,
     this.parentSpaceName,
+    this.equipmentUnitId,
   });
 
   String get ratingLabel =>
@@ -100,11 +140,30 @@ class BookingItem {
       isFavorite: isFavorite,
       capacity: capacity,
       providerName: providerName,
+      floorNumber: floorNumber,
+      hasElevator: hasElevator,
+      minBookingHours: minBookingHours,
+      securityDeposit: securityDeposit,
+      cleaningFee: cleaningFee,
       lengthM: lengthM,
       widthM: widthM,
       heightM: heightM,
       artisticStyle: artisticStyle,
       supportedProcesses: supportedProcesses,
+      hasNaturalLight: hasNaturalLight,
+      hasBlackoutCurtains: hasBlackoutCurtains,
+      backdropTypes: backdropTypes,
+      powerCapacityAmps: powerCapacityAmps,
+      hasThreePhasePower: hasThreePhasePower,
+      hasMakeupRoom: hasMakeupRoom,
+      supportedFilmFormats: supportedFilmFormats,
+      isTotalLightTight: isTotalLightTight,
+      safelightTypes: safelightTypes,
+      enlargerStationCount: enlargerStationCount,
+      waterSupplyDetails: waterSupplyDetails,
+      hasTempControlledWater: hasTempControlledWater,
+      chemicalPolicy: chemicalPolicy,
+      safetyEquipment: safetyEquipment,
       lightingConditions: lightingConditions,
       ventilationDetails: ventilationDetails,
       acousticDetails: acousticDetails,
@@ -115,6 +174,7 @@ class BookingItem {
       parentSpaceId: parentSpaceId,
       parentSpaceType: parentSpaceType,
       parentSpaceName: parentSpaceName,
+      equipmentUnitId: equipmentUnitId,
     );
   }
 
@@ -228,11 +288,32 @@ class BookingItem {
       isFavorite: false,
       capacity: (json['capacity'] as num?)?.toInt() ?? 1,
       providerName: json['providerName'] ?? '',
+      floorNumber: (json['floorNumber'] as num?)?.toInt(),
+      hasElevator: json['hasElevator'] == true,
+      minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
+      securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? 0,
+      cleaningFee: (json['cleaningFee'] as num?)?.toDouble() ?? 0,
       lengthM: (details?['lengthM'] as num?)?.toDouble() ?? 0,
       widthM: (details?['widthM'] as num?)?.toDouble() ?? 0,
       heightM: (details?['heightM'] as num?)?.toDouble() ?? 0,
       artisticStyle: details?['artisticStyle']?.toString() ?? '',
       supportedProcesses: details?['supportedProcesses']?.toString() ?? '',
+      hasNaturalLight: details?['hasNaturalLight'] == true,
+      hasBlackoutCurtains: details?['hasBlackoutCurtains'] == true,
+      backdropTypes: details?['backdropTypes']?.toString() ?? '',
+      powerCapacityAmps: (details?['powerCapacityAmps'] as num?)?.toInt(),
+      hasThreePhasePower: details?['hasThreePhasePower'] == true,
+      hasMakeupRoom: details?['hasMakeupRoom'] == true,
+      supportedFilmFormats:
+          details?['supportedFilmFormats']?.toString() ?? '',
+      isTotalLightTight: details?['isTotalLightTight'] == true,
+      safelightTypes: details?['safelightTypes']?.toString() ?? '',
+      enlargerStationCount:
+          (details?['enlargerStationCount'] as num?)?.toInt() ?? 0,
+      waterSupplyDetails: details?['waterSupplyDetails']?.toString() ?? '',
+      hasTempControlledWater: details?['hasTempControlledWater'] == true,
+      chemicalPolicy: details?['chemicalPolicy']?.toString() ?? '',
+      safetyEquipment: details?['safetyEquipment']?.toString() ?? '',
       lightingConditions: details?['lightingConditions']?.toString() ?? '',
       ventilationDetails: details?['ventilationDetails']?.toString() ?? '',
       acousticDetails: details?['acousticDetails']?.toString() ?? '',
@@ -283,13 +364,12 @@ class BookingItem {
       amenities: [
         if (dto.category.isNotEmpty) dto.category,
         if (variant.isNotEmpty) variant,
-        if (dto.quantityTotal != null)
-          appTr('Số lượng: ${dto.quantityTotal}', 'Quantity: ${dto.quantityTotal}'),
       ],
       previewImages: resolvedPreviews,
       parentSpaceId: dto.spaceId.isNotEmpty ? dto.spaceId : null,
       parentSpaceType: dto.spaceType.isNotEmpty ? dto.spaceType : null,
       parentSpaceName: spaceName.isNotEmpty ? spaceName : null,
+      equipmentUnitId: dto.equipmentUnitId,
     );
   }
 }

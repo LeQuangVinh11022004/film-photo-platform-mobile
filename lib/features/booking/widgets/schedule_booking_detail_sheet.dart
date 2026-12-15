@@ -205,17 +205,18 @@ Future<void> showScheduleBookingDetailSheet({
               },
             ),
           ],
-          if (booking.qrCode.isNotEmpty)
-            _DetailRow(
-              label: sheetContext.tr('Mã QR check-in:', 'Check-in QR code:'),
-              value: booking.qrCode,
-            ),
           if (booking.equipment.isNotEmpty) ...[
             const SizedBox(height: 8),
             _DetailRow(
               label: sheetContext.tr('Thiết bị đi kèm:', 'Equipment:'),
               value: booking.equipment
-                  .map((e) => '${e.name} (x${e.quantity})')
+                  .map((e) {
+                    final sn = (e.serialNumber != null &&
+                            e.serialNumber!.trim().isNotEmpty)
+                        ? ' [SN: ${e.serialNumber!.trim()}]'
+                        : '';
+                    return '${e.name}$sn (x${e.quantity})';
+                  })
                   .join(', '),
             ),
           ] else if (booking.equipmentName != null &&

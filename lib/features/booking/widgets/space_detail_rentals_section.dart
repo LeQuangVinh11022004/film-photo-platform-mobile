@@ -116,7 +116,7 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '${eq.category}${eq.variant != null && eq.variant!.isNotEmpty ? " • ${eq.variant}" : ""} • SL: ${eq.quantityTotal}',
+                                '${eq.category}${eq.variant != null && eq.variant!.trim().isNotEmpty ? " • ${eq.variant!.trim()}" : ""}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: context.textSecColor,

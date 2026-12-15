@@ -421,13 +421,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       final price = eq.priceForSelectedSlot ?? eq.rentalPrice ?? 0.0;
       return <String, dynamic>{
         'equipmentId': eq.equipmentId,
+        'equipmentUnitId': eq.equipmentUnitId,
         'equipmentAvailabilityId': eq.equipmentAvailabilityId,
         'name': eq.name,
         'category': eq.category,
         'equipmentType': eq.equipmentType,
         'variant': eq.variant,
         'description': eq.description,
-        'quantityTotal': eq.quantityTotal,
         'price': price,
         'isPerHour': true,
         'icon': _resolveEquipmentIcon(eq),
@@ -848,8 +848,6 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         availabilityId: availabilityId,
         equipmentIds: selectedEquipmentIds,
         chemicals: selectedChemicals,
-        totalAmount: totalPrice,
-        depositAmount: depositAmount,
       );
     }
 

@@ -590,6 +590,7 @@ void main() {
 
     final eqDto = PhotographerEquipmentResponseDTO.fromJson({
       'equipmentId': 'eq-multi-1',
+      'equipmentUnitId': 'unit-99',
       'spaceId': studioId,
       'spaceType': 'STUDIO',
       'equipmentType': 'CAMERA',
@@ -609,7 +610,7 @@ void main() {
       ],
       'rentalPrice': 180000,
     });
-    expect(eqDto.quantityTotal, isNull);
+    expect(eqDto.equipmentUnitId, 'unit-99');
     expect(eqDto.allImageUrls, [
       'https://cdn.example.test/eq1.jpg',
       'https://cdn.example.test/eq2.jpg',
@@ -619,5 +620,63 @@ void main() {
       spaceName: 'Saigon Daylight Studio',
     );
     expect(eqBookingItem.previewImages.length, 2);
+    expect(eqBookingItem.equipmentUnitId, 'unit-99');
+
+    // Verify new unified CreativeSpace / EquipmentUnit fields
+    final spaceDto = PhotographerSpaceDetailResponseDTO.fromJson({
+      'spaceId': darkroomId,
+      'spaceType': 'DARKROOM',
+      'name': 'Saigon Unified Darkroom',
+      'address': '10 Pasteur',
+      'city': 'TP.HCM',
+      'district': 'Quan 1',
+      'floorNumber': 3,
+      'hasElevator': true,
+      'capacity': 4,
+      'hourlyRate': 220000,
+      'minBookingHours': 2,
+      'securityDeposit': 500000,
+      'cleaningFee': 50000,
+      'providerUserId': 'prov-1',
+      'providerName': 'Saigon Lab',
+      'details': {
+        'supportedProcesses': 'C-41, E-6, B&W',
+        'supportedFilmFormats': '35mm, 120, 4x5',
+        'isTotalLightTight': true,
+        'safelightTypes': 'Red LED',
+        'enlargerStationCount': 3,
+        'hasTempControlledWater': true,
+        'chemicalPolicy': 'Included standard chemistry',
+        'safetyEquipment': 'Gloves, goggles, eyewash',
+      },
+    });
+    final mappedDarkroom = spaceDto.toBookingItem();
+    expect(mappedDarkroom.floorNumber, 3);
+    expect(mappedDarkroom.hasElevator, isTrue);
+    expect(mappedDarkroom.minBookingHours, 2);
+    expect(mappedDarkroom.securityDeposit, 500000);
+    expect(mappedDarkroom.cleaningFee, 50000);
+    expect(mappedDarkroom.supportedFilmFormats, '35mm, 120, 4x5');
+    expect(mappedDarkroom.isTotalLightTight, isTrue);
+    expect(mappedDarkroom.enlargerStationCount, 3);
+    expect(mappedDarkroom.hasTempControlledWater, isTrue);
+
+    final bookedEq = BookingEquipmentResponseDTO.fromJson({
+      'equipmentId': 'eq-1',
+      'equipmentUnitId': 'unit-1',
+      'serialNumber': 'LEICA-SN-1984',
+      'name': 'Leica M6',
+      'quantity': 1,
+      'unitPrice': 200000,
+    });
+    expect(bookedEq.equipmentUnitId, 'unit-1');
+    expect(bookedEq.serialNumber, 'LEICA-SN-1984');
+
+    final createReqJson = BookingCreateRequestDTO(
+      availabilityId: 'av-1',
+      equipmentIds: const ['eq-1'],
+    ).toJson();
+    expect(createReqJson.containsKey('totalAmount'), isFalse);
+    expect(createReqJson.containsKey('depositAmount'), isFalse);
   });
 }

@@ -354,7 +354,6 @@ class _BookingFlowAddonCard extends StatelessWidget {
     final category = addon['category']?.toString() ?? '';
     final variant = addon['variant']?.toString() ?? '';
     final description = addon['description']?.toString() ?? '';
-    final quantityTotal = (addon['quantityTotal'] as num?)?.toInt();
     final isPerHour = addon['isPerHour'] == true;
     final priceStr = NumberFormat.currency(
       locale: 'vi',
@@ -467,17 +466,6 @@ class _BookingFlowAddonCard extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
                               ),
-                            ),
-                          ),
-                        if (quantityTotal != null && quantityTotal > 0)
-                          Text(
-                            context.tr(
-                              '• SL: $quantityTotal',
-                              '• Qty: $quantityTotal',
-                            ),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.textSecColor,
                             ),
                           ),
                       ],
