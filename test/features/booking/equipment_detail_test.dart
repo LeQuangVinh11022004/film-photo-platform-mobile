@@ -77,12 +77,12 @@ void main() {
     PhotographerEquipmentResponseDTO? tappedEquipment;
     final sampleEq = PhotographerEquipmentResponseDTO(
       equipmentId: '40000000-0000-0000-0000-000000000001',
+      equipmentUnitId: '41000000-0000-0000-0000-000000000001',
       spaceId: '20000000-0000-0000-0000-000000000001',
       spaceType: 'STUDIO',
       equipmentType: 'CAMERA',
       name: 'Hasselblad 500C/M',
       category: 'Medium Format',
-      quantityTotal: 1,
       rentalPrice: 350000,
     );
 
@@ -139,6 +139,7 @@ void main() {
             'items': [
               {
                 'equipmentId': '40000000-0000-0000-0000-000000000001',
+                'equipmentUnitId': '41000000-0000-0000-0000-000000000001',
                 'spaceId': '20000000-0000-0000-0000-000000000001',
                 'spaceType': 'STUDIO',
                 'equipmentType': 'CAMERA',
@@ -152,17 +153,16 @@ void main() {
                   'mount': 'Leica M',
                 }),
                 'imageUrl': '',
-                'quantityTotal': 3,
                 'rentalPrice': 220000,
               },
               {
                 'equipmentId': '40000000-0000-0000-0000-000000000002',
+                'equipmentUnitId': '41000000-0000-0000-0000-000000000002',
                 'spaceId': '20000000-0000-0000-0000-000000000001',
                 'spaceType': 'STUDIO',
                 'equipmentType': 'LENS',
                 'name': 'Summicron 50mm f/2',
                 'category': 'Ống kính',
-                'quantityTotal': 2,
                 'rentalPrice': 120000,
               },
             ],
@@ -210,7 +210,10 @@ void main() {
       expect(res.detail, isNotNull);
       expect(res.detail!.name, 'Leica M6 TTL API');
       expect(res.detail!.variant, '0.72x Black Chrome');
-      expect(res.detail!.quantityTotal, 3);
+      expect(
+        res.detail!.equipmentUnitId,
+        '41000000-0000-0000-0000-000000000001',
+      );
       expect(res.siblings.length, 1);
       expect(res.siblings.first.name, 'Summicron 50mm f/2');
     });
@@ -251,7 +254,8 @@ void main() {
 
         expect(find.text('Leica M6 TTL API'), findsOneWidget);
         expect(find.text('Phiên bản: 0.72x Black Chrome'), findsOneWidget);
-        expect(find.text('3 thiết bị'), findsOneWidget);
+        expect(find.text('Sẵn sàng cho thuê'), findsOneWidget);
+        expect(find.textContaining('SL: null'), findsNothing);
         expect(find.text('Thông số kỹ thuật'), findsOneWidget);
         expect(find.text('Leica M'), findsOneWidget);
         expect(find.text('Studio Film Saigon'), findsOneWidget);

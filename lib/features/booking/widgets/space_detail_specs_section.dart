@@ -41,6 +41,23 @@ class SpaceDetailSpecsSection extends StatelessWidget {
     final bool hasOperatingHours =
         schedule.isNotEmpty || item.operatingHours.trim().isNotEmpty;
 
+    final bool isDarkroom = item.category == BookingCategory.darkroom;
+    final List<String> extraFeatureChips = [
+      if (item.hasElevator) context.tr('Có thang máy', 'Elevator'),
+      if (!isDarkroom && item.hasNaturalLight)
+        context.tr('Ánh sáng tự nhiên', 'Natural light'),
+      if (!isDarkroom && item.hasBlackoutCurtains)
+        context.tr('Rèm chắn sáng', 'Blackout curtains'),
+      if (!isDarkroom && item.hasMakeupRoom)
+        context.tr('Phòng Makeup', 'Makeup room'),
+      if (!isDarkroom && item.hasThreePhasePower)
+        context.tr('Điện 3 pha', '3-phase power'),
+      if (isDarkroom && item.isTotalLightTight)
+        context.tr('Kín sáng 100%', '100% light-tight'),
+      if (isDarkroom && item.hasTempControlledWater)
+        context.tr('Nước kiểm soát nhiệt', 'Temp-controlled water'),
+    ];
+
     final List<Widget> specRows = [
       if (item.lengthM > 0 && item.widthM > 0)
         _SpecRow(
@@ -50,6 +67,36 @@ class SpaceDetailSpecsSection extends StatelessWidget {
             '${item.lengthM}m × ${item.widthM}m (Trần cao ${item.heightM}m)',
             '${item.lengthM}m × ${item.widthM}m (Ceiling ${item.heightM}m)',
           ),
+        ),
+      if (item.floorNumber != null)
+        _SpecRow(
+          icon: Icons.apartment_rounded,
+          label: context.tr('Vị trí tầng', 'Floor'),
+          value: context.tr(
+            'Tầng ${item.floorNumber}${item.hasElevator ? " • Có thang máy" : ""}',
+            'Floor ${item.floorNumber}${item.hasElevator ? " • Elevator available" : ""}',
+          ),
+        ),
+      if (item.minBookingHours > 1)
+        _SpecRow(
+          icon: Icons.timelapse_rounded,
+          label: context.tr('Thuê tối thiểu', 'Minimum booking'),
+          value: context.tr(
+            '${item.minBookingHours} giờ',
+            '${item.minBookingHours} hours',
+          ),
+        ),
+      if (item.securityDeposit > 0)
+        _SpecRow(
+          icon: Icons.shield_outlined,
+          label: context.tr('Tiền thế chân đảm bảo', 'Security deposit'),
+          value: '${_formatPrice(item.securityDeposit)}đ',
+        ),
+      if (item.cleaningFee > 0)
+        _SpecRow(
+          icon: Icons.cleaning_services_outlined,
+          label: context.tr('Phí vệ sinh', 'Cleaning fee'),
+          value: '${_formatPrice(item.cleaningFee)}đ',
         ),
       if (schedule.isNotEmpty)
         _OperatingHoursSpecRow(schedule: schedule)
@@ -65,17 +112,81 @@ class SpaceDetailSpecsSection extends StatelessWidget {
           label: context.tr('Phong cách', 'Style'),
           value: item.artisticStyle,
         ),
+      if (item.backdropTypes.isNotEmpty)
+        _SpecRow(
+          icon: Icons.wallpaper_rounded,
+          label: context.tr('Phông nền', 'Backdrops'),
+          value: item.backdropTypes,
+        ),
+      if (item.powerCapacityAmps != null && item.powerCapacityAmps! > 0)
+        _SpecRow(
+          icon: Icons.bolt_rounded,
+          label: context.tr('Công suất điện', 'Power capacity'),
+          value: '${item.powerCapacityAmps}A'
+              '${item.hasThreePhasePower ? context.tr(" (Điện 3 pha)", " (3-phase)") : ""}',
+        ),
       if (item.supportedProcesses.isNotEmpty)
         _SpecRow(
           icon: Icons.science_outlined,
           label: context.tr('Quy trình tráng rọi', 'Supported processes'),
           value: item.supportedProcesses,
         ),
+      if (item.supportedFilmFormats.isNotEmpty)
+        _SpecRow(
+          icon: Icons.camera_roll_outlined,
+          label: context.tr('Khổ film hỗ trợ', 'Supported film formats'),
+          value: item.supportedFilmFormats,
+        ),
+      if (item.enlargerStationCount > 0)
+        _SpecRow(
+          icon: Icons.highlight_rounded,
+          label: context.tr('Trạm máy rọi Enlarger', 'Enlarger stations'),
+          value: context.tr(
+            '${item.enlargerStationCount} máy rọi',
+            '${item.enlargerStationCount} stations',
+          ),
+        ),
+      if (item.safelightTypes.isNotEmpty)
+        _SpecRow(
+          icon: Icons.flare_rounded,
+          label: context.tr('Đèn an toàn Safelight', 'Safelight'),
+          value: item.safelightTypes,
+        ),
+      if (item.waterSupplyDetails.isNotEmpty)
+        _SpecRow(
+          icon: Icons.water_drop_outlined,
+          label: context.tr('Nguồn nước tráng rửa', 'Water supply'),
+          value: item.waterSupplyDetails,
+        ),
+      if (item.chemicalPolicy.isNotEmpty)
+        _SpecRow(
+          icon: Icons.policy_outlined,
+          label: context.tr('Chính sách hóa chất', 'Chemical policy'),
+          value: item.chemicalPolicy,
+        ),
+      if (item.safetyEquipment.isNotEmpty)
+        _SpecRow(
+          icon: Icons.health_and_safety_outlined,
+          label: context.tr('Thiết bị an toàn', 'Safety equipment'),
+          value: item.safetyEquipment,
+        ),
       if (item.lightingConditions.isNotEmpty)
         _SpecRow(
           icon: Icons.lightbulb_outline_rounded,
           label: context.tr('Ánh sáng', 'Lighting'),
           value: item.lightingConditions,
+        ),
+      if (item.ventilationDetails.isNotEmpty)
+        _SpecRow(
+          icon: Icons.air_rounded,
+          label: context.tr('Thông gió', 'Ventilation'),
+          value: item.ventilationDetails,
+        ),
+      if (item.acousticDetails.isNotEmpty)
+        _SpecRow(
+          icon: Icons.graphic_eq_rounded,
+          label: context.tr('Cách âm', 'Acoustics'),
+          value: item.acousticDetails,
         ),
     ];
 
@@ -304,7 +415,10 @@ class SpaceDetailSpecsSection extends StatelessWidget {
         Wrap(
           spacing: 12,
           runSpacing: 12,
-          children: item.amenities.map((amenity) {
+          children: [
+            ...extraFeatureChips,
+            ...item.amenities.where((a) => !extraFeatureChips.contains(a)),
+          ].map((amenity) {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(

@@ -80,6 +80,17 @@ class StudioComparisonTable extends StatelessWidget {
               'Up to ${item2.capacity} people',
             ),
           ),
+          _CompRow(
+            label: context.tr('Thuê tối thiểu', 'Min hours'),
+            val1: context.tr(
+              '${item1.minBookingHours} giờ',
+              '${item1.minBookingHours} hr(s)',
+            ),
+            val2: context.tr(
+              '${item2.minBookingHours} giờ',
+              '${item2.minBookingHours} hr(s)',
+            ),
+          ),
           if (selectedSpaceTab == 0) ...[
             _CompRow(
               label: context.tr('Kích thước', 'Dimensions'),
@@ -99,11 +110,26 @@ class StudioComparisonTable extends StatelessWidget {
               label: context.tr('Ánh sáng', 'Lighting'),
               val1: item1.lightingConditions.isNotEmpty
                   ? item1.lightingConditions
-                  : context.tr('Đang cập nhật', 'Updating'),
+                  : (item1.hasNaturalLight
+                      ? context.tr('Có ánh sáng tự nhiên', 'Natural light')
+                      : context.tr('Đang cập nhật', 'Updating')),
               val2: item2.lightingConditions.isNotEmpty
                   ? item2.lightingConditions
-                  : context.tr('Đang cập nhật', 'Updating'),
+                  : (item2.hasNaturalLight
+                      ? context.tr('Có ánh sáng tự nhiên', 'Natural light')
+                      : context.tr('Đang cập nhật', 'Updating')),
             ),
+            if (item1.backdropTypes.isNotEmpty ||
+                item2.backdropTypes.isNotEmpty)
+              _CompRow(
+                label: context.tr('Phông nền', 'Backdrops'),
+                val1: item1.backdropTypes.isNotEmpty
+                    ? item1.backdropTypes
+                    : '—',
+                val2: item2.backdropTypes.isNotEmpty
+                    ? item2.backdropTypes
+                    : '—',
+              ),
           ] else ...[
             _CompRow(
               label: context.tr('Quy trình tráng', 'Processes'),
@@ -114,6 +140,30 @@ class StudioComparisonTable extends StatelessWidget {
                   ? item2.supportedProcesses
                   : 'B&W / C-41',
             ),
+            if (item1.supportedFilmFormats.isNotEmpty ||
+                item2.supportedFilmFormats.isNotEmpty)
+              _CompRow(
+                label: context.tr('Khổ film', 'Film formats'),
+                val1: item1.supportedFilmFormats.isNotEmpty
+                    ? item1.supportedFilmFormats
+                    : '35mm / 120',
+                val2: item2.supportedFilmFormats.isNotEmpty
+                    ? item2.supportedFilmFormats
+                    : '35mm / 120',
+              ),
+            if (item1.enlargerStationCount > 0 ||
+                item2.enlargerStationCount > 0)
+              _CompRow(
+                label: context.tr('Máy rọi', 'Enlargers'),
+                val1: context.tr(
+                  '${item1.enlargerStationCount} trạm',
+                  '${item1.enlargerStationCount} station(s)',
+                ),
+                val2: context.tr(
+                  '${item2.enlargerStationCount} trạm',
+                  '${item2.enlargerStationCount} station(s)',
+                ),
+              ),
             _CompRow(
               label: context.tr('Thông gió', 'Ventilation'),
               val1: item1.ventilationDetails.isNotEmpty

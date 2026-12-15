@@ -52,7 +52,6 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
     final category = equipmentDetail?.category.trim() ?? '';
     final equipmentType = equipmentDetail?.equipmentType.trim() ?? '';
     final variant = equipmentDetail?.variant?.trim() ?? '';
-    final quantityTotal = equipmentDetail?.quantityTotal;
     final resolvedPrice = equipmentDetail?.priceForSelectedSlot ??
         equipmentDetail?.rentalPrice ??
         item.pricePerHour;
@@ -175,15 +174,8 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
               child: _buildStatCard(
                 context,
                 icon: Icons.inventory_2_outlined,
-                label: quantityTotal != null
-                    ? context.tr('Số lượng', 'Available quantity')
-                    : context.tr('Tình trạng', 'Availability'),
-                value: quantityTotal != null
-                    ? context.tr(
-                        '$quantityTotal thiết bị',
-                        '$quantityTotal units',
-                      )
-                    : context.tr('Sẵn sàng cho thuê', 'Ready to rent'),
+                label: context.tr('Tình trạng', 'Availability'),
+                value: context.tr('Sẵn sàng cho thuê', 'Ready to rent'),
               ),
             ),
             const SizedBox(width: 12),

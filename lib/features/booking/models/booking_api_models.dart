@@ -24,7 +24,6 @@ class BookingResponseDTO {
   final DateTime? actualStartAt;
   final DateTime? actualEndAt;
   final int? actualDurationMinutes;
-  final String qrCode;
   final String photographerName;
   final String providerName;
   final String spaceName;
@@ -55,7 +54,6 @@ class BookingResponseDTO {
     this.actualStartAt,
     this.actualEndAt,
     this.actualDurationMinutes,
-    required this.qrCode,
     required this.photographerName,
     required this.providerName,
     required this.spaceName,
@@ -92,7 +90,6 @@ class BookingResponseDTO {
         json['actualEndAt']?.toString(),
       ),
       actualDurationMinutes: (json['actualDurationMinutes'] as num?)?.toInt(),
-      qrCode: json['qrCode']?.toString() ?? '',
       photographerName: json['photographerName']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
       spaceName: json['spaceName']?.toString() ?? '',
@@ -226,6 +223,8 @@ class BookingSegmentResponseDTO {
 
 class BookingEquipmentResponseDTO {
   final String equipmentId;
+  final String? equipmentUnitId;
+  final String? serialNumber;
   final String name;
   final String imageUrl;
   final int quantity;
@@ -233,6 +232,8 @@ class BookingEquipmentResponseDTO {
 
   BookingEquipmentResponseDTO({
     required this.equipmentId,
+    this.equipmentUnitId,
+    this.serialNumber,
     required this.name,
     this.imageUrl = '',
     required this.quantity,
@@ -242,6 +243,8 @@ class BookingEquipmentResponseDTO {
   factory BookingEquipmentResponseDTO.fromJson(Map<String, dynamic> json) {
     return BookingEquipmentResponseDTO(
       equipmentId: json['equipmentId']?.toString() ?? '',
+      equipmentUnitId: json['equipmentUnitId']?.toString(),
+      serialNumber: json['serialNumber']?.toString(),
       name: json['name']?.toString() ?? '',
       imageUrl: json['imageUrl']?.toString() ?? '',
       quantity: (json['quantity'] as num?)?.toInt() ?? 0,
@@ -435,8 +438,6 @@ class BookingCreateRequestDTO {
   final List<String> equipmentIds;
   final List<BookingChemicalRequestDTO> chemicals;
   final List<PackageBookingSegmentRequestDTO> segments;
-  final double? totalAmount;
-  final double? depositAmount;
 
   BookingCreateRequestDTO({
     this.availabilityId,
@@ -444,8 +445,6 @@ class BookingCreateRequestDTO {
     this.equipmentIds = const [],
     this.chemicals = const [],
     this.segments = const [],
-    this.totalAmount,
-    this.depositAmount,
   });
 
   factory BookingCreateRequestDTO.fromSubscription({
@@ -472,12 +471,6 @@ class BookingCreateRequestDTO {
     if (segments.isNotEmpty) {
       map['segments'] = segments.map((s) => s.toJson()).toList();
     }
-    if (totalAmount != null) {
-      map['totalAmount'] = roundUpVndToThousand(totalAmount!);
-    }
-    if (depositAmount != null) {
-      map['depositAmount'] = roundUpVndToThousand(depositAmount!);
-    }
     return map;
   }
 }
@@ -485,6 +478,7 @@ class BookingCreateRequestDTO {
 class PhotographerEquipmentAvailabilityResponseDTO {
   final String availabilityId;
   final String equipmentId;
+  final String? equipmentUnitId;
   final DateTime? startAt;
   final DateTime? endAt;
   final double? price;
@@ -492,6 +486,7 @@ class PhotographerEquipmentAvailabilityResponseDTO {
   PhotographerEquipmentAvailabilityResponseDTO({
     required this.availabilityId,
     required this.equipmentId,
+    this.equipmentUnitId,
     this.startAt,
     this.endAt,
     required this.price,
@@ -503,6 +498,7 @@ class PhotographerEquipmentAvailabilityResponseDTO {
     return PhotographerEquipmentAvailabilityResponseDTO(
       availabilityId: json['availabilityId']?.toString() ?? '',
       equipmentId: json['equipmentId']?.toString() ?? '',
+      equipmentUnitId: json['equipmentUnitId']?.toString(),
       startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()),
       endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()),
       price: (json['price'] as num?)?.toDouble(),
@@ -535,6 +531,7 @@ class EquipmentImageResponseDTO {
 
 class PhotographerEquipmentResponseDTO {
   final String equipmentId;
+  final String? equipmentUnitId;
   final String spaceId;
   final String spaceType;
   final String? equipmentAvailabilityId;
@@ -546,12 +543,12 @@ class PhotographerEquipmentResponseDTO {
   final String? specificationsJson;
   final String? imageUrl;
   final List<EquipmentImageResponseDTO> images;
-  final int? quantityTotal;
   final double? rentalPrice;
   final double? priceForSelectedSlot;
 
   PhotographerEquipmentResponseDTO({
     required this.equipmentId,
+    this.equipmentUnitId,
     required this.spaceId,
     required this.spaceType,
     this.equipmentAvailabilityId,
@@ -563,7 +560,6 @@ class PhotographerEquipmentResponseDTO {
     this.specificationsJson,
     this.imageUrl,
     this.images = const [],
-    this.quantityTotal,
     this.rentalPrice,
     this.priceForSelectedSlot,
   });
@@ -599,6 +595,7 @@ class PhotographerEquipmentResponseDTO {
 
     return PhotographerEquipmentResponseDTO(
       equipmentId: json['equipmentId']?.toString() ?? '',
+      equipmentUnitId: json['equipmentUnitId']?.toString(),
       spaceId: json['spaceId']?.toString() ?? '',
       spaceType: json['spaceType']?.toString() ?? '',
       equipmentAvailabilityId: json['equipmentAvailabilityId']?.toString(),
@@ -610,7 +607,6 @@ class PhotographerEquipmentResponseDTO {
       specificationsJson: json['specificationsJson']?.toString(),
       imageUrl: resolvedPrimary,
       images: parsedImages,
-      quantityTotal: (json['quantityTotal'] as num?)?.toInt(),
       rentalPrice: (json['rentalPrice'] as num?)?.toDouble(),
       priceForSelectedSlot: (json['priceForSelectedSlot'] as num?)?.toDouble(),
     );
@@ -974,6 +970,20 @@ class ResourceDetailDTO {
   final double heightM;
   final String artisticStyle;
   final String supportedProcesses;
+  final bool hasNaturalLight;
+  final bool hasBlackoutCurtains;
+  final String backdropTypes;
+  final int? powerCapacityAmps;
+  final bool hasThreePhasePower;
+  final bool hasMakeupRoom;
+  final String supportedFilmFormats;
+  final bool isTotalLightTight;
+  final String safelightTypes;
+  final int enlargerStationCount;
+  final String waterSupplyDetails;
+  final bool hasTempControlledWater;
+  final String chemicalPolicy;
+  final String safetyEquipment;
   final String lightingConditions;
   final String ventilationDetails;
   final String acousticDetails;
@@ -989,6 +999,20 @@ class ResourceDetailDTO {
     this.heightM = 0,
     this.artisticStyle = '',
     this.supportedProcesses = '',
+    this.hasNaturalLight = false,
+    this.hasBlackoutCurtains = false,
+    this.backdropTypes = '',
+    this.powerCapacityAmps,
+    this.hasThreePhasePower = false,
+    this.hasMakeupRoom = false,
+    this.supportedFilmFormats = '',
+    this.isTotalLightTight = false,
+    this.safelightTypes = '',
+    this.enlargerStationCount = 0,
+    this.waterSupplyDetails = '',
+    this.hasTempControlledWater = false,
+    this.chemicalPolicy = '',
+    this.safetyEquipment = '',
     this.lightingConditions = '',
     this.ventilationDetails = '',
     this.acousticDetails = '',
@@ -1310,6 +1334,21 @@ class ResourceDetailDTO {
       heightM: (json['heightM'] as num?)?.toDouble() ?? 0.0,
       artisticStyle: parseToCleanString(json['artisticStyle']),
       supportedProcesses: parseToCleanString(json['supportedProcesses']),
+      hasNaturalLight: json['hasNaturalLight'] == true,
+      hasBlackoutCurtains: json['hasBlackoutCurtains'] == true,
+      backdropTypes: parseToCleanString(json['backdropTypes']),
+      powerCapacityAmps: (json['powerCapacityAmps'] as num?)?.toInt(),
+      hasThreePhasePower: json['hasThreePhasePower'] == true,
+      hasMakeupRoom: json['hasMakeupRoom'] == true,
+      supportedFilmFormats: parseToCleanString(json['supportedFilmFormats']),
+      isTotalLightTight: json['isTotalLightTight'] == true,
+      safelightTypes: parseToCleanString(json['safelightTypes']),
+      enlargerStationCount:
+          (json['enlargerStationCount'] as num?)?.toInt() ?? 0,
+      waterSupplyDetails: parseToCleanString(json['waterSupplyDetails']),
+      hasTempControlledWater: json['hasTempControlledWater'] == true,
+      chemicalPolicy: parseToCleanString(json['chemicalPolicy']),
+      safetyEquipment: parseToCleanString(json['safetyEquipment']),
       lightingConditions: parseToCleanString(json['lightingConditions']),
       ventilationDetails: parseToCleanString(json['ventilationDetails']),
       acousticDetails: parseToCleanString(json['acousticDetails']),
@@ -1366,8 +1405,15 @@ class ResourceItemResponseDTO {
   final String name;
   final String description;
   final String address;
+  final String? city;
+  final String? district;
+  final int? floorNumber;
+  final bool hasElevator;
   final int capacity;
   final double hourlyRate;
+  final int minBookingHours;
+  final double securityDeposit;
+  final double cleaningFee;
   final String providerName;
   final ResourceDetailDTO? details;
   final List<ResourceImageDTO> images;
@@ -1379,8 +1425,15 @@ class ResourceItemResponseDTO {
     required this.name,
     required this.description,
     required this.address,
+    this.city,
+    this.district,
+    this.floorNumber,
+    this.hasElevator = false,
     required this.capacity,
     required this.hourlyRate,
+    this.minBookingHours = 1,
+    this.securityDeposit = 0.0,
+    this.cleaningFee = 0.0,
     required this.providerName,
     this.details,
     this.images = const [],
@@ -1394,8 +1447,15 @@ class ResourceItemResponseDTO {
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       address: json['address']?.toString() ?? '',
+      city: json['city']?.toString(),
+      district: json['district']?.toString(),
+      floorNumber: (json['floorNumber'] as num?)?.toInt(),
+      hasElevator: json['hasElevator'] == true,
       capacity: (json['capacity'] as num?)?.toInt() ?? 0,
       hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
+      securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? 0.0,
+      cleaningFee: (json['cleaningFee'] as num?)?.toDouble() ?? 0.0,
       providerName: json['providerName']?.toString() ?? '',
       details: json['details'] != null
           ? ResourceDetailDTO.fromJson(json['details'] as Map<String, dynamic>)
@@ -1492,11 +1552,30 @@ class ResourceItemResponseDTO {
       isFavorite: false,
       capacity: capacity,
       providerName: providerName,
+      floorNumber: floorNumber,
+      hasElevator: hasElevator,
+      minBookingHours: minBookingHours,
+      securityDeposit: securityDeposit,
+      cleaningFee: cleaningFee,
       lengthM: details?.lengthM ?? 0,
       widthM: details?.widthM ?? 0,
       heightM: details?.heightM ?? 0,
       artisticStyle: details?.artisticStyle ?? '',
       supportedProcesses: details?.supportedProcesses ?? '',
+      hasNaturalLight: details?.hasNaturalLight ?? false,
+      hasBlackoutCurtains: details?.hasBlackoutCurtains ?? false,
+      backdropTypes: details?.backdropTypes ?? '',
+      powerCapacityAmps: details?.powerCapacityAmps,
+      hasThreePhasePower: details?.hasThreePhasePower ?? false,
+      hasMakeupRoom: details?.hasMakeupRoom ?? false,
+      supportedFilmFormats: details?.supportedFilmFormats ?? '',
+      isTotalLightTight: details?.isTotalLightTight ?? false,
+      safelightTypes: details?.safelightTypes ?? '',
+      enlargerStationCount: details?.enlargerStationCount ?? 0,
+      waterSupplyDetails: details?.waterSupplyDetails ?? '',
+      hasTempControlledWater: details?.hasTempControlledWater ?? false,
+      chemicalPolicy: details?.chemicalPolicy ?? '',
+      safetyEquipment: details?.safetyEquipment ?? '',
       lightingConditions: details?.lightingConditions ?? '',
       ventilationDetails: details?.ventilationDetails ?? '',
       acousticDetails: details?.acousticDetails ?? '',
@@ -1870,8 +1949,13 @@ class PhotographerSpaceDetailResponseDTO {
   final String? district;
   final double? latitude;
   final double? longitude;
+  final int? floorNumber;
+  final bool hasElevator;
   final int capacity;
   final double hourlyRate;
+  final int minBookingHours;
+  final double securityDeposit;
+  final double cleaningFee;
   final String providerUserId;
   final String providerName;
   final String? providerPhone;
@@ -1894,8 +1978,13 @@ class PhotographerSpaceDetailResponseDTO {
     this.district,
     this.latitude,
     this.longitude,
+    this.floorNumber,
+    this.hasElevator = false,
     required this.capacity,
     required this.hourlyRate,
+    this.minBookingHours = 1,
+    this.securityDeposit = 0.0,
+    this.cleaningFee = 0.0,
     required this.providerUserId,
     required this.providerName,
     this.providerPhone,
@@ -1922,8 +2011,13 @@ class PhotographerSpaceDetailResponseDTO {
       district: json['district']?.toString(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      floorNumber: (json['floorNumber'] as num?)?.toInt(),
+      hasElevator: json['hasElevator'] == true,
       capacity: (json['capacity'] as num?)?.toInt() ?? 1,
       hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
+      securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? 0.0,
+      cleaningFee: (json['cleaningFee'] as num?)?.toDouble() ?? 0.0,
       providerUserId: json['providerUserId']?.toString() ?? '',
       providerName: json['providerName']?.toString() ?? '',
       providerPhone: json['providerPhone']?.toString(),
@@ -2039,11 +2133,30 @@ class PhotographerSpaceDetailResponseDTO {
       isFavorite: isFavorited,
       capacity: capacity > 0 ? capacity : 1,
       providerName: providerName,
+      floorNumber: floorNumber,
+      hasElevator: hasElevator,
+      minBookingHours: minBookingHours,
+      securityDeposit: securityDeposit,
+      cleaningFee: cleaningFee,
       lengthM: details?.lengthM ?? 0,
       widthM: details?.widthM ?? 0,
       heightM: details?.heightM ?? 0,
       artisticStyle: details?.artisticStyle ?? '',
       supportedProcesses: details?.supportedProcesses ?? '',
+      hasNaturalLight: details?.hasNaturalLight ?? false,
+      hasBlackoutCurtains: details?.hasBlackoutCurtains ?? false,
+      backdropTypes: details?.backdropTypes ?? '',
+      powerCapacityAmps: details?.powerCapacityAmps,
+      hasThreePhasePower: details?.hasThreePhasePower ?? false,
+      hasMakeupRoom: details?.hasMakeupRoom ?? false,
+      supportedFilmFormats: details?.supportedFilmFormats ?? '',
+      isTotalLightTight: details?.isTotalLightTight ?? false,
+      safelightTypes: details?.safelightTypes ?? '',
+      enlargerStationCount: details?.enlargerStationCount ?? 0,
+      waterSupplyDetails: details?.waterSupplyDetails ?? '',
+      hasTempControlledWater: details?.hasTempControlledWater ?? false,
+      chemicalPolicy: details?.chemicalPolicy ?? '',
+      safetyEquipment: details?.safetyEquipment ?? '',
       lightingConditions: details?.lightingConditions ?? '',
       ventilationDetails: details?.ventilationDetails ?? '',
       acousticDetails: details?.acousticDetails ?? '',
