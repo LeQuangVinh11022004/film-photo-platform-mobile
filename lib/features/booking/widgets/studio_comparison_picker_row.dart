@@ -107,16 +107,18 @@ class _ComparisonItemPicker extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          DropdownButton<BookingItem>(
-            value: selected,
+          DropdownButton<String>(
+            value: options.any((item) => item.id == selected.id)
+                ? selected.id
+                : (options.isNotEmpty ? options.first.id : null),
             isExpanded: true,
             dropdownColor: context.cardColor,
             underline: const SizedBox(),
             icon: const Icon(Icons.arrow_drop_down, color: AppColors.primary),
             style: TextStyle(fontSize: 12, color: context.textColor),
             items: options.map((item) {
-              return DropdownMenuItem<BookingItem>(
-                value: item,
+              return DropdownMenuItem<String>(
+                value: item.id,
                 child: Text(
                   item.name,
                   maxLines: 1,
@@ -125,9 +127,11 @@ class _ComparisonItemPicker extends StatelessWidget {
                 ),
               );
             }).toList(),
-            onChanged: (val) {
-              if (val != null) {
-                onChanged(val);
+            onChanged: (selectedId) {
+              if (selectedId == null) return;
+              final match = options.where((item) => item.id == selectedId);
+              if (match.isNotEmpty) {
+                onChanged(match.first);
               }
             },
           ),

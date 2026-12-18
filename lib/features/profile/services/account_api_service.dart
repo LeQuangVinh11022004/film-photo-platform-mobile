@@ -143,7 +143,100 @@ class PhotographerProfileUpdateRequestDTO {
   }
 }
 
-/// Service gọi API hồ sơ tài khoản & ảnh đại diện (/api/account/me & /api/photographer/profile)
+class ExpertProfileResponseDTO {
+  final String userId;
+  final String fullName;
+  final String username;
+  final String email;
+  final String? phone;
+  final String avatarUrl;
+  final String? bio;
+  final String? location;
+  final String? expertise;
+  final String status;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  const ExpertProfileResponseDTO({
+    required this.userId,
+    required this.fullName,
+    required this.username,
+    required this.email,
+    this.phone,
+    required this.avatarUrl,
+    this.bio,
+    this.location,
+    this.expertise,
+    this.status = '',
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ExpertProfileResponseDTO.fromJson(Map<String, dynamic> json) {
+    return ExpertProfileResponseDTO(
+      userId: json['userId']?.toString() ?? '',
+      fullName: json['fullName']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      phone: json['phone']?.toString(),
+      avatarUrl: json['avatarUrl']?.toString() ?? '',
+      bio: json['bio']?.toString(),
+      location: json['location']?.toString(),
+      expertise: json['expertise']?.toString(),
+      status: json['status']?.toString() ?? '',
+      createdAt: TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()),
+      updatedAt: TimezoneUtils.parseUtcIsoDate(json['updatedAt']?.toString()),
+    );
+  }
+
+  AccountProfileResponseDTO toAccountProfile() => AccountProfileResponseDTO(
+        userId: userId,
+        fullName: fullName,
+        username: username,
+        email: email,
+        role: 'EXPERT',
+        avatarUrl: avatarUrl,
+        updatedAt: updatedAt,
+      );
+}
+
+class ExpertProfileUpdateRequestDTO {
+  final String fullName;
+  final String username;
+  final String? phone;
+  final String? bio;
+  final String? location;
+  final String? expertise;
+
+  const ExpertProfileUpdateRequestDTO({
+    required this.fullName,
+    required this.username,
+    this.phone,
+    this.bio,
+    this.location,
+    this.expertise,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'fullName': fullName.trim(),
+      'username': username.trim(),
+      'phone': (phone != null && phone!.trim().isNotEmpty)
+          ? phone!.trim()
+          : null,
+      'bio': (bio != null && bio!.trim().isNotEmpty) ? bio!.trim() : null,
+      'location': (location != null && location!.trim().isNotEmpty)
+          ? location!.trim()
+          : null,
+      'expertise': (expertise != null && expertise!.trim().isNotEmpty)
+          ? expertise!.trim()
+          : null,
+    };
+  }
+}
+
+/// Service gọi API hồ sơ tài khoản & ảnh đại diện
+/// (/api/account/me, /api/photographer/profile & /api/expert/profile)
 /// Hỗ trợ cả PHOTOGRAPHER và EXPERT.
 class AccountApiService {
   static final AccountApiService _instance = AccountApiService._internal();
@@ -276,6 +369,135 @@ class AccountApiService {
       };
     } catch (e) {
       if (kDebugMode) print('changePhotographerPassword error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi đổi mật khẩu: $e',
+          'Connection error while changing password: $e',
+        ),
+      };
+    }
+  }
+
+  /// GET /api/expert/profile
+  Future<ExpertProfileResponseDTO?> getExpertProfile() async {
+    try {
+      final response = await _apiClient.get('/api/expert/profile');
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          final profile = ExpertProfileResponseDTO.fromJson(decoded);
+          await AuthService().syncCurrentUserProfile(
+            fullName: profile.fullName,
+            username: profile.username,
+            email: profile.email,
+            avatarUrl: profile.avatarUrl,
+          );
+          return profile;
+        }
+      }
+      if (kDebugMode) {
+        print(
+          'getExpertProfile failed (${response.statusCode}): ${response.body}',
+        );
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getExpertProfile error: $e');
+      return null;
+    }
+  }
+
+  /// PUT /api/expert/profile
+  Future<Map<String, dynamic>> updateExpertProfile(
+    ExpertProfileUpdateRequestDTO request,
+  ) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/expert/profile',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        final profile = ExpertProfileResponseDTO.fromJson(json);
+        await AuthService().syncCurrentUserProfile(
+          fullName: profile.fullName,
+          username: profile.username,
+          email: profile.email,
+          avatarUrl: profile.avatarUrl,
+        );
+        AppDataSyncService().notifyChanged(const {
+          DataSyncTopic.profile,
+          DataSyncTopic.community,
+        });
+        return {
+          'success': true,
+          'profile': profile,
+        };
+      }
+      if (response.statusCode == 409) {
+        return {
+          'success': false,
+          'conflict': true,
+          'message': ApiClient.extractErrorMessage(
+            response,
+            fallback: appTr(
+              'Tên đăng nhập này đã được sử dụng.',
+              'This username is already taken.',
+            ),
+          ),
+        };
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể cập nhật thông tin hồ sơ (Mã lỗi: ${response.statusCode}).',
+            'Unable to update profile (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('updateExpertProfile error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật hồ sơ: $e',
+          'Connection error while updating profile: $e',
+        ),
+      };
+    }
+  }
+
+  /// PUT /api/expert/profile/password
+  Future<Map<String, dynamic>> changeExpertPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/expert/profile/password',
+        body: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        return {'success': true};
+      }
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Mật khẩu hiện tại không đúng hoặc mật khẩu mới không hợp lệ.',
+            'Current password is incorrect or new password is invalid.',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('changeExpertPassword error: $e');
       return {
         'success': false,
         'message': appTr(

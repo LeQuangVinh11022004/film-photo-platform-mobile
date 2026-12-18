@@ -10,13 +10,15 @@ Future<void> showProfileEditSheet({
   required String initialPhone,
   String initialLocation = '',
   required String initialBio,
-  bool showPhotographerFields = false,
+  String initialExpertise = '',
+  bool isExpertRole = false,
   required Future<String?> Function(
     String name,
     String username,
     String phone,
     String location,
     String bio,
+    String expertise,
   ) onSave,
 }) {
   return showModalBottomSheet(
@@ -31,7 +33,8 @@ Future<void> showProfileEditSheet({
       initialPhone: initialPhone,
       initialLocation: initialLocation,
       initialBio: initialBio,
-      showPhotographerFields: showPhotographerFields,
+      initialExpertise: initialExpertise,
+      isExpertRole: isExpertRole,
       onSave: onSave,
     ),
   );
@@ -43,13 +46,15 @@ class _ProfileEditSheetContent extends StatefulWidget {
   final String initialPhone;
   final String initialLocation;
   final String initialBio;
-  final bool showPhotographerFields;
+  final String initialExpertise;
+  final bool isExpertRole;
   final Future<String?> Function(
     String name,
     String username,
     String phone,
     String location,
     String bio,
+    String expertise,
   ) onSave;
 
   const _ProfileEditSheetContent({
@@ -58,7 +63,8 @@ class _ProfileEditSheetContent extends StatefulWidget {
     required this.initialPhone,
     required this.initialLocation,
     required this.initialBio,
-    required this.showPhotographerFields,
+    required this.initialExpertise,
+    required this.isExpertRole,
     required this.onSave,
   });
 
@@ -72,6 +78,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
   late final TextEditingController _usernameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _locationController;
+  late final TextEditingController _expertiseController;
   late final TextEditingController _bioController;
   bool _isSaving = false;
   String? _errorText;
@@ -83,6 +90,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _usernameController = TextEditingController(text: widget.initialUsername);
     _phoneController = TextEditingController(text: widget.initialPhone);
     _locationController = TextEditingController(text: widget.initialLocation);
+    _expertiseController = TextEditingController(text: widget.initialExpertise);
     _bioController = TextEditingController(text: widget.initialBio);
   }
 
@@ -92,6 +100,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _usernameController.dispose();
     _phoneController.dispose();
     _locationController.dispose();
+    _expertiseController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -124,18 +133,16 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
       return;
     }
 
-    if (widget.showPhotographerFields) {
-      if (trimmedUsername.isEmpty ||
-          trimmedUsername.length > 50 ||
-          trimmedUsername.contains(RegExp(r'\s'))) {
-        setState(() {
-          _errorText = context.tr(
-            'Tên đăng nhập không được để trống, không chứa khoảng trắng và tối đa 50 ký tự.',
-            'Username is required, must not contain spaces, and must be at most 50 characters.',
-          );
-        });
-        return;
-      }
+    if (trimmedUsername.isEmpty ||
+        trimmedUsername.length > 50 ||
+        trimmedUsername.contains(RegExp(r'\s'))) {
+      setState(() {
+        _errorText = context.tr(
+          'Tên đăng nhập không được để trống, không chứa khoảng trắng và tối đa 50 ký tự.',
+          'Username is required, must not contain spaces, and must be at most 50 characters.',
+        );
+      });
+      return;
     }
 
     setState(() {
@@ -149,6 +156,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
       _phoneController.text.trim(),
       _locationController.text.trim(),
       _bioController.text.trim(),
+      _expertiseController.text.trim(),
     );
 
     if (!mounted) return;
@@ -240,32 +248,30 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showPhotographerFields) ...[
-              const SizedBox(height: 16),
-              _buildInputLabel(
-                context,
-                context.tr('Tên đăng nhập', 'Username'),
-              ),
-              TextField(
-                controller: _usernameController,
-                decoration: InputDecoration(
-                  hintText: context.tr(
-                    'Nhập tên đăng nhập',
-                    'Enter username',
-                  ),
-                  filled: true,
-                  fillColor: context.inputColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
+            const SizedBox(height: 16),
+            _buildInputLabel(
+              context,
+              context.tr('Tên đăng nhập', 'Username'),
+            ),
+            TextField(
+              controller: _usernameController,
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'Nhập tên đăng nhập',
+                  'Enter username',
+                ),
+                filled: true,
+                fillColor: context.inputColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
                 ),
               ),
-            ],
+            ),
             const SizedBox(height: 16),
             _buildInputLabel(
               context,
@@ -291,18 +297,42 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showPhotographerFields) ...[
+            const SizedBox(height: 16),
+            _buildInputLabel(
+              context,
+              context.tr('Khu vực / Địa chỉ', 'Location'),
+            ),
+            TextField(
+              controller: _locationController,
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'VD: Hồ Chí Minh, Việt Nam',
+                  'e.g. Ho Chi Minh City, Vietnam',
+                ),
+                filled: true,
+                fillColor: context.inputColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+              ),
+            ),
+            if (widget.isExpertRole) ...[
               const SizedBox(height: 16),
               _buildInputLabel(
                 context,
-                context.tr('Khu vực / Địa chỉ', 'Location'),
+                context.tr('Chuyên môn (Expertise)', 'Expertise'),
               ),
               TextField(
-                controller: _locationController,
+                controller: _expertiseController,
                 decoration: InputDecoration(
                   hintText: context.tr(
-                    'VD: Hồ Chí Minh, Việt Nam',
-                    'e.g. Ho Chi Minh City, Vietnam',
+                    'VD: Tráng rọi đen trắng, Medium Format, C-41...',
+                    'e.g. B&W Darkroom Printing, Medium Format, C-41...',
                   ),
                   filled: true,
                   fillColor: context.inputColor,

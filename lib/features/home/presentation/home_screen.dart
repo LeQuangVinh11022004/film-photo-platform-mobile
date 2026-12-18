@@ -229,17 +229,12 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
     try {
-      final results = await Future.wait<List<ResourceItemResponseDTO>>([
-        _bookingApiService.getStudios(),
-        _bookingApiService.getDarkrooms(),
-      ]);
-
-      final rawStudios = results[0].map((e) => e.toBookingItem()).toList();
-      final rawDarkrooms = results[1].map((e) => e.toBookingItem()).toList();
-      final rawSpaces = [...rawStudios, ...rawDarkrooms];
+      final searchedSpaces = await _bookingApiService.searchAllSpaces(
+        throwOnError: true,
+      );
+      final rawSpaces = searchedSpaces.map((e) => e.toBookingItem()).toList();
 
       final enrichedResults = await Future.wait([
-        _bookingApiService.enrichSpaceRatings(rawSpaces),
         _bookingApiService.getAllEquipmentItems(rawSpaces),
         _bookingApiService
             .getMyBookings(page: 1, pageSize: 50)
@@ -249,10 +244,9 @@ class _HomeScreenState extends State<HomeScreen> {
             .catchError((_) => <String>{}),
         _notificationService.fetchUnreadCount().catchError((_) => 0),
       ]);
-      final rawRatedSpaces = enrichedResults[0] as List<BookingItem>;
-      final equipment = enrichedResults[1] as List<BookingItem>;
+      final equipment = enrichedResults[0] as List<BookingItem>;
       final bookingsPage =
-          enrichedResults[2] as PagedResponseDTO<BookingResponseDTO>?;
+          enrichedResults[1] as PagedResponseDTO<BookingResponseDTO>?;
 
       final bookingCounts = <String, int>{};
       for (final b in (bookingsPage?.items ?? const <BookingResponseDTO>[])) {
@@ -267,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
         bookingCounts[key] = (bookingCounts[key] ?? 0) + 1;
       }
 
-      final spaces = rawRatedSpaces.map((item) {
+      final spaces = rawSpaces.map((item) {
         final count = bookingCounts[item.id.trim().toLowerCase()] ?? 0;
         return count > item.bookingCount
             ? item.copyWith(bookingCount: count)
