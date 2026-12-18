@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
-import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
 import '../widgets/studio_comparison_picker_row.dart';
@@ -30,6 +29,7 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
   BookingItem? _darkroom2;
 
   bool _isLoading = true;
+  int _compareGeneration = 0;
 
   @override
   void initState() {
@@ -41,43 +41,12 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
     setState(() => _isLoading = true);
     try {
       final searchResults = await Future.wait([
-        _bookingApiService.searchSpaces(
-          spaceType: 'STUDIO',
-          page: 1,
-          pageSize: 50,
-        ),
-        _bookingApiService.searchSpaces(
-          spaceType: 'DARKROOM',
-          page: 1,
-          pageSize: 50,
-        ),
+        _bookingApiService.searchAllSpaces(spaceType: 'STUDIO'),
+        _bookingApiService.searchAllSpaces(spaceType: 'DARKROOM'),
       ]);
 
-      List<BookingItem> studios;
-      List<BookingItem> darkrooms;
-
-      if (searchResults[0] != null || searchResults[1] != null) {
-        studios =
-            searchResults[0]?.items.map((e) => e.toBookingItem()).toList() ??
-                [];
-        darkrooms =
-            searchResults[1]?.items.map((e) => e.toBookingItem()).toList() ??
-                [];
-      } else {
-        final results = await Future.wait<List<ResourceItemResponseDTO>>([
-          _bookingApiService.getStudios(),
-          _bookingApiService.getDarkrooms(),
-        ]);
-        if (!mounted) return;
-        final rawStudios = results[0].map((e) => e.toBookingItem()).toList();
-        final rawDarkrooms = results[1].map((e) => e.toBookingItem()).toList();
-        final enriched = await Future.wait([
-          _bookingApiService.enrichSpaceRatings(rawStudios),
-          _bookingApiService.enrichSpaceRatings(rawDarkrooms),
-        ]);
-        studios = enriched[0];
-        darkrooms = enriched[1];
-      }
+      final studios = searchResults[0].map((e) => e.toBookingItem()).toList();
+      final darkrooms = searchResults[1].map((e) => e.toBookingItem()).toList();
       if (!mounted) return;
 
       setState(() {
@@ -111,25 +80,39 @@ class _StudioComparisonScreenState extends State<StudioComparisonScreen> {
         first.id.trim().toLowerCase() == second.id.trim().toLowerCase()) {
       return;
     }
+    final generation = ++_compareGeneration;
     final compared = await _bookingApiService.compareSpaces(
       spaceType: isStudioTab ? 'STUDIO' : 'DARKROOM',
       ids: [first.id, second.id],
     );
-    if (!mounted || compared == null || compared.spaces.length < 2) return;
+    if (!mounted ||
+        generation != _compareGeneration ||
+        compared == null ||
+        compared.spaces.isEmpty) {
+      return;
+    }
 
     final byId = <String, BookingItem>{
       for (final s in compared.spaces)
         s.spaceId.trim().toLowerCase(): s.toBookingItem(),
     };
-    final updated1 = byId[first.id.trim().toLowerCase()];
-    final updated2 = byId[second.id.trim().toLowerCase()];
+    final firstKey = first.id.trim().toLowerCase();
+    final secondKey = second.id.trim().toLowerCase();
+    final updated1 = byId[firstKey];
+    final updated2 = byId[secondKey];
     if (updated1 == null && updated2 == null) return;
 
     setState(() {
       if (isStudioTab) {
+        _studios = _studios
+            .map((item) => byId[item.id.trim().toLowerCase()] ?? item)
+            .toList();
         if (updated1 != null) _studio1 = updated1;
         if (updated2 != null) _studio2 = updated2;
       } else {
+        _darkrooms = _darkrooms
+            .map((item) => byId[item.id.trim().toLowerCase()] ?? item)
+            .toList();
         if (updated1 != null) _darkroom1 = updated1;
         if (updated2 != null) _darkroom2 = updated2;
       }

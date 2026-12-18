@@ -9,7 +9,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../home/widgets/home_location_picker_sheet.dart';
-import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
 import '../services/booking_api_service.dart';
 import '../widgets/item_list_card.dart';
@@ -113,15 +112,10 @@ class _ItemListScreenState extends State<ItemListScreen>
           ? DateFormat('yyyy-MM-dd').format(_selectedToDate!)
           : null;
 
-      final results = await Future.wait<List<ResourceItemResponseDTO>>([
-        _apiService.getStudios(fromDate: fromDateStr, toDate: toDateStr),
-        _apiService.getDarkrooms(fromDate: fromDateStr, toDate: toDateStr),
-      ]);
+      final searchedSpaces = await _apiService.searchAllSpaces();
 
-      List<ResourceItemResponseDTO> filterToLocalDates(
-        List<ResourceItemResponseDTO> list,
-      ) {
-        if (_selectedFromDate == null || _selectedToDate == null) return list;
+      List<BookingItem> allSpaces;
+      if (_selectedFromDate != null && _selectedToDate != null) {
         final startDay = TimezoneUtils.vietnamDateTime(
           _selectedFromDate!.year,
           _selectedFromDate!.month,
@@ -133,62 +127,41 @@ class _ItemListScreenState extends State<ItemListScreen>
           _selectedToDate!.day,
         ).add(const Duration(days: 1));
 
-        final filtered = <ResourceItemResponseDTO>[];
-        for (final r in list) {
-          final matchingSlots = r.availableSlots.where((s) {
-            final localStart = s.startAt == null
-                ? null
-                : TimezoneUtils.vietnamTime(s.startAt!);
-            if (localStart == null) return false;
-            return !localStart.isBefore(startDay) &&
-                localStart.isBefore(endExclusive);
+        final slotResults = await Future.wait(
+          searchedSpaces.map(
+            (space) => _apiService.getAvailableSlots(
+              spaceId: space.spaceId,
+              fromDate: fromDateStr,
+              toDate: toDateStr,
+            ),
+          ),
+        );
+
+        allSpaces = <BookingItem>[];
+        for (var i = 0; i < searchedSpaces.length; i++) {
+          final matchingSlots = slotResults[i].where((slot) {
+            final localRange = slot.localTimeRange;
+            if (localRange == null) return false;
+            return !localRange.start.isBefore(startDay) &&
+                localRange.start.isBefore(endExclusive);
           }).toList();
           if (matchingSlots.isNotEmpty) {
-            filtered.add(
-              ResourceItemResponseDTO(
-                resourceId: r.resourceId,
-                resourceType: r.resourceType,
-                name: r.name,
-                description: r.description,
-                address: r.address,
-                city: r.city,
-                district: r.district,
-                floorNumber: r.floorNumber,
-                hasElevator: r.hasElevator,
-                capacity: r.capacity,
-                hourlyRate: r.hourlyRate,
-                minBookingHours: r.minBookingHours,
-                securityDeposit: r.securityDeposit,
-                cleaningFee: r.cleaningFee,
-                providerName: r.providerName,
-                details: r.details,
-                images: r.images,
-                availableSlots: matchingSlots,
-              ),
-            );
+            allSpaces.add(searchedSpaces[i].toBookingItem());
           }
         }
-        return filtered;
+      } else {
+        allSpaces = searchedSpaces.map((e) => e.toBookingItem()).toList();
       }
 
-      final rawStudios = filterToLocalDates(results[0])
-          .map((e) => e.toBookingItem())
+      final studioItems = allSpaces
+          .where((item) => item.category == BookingCategory.studio)
           .toList();
-      final rawDarkrooms = filterToLocalDates(results[1])
-          .map((e) => e.toBookingItem())
+      final darkroomItems = allSpaces
+          .where((item) => item.category == BookingCategory.darkroom)
           .toList();
-      final enrichedResults = await Future.wait([
-        _apiService.enrichSpaceRatings(rawStudios),
-        _apiService.enrichSpaceRatings(rawDarkrooms),
-        _apiService.getAllEquipmentItems([...rawStudios, ...rawDarkrooms]),
-      ]);
-
-      final studioItems = enrichedResults[0];
-      final darkroomItems = enrichedResults[1];
-      final equipmentItems = enrichedResults[2];
+      final equipmentItems = await _apiService.getAllEquipmentItems(allSpaces);
       final spaceAddresses = <String, String>{
-        for (final s in [...studioItems, ...darkroomItems])
-          s.id.trim().toLowerCase(): s.location,
+        for (final s in allSpaces) s.id.trim().toLowerCase(): s.location,
       };
 
       if (!mounted) return;

@@ -48,6 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _username = '';
   String _phone = '';
   String _location = '';
+  String _expertise = '';
   String _email = '';
   dynamic _preferences;
   String _roleLabel = _defaultPhotographerRoleVi;
@@ -151,26 +152,53 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       if (_isExpertRole) {
         final results = await Future.wait([
-          AccountApiService().getMyProfile(),
+          AccountApiService().getExpertProfile(),
           CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         ]);
         if (!mounted) return;
-        final accountProfile = results[0] as AccountProfileResponseDTO?;
+        final expertProfile = results[0] as ExpertProfileResponseDTO?;
         final myPostsPage =
             results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
+
+        AccountProfileResponseDTO? fallbackProfile;
+        if (expertProfile == null) {
+          fallbackProfile = await AccountApiService().getMyProfile();
+          if (!mounted) return;
+        }
+
         setState(() {
-          if (accountProfile != null) {
-            if (accountProfile.fullName.trim().isNotEmpty) {
-              _name = accountProfile.fullName.trim();
+          if (expertProfile != null) {
+            if (expertProfile.fullName.trim().isNotEmpty) {
+              _name = expertProfile.fullName.trim();
             }
-            if (accountProfile.username.trim().isNotEmpty) {
-              _username = accountProfile.username.trim();
+            if (expertProfile.username.trim().isNotEmpty) {
+              _username = expertProfile.username.trim();
             }
-            if (accountProfile.email.trim().isNotEmpty) {
-              _email = accountProfile.email.trim();
+            if (expertProfile.email.trim().isNotEmpty) {
+              _email = expertProfile.email.trim();
             }
-            _avatarUrl = accountProfile.avatarUrl.trim().isNotEmpty
-                ? accountProfile.avatarUrl.trim()
+            _phone = expertProfile.phone?.trim() ?? '';
+            _location = expertProfile.location?.trim() ?? '';
+            _expertise = expertProfile.expertise?.trim() ?? '';
+            if (expertProfile.bio != null &&
+                expertProfile.bio!.trim().isNotEmpty) {
+              _bio = expertProfile.bio!.trim();
+            }
+            _avatarUrl = expertProfile.avatarUrl.trim().isNotEmpty
+                ? expertProfile.avatarUrl.trim()
+                : _defaultAvatarUrl;
+          } else if (fallbackProfile != null) {
+            if (fallbackProfile.fullName.trim().isNotEmpty) {
+              _name = fallbackProfile.fullName.trim();
+            }
+            if (fallbackProfile.username.trim().isNotEmpty) {
+              _username = fallbackProfile.username.trim();
+            }
+            if (fallbackProfile.email.trim().isNotEmpty) {
+              _email = fallbackProfile.email.trim();
+            }
+            _avatarUrl = fallbackProfile.avatarUrl.trim().isNotEmpty
+                ? fallbackProfile.avatarUrl.trim()
                 : _defaultAvatarUrl;
           }
           if (myPostsPage != null) {
@@ -187,7 +215,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return <PhotographerPackageSubscriptionResponseDTO>[];
         }),
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
-        BookingApiService().searchSpaces(page: 1, pageSize: 100),
+        BookingApiService().searchAllSpaces(),
         ReviewApiService().getMyReviews(page: 1, pageSize: 50),
         AccountApiService().getPhotographerProfile(),
       ]);
@@ -198,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final myPostsPage =
           results[2] as PagedResponseDTO<CommunityPostResponseDTO>?;
       final searchedSpaces =
-          results[3] as PagedResponseDTO<PhotographerSpaceDetailResponseDTO>?;
+          results[3] as List<PhotographerSpaceDetailResponseDTO>;
       final myReviewsPage =
           results[4] as PagedResponseDTO<SpaceReviewResponseDTO>?;
       final photographerProfile =
@@ -210,10 +238,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       final Map<String, BookingItem> spacesMap = {};
-      if (searchedSpaces != null) {
-        for (final s in searchedSpaces.items) {
-          spacesMap[s.spaceId.toLowerCase()] = s.toBookingItem();
-        }
+      for (final s in searchedSpaces) {
+        spacesMap[s.spaceId.toLowerCase()] = s.toBookingItem();
       }
 
       if (!mounted) return;
@@ -437,8 +463,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       initialPhone: _phone,
       initialLocation: _location,
       initialBio: _localizedBio(context),
-      showPhotographerFields: !_isExpertRole,
-      onSave: (name, username, phone, location, bio) async {
+      initialExpertise: _expertise,
+      isExpertRole: _isExpertRole,
+      onSave: (name, username, phone, location, bio, expertise) async {
         if (!_isExpertRole) {
           final res = await AccountApiService().updatePhotographerProfile(
             PhotographerProfileUpdateRequestDTO(
@@ -469,10 +496,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : bio;
           });
         } else {
+          final res = await AccountApiService().updateExpertProfile(
+            ExpertProfileUpdateRequestDTO(
+              fullName: name,
+              username: username,
+              phone: phone,
+              location: location,
+              bio: bio,
+              expertise: expertise,
+            ),
+          );
+          if (!mounted) return null;
+          if (res['success'] != true) {
+            return res['message']?.toString() ??
+                context.tr(
+                  'Không thể cập nhật thông tin hồ sơ.',
+                  'Unable to update profile.',
+                );
+          }
+          final updated = res['profile'] as ExpertProfileResponseDTO?;
           setState(() {
-            _name = name;
-            _phone = phone;
-            _bio = bio;
+            _name = updated?.fullName ?? name;
+            _username = updated?.username ?? username;
+            _phone = updated?.phone ?? phone;
+            _location = updated?.location ?? location;
+            _expertise = updated?.expertise ?? expertise;
+            _bio = (updated?.bio != null && updated!.bio!.trim().isNotEmpty)
+                ? updated.bio!.trim()
+                : bio;
           });
         }
         if (mounted) {
@@ -614,7 +665,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Future<void> _showPhotographerChangePasswordDialog() async {
+  Future<void> _showChangePasswordDialog() async {
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
@@ -719,8 +770,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Quên mật khẩu? Nhận OTP qua Email',
                         'Forgot password? Get OTP via Email',
                       ),
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: dialogCtx.accentColor,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -737,7 +788,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: dialogCtx.accentColor,
                 foregroundColor: Colors.white,
               ),
               onPressed: isSubmitting
@@ -768,11 +819,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         isSubmitting = true;
                         errorMsg = null;
                       });
-                      final res = await AccountApiService()
-                          .changePhotographerPassword(
-                        currentPassword: cur,
-                        newPassword: nw,
-                      );
+                      final res = _isExpertRole
+                          ? await AccountApiService().changeExpertPassword(
+                              currentPassword: cur,
+                              newPassword: nw,
+                            )
+                          : await AccountApiService()
+                              .changePhotographerPassword(
+                              currentPassword: cur,
+                              newPassword: nw,
+                            );
                       if (!dialogCtx.mounted) return;
                       if (res['success'] == true) {
                         Navigator.pop(dialogCtx);
@@ -828,8 +884,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       onOpenForgotPassword: () =>
           Navigator.pushNamed(context, '/forgot-password'),
-      onOpenChangePassword:
-          !_isExpertRole ? _showPhotographerChangePasswordDialog : null,
+      onOpenChangePassword: _showChangePasswordDialog,
       onCheckUpdate: () =>
           AppUpdateService().checkAndPromptUpdate(context, force: true),
     );
