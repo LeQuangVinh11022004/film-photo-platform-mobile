@@ -11,7 +11,6 @@ Future<void> showProfileEditSheet({
   String initialLocation = '',
   required String initialBio,
   String initialExpertise = '',
-  bool showPhotographerFields = false,
   bool isExpertRole = false,
   required Future<String?> Function(
     String name,
@@ -35,7 +34,6 @@ Future<void> showProfileEditSheet({
       initialLocation: initialLocation,
       initialBio: initialBio,
       initialExpertise: initialExpertise,
-      showExtendedFields: showPhotographerFields || isExpertRole,
       isExpertRole: isExpertRole,
       onSave: onSave,
     ),
@@ -49,7 +47,6 @@ class _ProfileEditSheetContent extends StatefulWidget {
   final String initialLocation;
   final String initialBio;
   final String initialExpertise;
-  final bool showExtendedFields;
   final bool isExpertRole;
   final Future<String?> Function(
     String name,
@@ -67,7 +64,6 @@ class _ProfileEditSheetContent extends StatefulWidget {
     required this.initialLocation,
     required this.initialBio,
     required this.initialExpertise,
-    required this.showExtendedFields,
     required this.isExpertRole,
     required this.onSave,
   });
@@ -137,18 +133,16 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
       return;
     }
 
-    if (widget.showExtendedFields) {
-      if (trimmedUsername.isEmpty ||
-          trimmedUsername.length > 50 ||
-          trimmedUsername.contains(RegExp(r'\s'))) {
-        setState(() {
-          _errorText = context.tr(
-            'Tên đăng nhập không được để trống, không chứa khoảng trắng và tối đa 50 ký tự.',
-            'Username is required, must not contain spaces, and must be at most 50 characters.',
-          );
-        });
-        return;
-      }
+    if (trimmedUsername.isEmpty ||
+        trimmedUsername.length > 50 ||
+        trimmedUsername.contains(RegExp(r'\s'))) {
+      setState(() {
+        _errorText = context.tr(
+          'Tên đăng nhập không được để trống, không chứa khoảng trắng và tối đa 50 ký tự.',
+          'Username is required, must not contain spaces, and must be at most 50 characters.',
+        );
+      });
+      return;
     }
 
     setState(() {
@@ -254,32 +248,30 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showExtendedFields) ...[
-              const SizedBox(height: 16),
-              _buildInputLabel(
-                context,
-                context.tr('Tên đăng nhập', 'Username'),
-              ),
-              TextField(
-                controller: _usernameController,
-                decoration: InputDecoration(
-                  hintText: context.tr(
-                    'Nhập tên đăng nhập',
-                    'Enter username',
-                  ),
-                  filled: true,
-                  fillColor: context.inputColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
+            const SizedBox(height: 16),
+            _buildInputLabel(
+              context,
+              context.tr('Tên đăng nhập', 'Username'),
+            ),
+            TextField(
+              controller: _usernameController,
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'Nhập tên đăng nhập',
+                  'Enter username',
+                ),
+                filled: true,
+                fillColor: context.inputColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
                 ),
               ),
-            ],
+            ),
             const SizedBox(height: 16),
             _buildInputLabel(
               context,
@@ -305,40 +297,35 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showExtendedFields) ...[
-              const SizedBox(height: 16),
-              _buildInputLabel(
-                context,
-                context.tr('Khu vực / Địa chỉ', 'Location'),
-              ),
-              TextField(
-                controller: _locationController,
-                decoration: InputDecoration(
-                  hintText: context.tr(
-                    'VD: Hồ Chí Minh, Việt Nam',
-                    'e.g. Ho Chi Minh City, Vietnam',
-                  ),
-                  filled: true,
-                  fillColor: context.inputColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
+            const SizedBox(height: 16),
+            _buildInputLabel(
+              context,
+              context.tr('Khu vực / Địa chỉ', 'Location'),
+            ),
+            TextField(
+              controller: _locationController,
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'VD: Hồ Chí Minh, Việt Nam',
+                  'e.g. Ho Chi Minh City, Vietnam',
+                ),
+                filled: true,
+                fillColor: context.inputColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
                 ),
               ),
-            ],
+            ),
             if (widget.isExpertRole) ...[
               const SizedBox(height: 16),
               _buildInputLabel(
                 context,
-                context.tr(
-                  'Lĩnh vực chuyên môn (Expertise)',
-                  'Expertise',
-                ),
+                context.tr('Chuyên môn (Expertise)', 'Expertise'),
               ),
               TextField(
                 controller: _expertiseController,
@@ -390,7 +377,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
             ElevatedButton(
               onPressed: _isSaving ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.accentColor,
                 minimumSize: const Size(double.infinity, 56),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

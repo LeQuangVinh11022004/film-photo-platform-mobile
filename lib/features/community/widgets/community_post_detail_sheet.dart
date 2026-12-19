@@ -98,7 +98,7 @@ Future<void> showCommunityPostDetailSheet({
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
+                            color: context.accentColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -108,10 +108,10 @@ Future<void> showCommunityPostDetailSheet({
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
+                              color: context.accentColor,
                             ),
                           ),
                         ),
@@ -154,14 +154,14 @@ Future<void> showCommunityPostDetailSheet({
                       return CircleAvatar(
                         radius: 16,
                         backgroundColor:
-                            AppColors.primary.withValues(alpha: 0.14),
+                            context.accentColor.withValues(alpha: 0.14),
                         backgroundImage: avatarProvider,
                         child: avatarProvider == null
                             ? Text(
                                 initial,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
+                                  color: context.accentColor,
                                 ),
                               )
                             : null,
@@ -301,7 +301,7 @@ Future<void> showCommunityPostDetailSheet({
                                     : Icons.thumb_up_alt_outlined,
                                 size: 18,
                                 color: loadedCommunityPost.isLiked
-                                    ? AppColors.primary
+                                    ? context.accentColor
                                     : context.textSecColor,
                               ),
                               const SizedBox(width: 6),

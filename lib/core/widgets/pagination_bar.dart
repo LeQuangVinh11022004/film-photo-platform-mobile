@@ -89,10 +89,10 @@ class PaginationBar extends StatelessWidget {
                   'Trang $safeCurrent / $safeTotalPages',
                   'Page $safeCurrent / $safeTotalPages',
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
+                  color: context.accentColor,
                 ),
               ),
             ],
@@ -138,10 +138,10 @@ class PaginationBar extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: isSelected ? AppColors.primary : context.inputColor,
+                                color: isSelected ? context.accentColor : context.inputColor,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: isSelected ? AppColors.primary : context.borderColor,
+                                  color: isSelected ? context.accentColor : context.borderColor,
                                 ),
                               ),
                               child: Text(

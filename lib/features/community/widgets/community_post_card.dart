@@ -86,14 +86,14 @@ class CommunityPostCard extends StatelessWidget {
                     return CircleAvatar(
                       radius: 22,
                       backgroundColor:
-                          AppColors.primary.withValues(alpha: 0.14),
+                          context.accentColor.withValues(alpha: 0.14),
                       backgroundImage: avatarProvider,
                       child: avatarProvider == null
                           ? Text(
                               initial,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.primary,
+                                color: context.accentColor,
                               ),
                             )
                           : null,
@@ -125,7 +125,7 @@ class CommunityPostCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(alpha: 0.1),
+                                color: context.accentColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -135,9 +135,9 @@ class CommunityPostCard extends StatelessWidget {
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
-                                  color: AppColors.primary,
+                                  color: context.accentColor,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -258,7 +258,7 @@ class CommunityPostCard extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: post.userReaction == 'like'
-                          ? AppColors.primary.withValues(alpha: 0.1)
+                          ? context.accentColor.withValues(alpha: 0.1)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -270,7 +270,7 @@ class CommunityPostCard extends StatelessWidget {
                               ? Icons.thumb_up_rounded
                               : Icons.thumb_up_alt_outlined,
                           color: post.userReaction == 'like'
-                              ? AppColors.primary
+                              ? context.accentColor
                               : context.textSecColor,
                           size: 20,
                         ),
@@ -279,7 +279,7 @@ class CommunityPostCard extends StatelessWidget {
                           '${post.likes}',
                           style: TextStyle(
                             color: post.userReaction == 'like'
-                                ? AppColors.primary
+                                ? context.accentColor
                                 : context.textSecColor,
                             fontWeight: FontWeight.bold,
                           ),
@@ -374,7 +374,7 @@ class CommunityMyPostCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.1),
+                          color: context.accentColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -386,10 +386,10 @@ class CommunityMyPostCard extends StatelessWidget {
                               : context.tr('Cộng đồng Film', 'Film Community'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
+                            color: context.accentColor,
                           ),
                         ),
                       ),
@@ -453,7 +453,7 @@ class CommunityMyPostCard extends StatelessWidget {
                                 : Icons.thumb_up_alt_outlined,
                             size: 16,
                             color: post.isLiked
-                                ? AppColors.primary
+                                ? context.accentColor
                                 : context.textSecColor,
                           ),
                           const SizedBox(width: 4),

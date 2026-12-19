@@ -217,23 +217,26 @@ class ExpertProfileUpdateRequestDTO {
     this.expertise,
   });
 
-  Map<String, dynamic> toJson() => {
-        'fullName': fullName.trim(),
-        'username': username.trim(),
-        'phone': (phone != null && phone!.trim().isNotEmpty)
-            ? phone!.trim()
-            : null,
-        'bio': (bio != null && bio!.trim().isNotEmpty) ? bio!.trim() : null,
-        'location': (location != null && location!.trim().isNotEmpty)
-            ? location!.trim()
-            : null,
-        'expertise': (expertise != null && expertise!.trim().isNotEmpty)
-            ? expertise!.trim()
-            : null,
-      };
+  Map<String, dynamic> toJson() {
+    return {
+      'fullName': fullName.trim(),
+      'username': username.trim(),
+      'phone': (phone != null && phone!.trim().isNotEmpty)
+          ? phone!.trim()
+          : null,
+      'bio': (bio != null && bio!.trim().isNotEmpty) ? bio!.trim() : null,
+      'location': (location != null && location!.trim().isNotEmpty)
+          ? location!.trim()
+          : null,
+      'expertise': (expertise != null && expertise!.trim().isNotEmpty)
+          ? expertise!.trim()
+          : null,
+    };
+  }
 }
 
-/// Service gọi API hồ sơ tài khoản & ảnh đại diện (/api/account/me & /api/photographer/profile)
+/// Service gọi API hồ sơ tài khoản & ảnh đại diện
+/// (/api/account/me, /api/photographer/profile & /api/expert/profile)
 /// Hỗ trợ cả PHOTOGRAPHER và EXPERT.
 class AccountApiService {
   static final AccountApiService _instance = AccountApiService._internal();

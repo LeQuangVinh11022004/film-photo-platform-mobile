@@ -9,9 +9,9 @@ import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../auth/services/auth_service.dart';
-import '../../expert/models/article_api_models.dart';
-import '../../expert/presentation/articles/article_detail_sheet.dart';
-import '../../expert/services/article_api_service.dart';
+import '../../workshop/models/article_api_models.dart';
+import '../../workshop/services/article_api_service.dart';
+import '../widgets/article_detail_sheet.dart';
 import '../models/blog_post.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
@@ -389,10 +389,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
         barrierDismissible: false,
         builder: (ctx) {
           dialogCtx = ctx;
-          return const PopScope(
+          return PopScope(
             canPop: false,
             child: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
+              child: CircularProgressIndicator(color: ctx.accentColor),
             ),
           );
         },
@@ -599,9 +599,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.post_add_rounded,
-              color: AppColors.primary,
+              color: context.accentColor,
               size: 26,
             ),
             tooltip: context.tr(
@@ -712,7 +712,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     );
                   }
                 },
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.accentColor,
                 shape: const CircleBorder(),
                 child:
                     const Icon(Icons.arrow_upward_rounded, color: Colors.white),
@@ -724,8 +724,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   Widget _buildCommunityFeedView() {
     if (_isLoadingFeed) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.accentColor),
       );
     }
 
@@ -746,7 +746,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final posts = _filteredPosts;
     if (posts.isEmpty) {
       return RefreshIndicator(
-        color: AppColors.primary,
+        color: context.accentColor,
         onRefresh: _loadCommunityFeed,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -786,7 +786,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         : posts;
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: context.accentColor,
       onRefresh: () => _loadCommunityFeed(page: safePage),
       child: ListView.builder(
         controller: _scrollController,
@@ -840,8 +840,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
   /// Giao diện quản lý Bài đăng Cộng đồng của chính mình (GET /api/community/posts/mine)
   Widget _buildMyCommunityPostsView() {
     if (_isLoadingMyPosts) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.accentColor),
       );
     }
     if (_myPostsError) {
@@ -861,7 +861,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     final items = _filteredMyCommunityPosts;
     if (items.isEmpty) {
       return RefreshIndicator(
-        color: AppColors.primary,
+        color: context.accentColor,
         onRefresh: _loadMyCommunityPosts,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -903,7 +903,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             ElevatedButton.icon(
               onPressed: () => _showCommunityPostFormModal(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.accentColor,
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 48),
                 shape: RoundedRectangleBorder(
@@ -932,7 +932,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
         : items;
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: context.accentColor,
       onRefresh: () => _loadMyCommunityPosts(page: safePage),
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(

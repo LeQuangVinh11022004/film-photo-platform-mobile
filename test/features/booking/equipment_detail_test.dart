@@ -167,19 +167,20 @@ void main() {
               },
             ],
           }));
-        } else if (path == '/api/photographer/studios') {
+        } else if (path ==
+            '/api/photographer/studios/20000000-0000-0000-0000-000000000001') {
           request.response.statusCode = 200;
-          request.response.write(jsonEncode([
-            {
-              'resourceId': '20000000-0000-0000-0000-000000000001',
-              'resourceType': 'STUDIO',
-              'name': 'Studio Film Saigon',
-              'providerName': 'Saigon Analog Lab',
-              'address': '123 Nguyễn Huệ, Q1, TP.HCM',
-              'hourlyRate': 300000,
-              'capacity': 5,
-            },
-          ]));
+          request.response.write(jsonEncode({
+            'spaceId': '20000000-0000-0000-0000-000000000001',
+            'spaceType': 'STUDIO',
+            'name': 'Studio Film Saigon',
+            'providerUserId': '10000000-0000-0000-0000-000000000001',
+            'providerName': 'Saigon Analog Lab',
+            'address': '123 Nguyễn Huệ, Q1, TP.HCM',
+            'hourlyRate': 300000,
+            'dailyRate': 2400000,
+            'capacity': 5,
+          }));
         } else {
           request.response.statusCode = 404;
           request.response.write(jsonEncode({'message': 'Not found'}));
@@ -244,7 +245,12 @@ void main() {
             '/api/photographer/spaces/20000000-0000-0000-0000-000000000001/equipment',
           ),
         );
-        expect(requestedPaths, contains('/api/photographer/studios'));
+        expect(
+          requestedPaths,
+          contains(
+            '/api/photographer/studios/20000000-0000-0000-0000-000000000001',
+          ),
+        );
         expect(
           requestedPaths,
           isNot(contains(

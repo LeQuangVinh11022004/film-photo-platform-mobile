@@ -3,10 +3,10 @@ import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/timezone_utils.dart';
-import '../../../booking/models/review_api_models.dart';
-import '../../../booking/services/review_api_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
+import '../models/review_api_models.dart';
+import '../services/review_api_service.dart';
 
 class ExpertEquipmentReviewsScreen extends StatefulWidget {
   const ExpertEquipmentReviewsScreen({super.key});

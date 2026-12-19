@@ -11,14 +11,14 @@ import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../booking/models/booking_item.dart';
 import '../../booking/models/review_api_models.dart';
+import '../../booking/presentation/expert_equipment_reviews_screen.dart';
 import '../../booking/presentation/schedule_screen.dart';
 import '../../booking/services/booking_api_service.dart';
 import '../../booking/services/review_api_service.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/presentation/community_screen.dart';
+import '../../community/presentation/expert_articles_screen.dart';
 import '../../community/services/community_post_api_service.dart';
-import '../../expert/presentation/articles/expert_articles_screen.dart';
-import '../../expert/presentation/reviews/expert_equipment_reviews_screen.dart';
 import '../widgets/profile_account_settings_sheet.dart';
 import '../widgets/profile_booking_history_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
@@ -161,11 +161,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final expertProfile = results[0] as ExpertProfileResponseDTO?;
         final myPostsPage =
             results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
-        AccountProfileResponseDTO? fallbackAccount;
+        AccountProfileResponseDTO? fallbackProfile;
         if (expertProfile == null) {
-          fallbackAccount = await AccountApiService().getMyProfile();
+          fallbackProfile = await AccountApiService().getMyProfile();
+          if (!mounted) return;
         }
-        if (!mounted) return;
+
         setState(() {
           if (expertProfile != null) {
             if (expertProfile.fullName.trim().isNotEmpty) {
@@ -187,18 +188,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _avatarUrl = expertProfile.avatarUrl.trim().isNotEmpty
                 ? expertProfile.avatarUrl.trim()
                 : _defaultAvatarUrl;
-          } else if (fallbackAccount != null) {
-            if (fallbackAccount.fullName.trim().isNotEmpty) {
-              _name = fallbackAccount.fullName.trim();
+          } else if (fallbackProfile != null) {
+            if (fallbackProfile.fullName.trim().isNotEmpty) {
+              _name = fallbackProfile.fullName.trim();
             }
-            if (fallbackAccount.username.trim().isNotEmpty) {
-              _username = fallbackAccount.username.trim();
+            if (fallbackProfile.username.trim().isNotEmpty) {
+              _username = fallbackProfile.username.trim();
             }
-            if (fallbackAccount.email.trim().isNotEmpty) {
-              _email = fallbackAccount.email.trim();
+            if (fallbackProfile.email.trim().isNotEmpty) {
+              _email = fallbackProfile.email.trim();
             }
-            _avatarUrl = fallbackAccount.avatarUrl.trim().isNotEmpty
-                ? fallbackAccount.avatarUrl.trim()
+            _avatarUrl = fallbackProfile.avatarUrl.trim().isNotEmpty
+                ? fallbackProfile.avatarUrl.trim()
                 : _defaultAvatarUrl;
           }
           if (myPostsPage != null) {
@@ -215,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return <PhotographerPackageSubscriptionResponseDTO>[];
         }),
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
-        BookingApiService().searchSpaces(page: 1, pageSize: 100),
+        BookingApiService().searchAllSpaces(),
         ReviewApiService().getMyReviews(page: 1, pageSize: 50),
         AccountApiService().getPhotographerProfile(),
       ]);
@@ -226,7 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final myPostsPage =
           results[2] as PagedResponseDTO<CommunityPostResponseDTO>?;
       final searchedSpaces =
-          results[3] as PagedResponseDTO<PhotographerSpaceDetailResponseDTO>?;
+          results[3] as List<PhotographerSpaceDetailResponseDTO>;
       final myReviewsPage =
           results[4] as PagedResponseDTO<SpaceReviewResponseDTO>?;
       final photographerProfile =
@@ -238,10 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       final Map<String, BookingItem> spacesMap = {};
-      if (searchedSpaces != null) {
-        for (final s in searchedSpaces.items) {
-          spacesMap[s.spaceId.toLowerCase()] = s.toBookingItem();
-        }
+      for (final s in searchedSpaces) {
+        spacesMap[s.spaceId.toLowerCase()] = s.toBookingItem();
       }
 
       if (!mounted) return;
@@ -323,8 +322,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined,
-                    color: AppColors.primary),
+                leading: Icon(
+                  Icons.photo_library_outlined,
+                  color: _isExpertRole
+                      ? AppColors.expertPrimary
+                      : AppColors.primary,
+                ),
                 title: Text(
                   sheetCtx.tr(
                     'Tải ảnh đại diện mới từ thiết bị',
@@ -462,7 +465,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       initialLocation: _location,
       initialBio: _localizedBio(context),
       initialExpertise: _expertise,
-      showPhotographerFields: !_isExpertRole,
       isExpertRole: _isExpertRole,
       onSave: (name, username, phone, location, bio, expertise) async {
         if (!_isExpertRole) {
@@ -664,7 +666,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Future<void> _showPhotographerChangePasswordDialog() async {
+  Future<void> _showChangePasswordDialog() async {
     final currentCtrl = TextEditingController();
     final newCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
@@ -769,8 +771,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Quên mật khẩu? Nhận OTP qua Email',
                         'Forgot password? Get OTP via Email',
                       ),
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: dialogCtx.accentColor,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),
@@ -787,7 +789,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: dialogCtx.accentColor,
                 foregroundColor: Colors.white,
               ),
               onPressed: isSubmitting
@@ -883,7 +885,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       onOpenForgotPassword: () =>
           Navigator.pushNamed(context, '/forgot-password'),
-      onOpenChangePassword: _showPhotographerChangePasswordDialog,
+      onOpenChangePassword: _showChangePasswordDialog,
       onCheckUpdate: () =>
           AppUpdateService().checkAndPromptUpdate(context, force: true),
     );

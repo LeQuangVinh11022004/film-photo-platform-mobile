@@ -3,11 +3,11 @@ import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/image_utils.dart';
-import '../../../../core/utils/timezone_utils.dart';
-import '../../models/article_api_models.dart';
-import '../../services/article_api_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/timezone_utils.dart';
+import '../../workshop/models/article_api_models.dart';
+import '../../workshop/services/article_api_service.dart';
 
 Future<void> showArticleDetailSheet({
   required BuildContext context,

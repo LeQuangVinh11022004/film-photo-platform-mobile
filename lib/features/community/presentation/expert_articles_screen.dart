@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/image_utils.dart';
-import '../../../../core/utils/timezone_utils.dart';
-import '../../../../core/widgets/device_image_picker.dart';
-import '../../models/article_api_models.dart';
-import '../../services/article_api_service.dart';
-import '../../services/catalog_category_api_service.dart';
-import 'article_detail_sheet.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/timezone_utils.dart';
+import '../../../core/widgets/device_image_picker.dart';
+import '../../workshop/models/article_api_models.dart';
+import '../../workshop/services/article_api_service.dart';
+import '../../workshop/services/catalog_category_api_service.dart';
+import '../widgets/article_detail_sheet.dart';
 
 class ExpertArticlesScreen extends StatefulWidget {
   const ExpertArticlesScreen({super.key});

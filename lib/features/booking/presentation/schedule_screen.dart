@@ -109,31 +109,22 @@ class ScheduleScreenState extends State<ScheduleScreen> {
     try {
       final results = await Future.wait([
         _bookingApiService.getMyBookings(page: 1, pageSize: 50),
-        _bookingApiService.getStudios(),
-        _bookingApiService.getDarkrooms(),
+        _bookingApiService.searchAllSpaces(),
       ]);
       if (!mounted || generation != _fetchGeneration) return;
 
       final result = results[0] as PagedResponseDTO<BookingResponseDTO>?;
-      final studios = results[1] as List<ResourceItemResponseDTO>;
-      final darkrooms = results[2] as List<ResourceItemResponseDTO>;
+      final spaces = results[1] as List<PhotographerSpaceDetailResponseDTO>;
 
       final imgMap = <String, String>{};
       final typeMap = <String, String>{};
-      for (final r in studios) {
-        if (r.resourceId.isNotEmpty) {
-          typeMap[r.resourceId.toLowerCase()] = 'STUDIO';
-          if (r.images.isNotEmpty) {
-            imgMap[r.resourceId.toLowerCase()] = r.images.first.imageUrl;
-          }
-        }
-      }
-      for (final r in darkrooms) {
-        if (r.resourceId.isNotEmpty) {
-          typeMap[r.resourceId.toLowerCase()] = 'DARKROOM';
-          if (r.images.isNotEmpty) {
-            imgMap[r.resourceId.toLowerCase()] = r.images.first.imageUrl;
-          }
+      for (final s in spaces) {
+        final idKey = s.spaceId.trim().toLowerCase();
+        if (idKey.isEmpty) continue;
+        typeMap[idKey] =
+            s.spaceType.trim().toUpperCase() == 'DARKROOM' ? 'DARKROOM' : 'STUDIO';
+        if (s.images.isNotEmpty) {
+          imgMap[idKey] = s.images.first.imageUrl;
         }
       }
 

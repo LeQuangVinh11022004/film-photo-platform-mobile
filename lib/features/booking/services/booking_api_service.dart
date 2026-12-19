@@ -430,6 +430,75 @@ class BookingApiService {
     }
   }
 
+  /// Lấy toàn bộ danh sách Studio / Phòng tối qua GET /api/photographer/spaces/search
+  /// (tự động đọc hết các trang nếu totalPages > 1).
+  Future<List<PhotographerSpaceDetailResponseDTO>> searchAllSpaces({
+    String? spaceType,
+    String? keyword,
+    String? city,
+    String? district,
+    double? minHourlyRate,
+    double? maxHourlyRate,
+    int? minCapacity,
+    String? styleOrProcess,
+    String? sortBy,
+    int pageSize = 50,
+    bool throwOnError = false,
+  }) async {
+    final allItems = <PhotographerSpaceDetailResponseDTO>[];
+    final seenIds = <String>{};
+    var page = 1;
+
+    while (true) {
+      final pageDto = await searchSpaces(
+        spaceType: spaceType,
+        keyword: keyword,
+        city: city,
+        district: district,
+        minHourlyRate: minHourlyRate,
+        maxHourlyRate: maxHourlyRate,
+        minCapacity: minCapacity,
+        styleOrProcess: styleOrProcess,
+        sortBy: sortBy,
+        page: page,
+        pageSize: pageSize,
+      );
+
+      if (pageDto == null) {
+        if (page == 1 && throwOnError) {
+          throw StateError(
+            appTr(
+              'Không thể tải danh sách không gian.',
+              'Unable to load spaces.',
+            ),
+          );
+        }
+        break;
+      }
+
+      for (final item in pageDto.items) {
+        final key = item.spaceId.trim().toLowerCase();
+        if (key.isEmpty || seenIds.add(key)) {
+          allItems.add(item);
+        }
+      }
+
+      final reachedTotalPages =
+          pageDto.totalPages > 0 && page >= pageDto.totalPages;
+      final reachedTotalCount =
+          pageDto.totalCount > 0 && allItems.length >= pageDto.totalCount;
+      if (pageDto.items.isEmpty ||
+          reachedTotalPages ||
+          reachedTotalCount ||
+          pageDto.items.length < pageSize) {
+        break;
+      }
+      page++;
+    }
+
+    return allItems;
+  }
+
   /// Lấy chi tiết một Studio theo ID (GET /api/photographer/studios/{studioId})
   Future<PhotographerSpaceDetailResponseDTO?> getStudioDetail(
     String studioId,
@@ -519,7 +588,8 @@ class BookingApiService {
     }
   }
 
-  /// Tìm thông tin Space cha (Studio / Darkroom) theo `spaceId` từ API.
+  /// Tìm thông tin Space cha (Studio / Darkroom) theo `spaceId` từ API
+  /// GET /api/photographer/studios/{studioId} hoặc GET /api/photographer/darkrooms/{darkroomId}.
   Future<BookingItem?> getSpaceById({
     required String spaceId,
     String? spaceType,
@@ -533,43 +603,23 @@ class BookingApiService {
       if (detail != null && detail.spaceId.trim().isNotEmpty) {
         return detail.toBookingItem();
       }
-    } else if (upperType == 'STUDIO') {
+      return null;
+    }
+    if (upperType == 'STUDIO') {
       final detail = await getStudioDetail(spaceId);
       if (detail != null && detail.spaceId.trim().isNotEmpty) {
         return detail.toBookingItem();
       }
-    } else {
-      final studioDetail = await getStudioDetail(spaceId);
-      if (studioDetail != null && studioDetail.spaceId.trim().isNotEmpty) {
-        return studioDetail.toBookingItem();
-      }
-      final darkroomDetail = await getDarkroomDetail(spaceId);
-      if (darkroomDetail != null && darkroomDetail.spaceId.trim().isNotEmpty) {
-        return darkroomDetail.toBookingItem();
-      }
+      return null;
     }
 
-    final List<ResourceItemResponseDTO> candidates = [];
-
-    if (upperType == 'DARKROOM') {
-      candidates.addAll(await getDarkrooms());
-    } else if (upperType == 'STUDIO') {
-      candidates.addAll(await getStudios());
-    } else {
-      final results = await Future.wait<List<ResourceItemResponseDTO>>([
-        getStudios(),
-        getDarkrooms(),
-      ]);
-      candidates.addAll(results[0]);
-      candidates.addAll(results[1]);
+    final studioDetail = await getStudioDetail(spaceId);
+    if (studioDetail != null && studioDetail.spaceId.trim().isNotEmpty) {
+      return studioDetail.toBookingItem();
     }
-
-    for (final dto in candidates) {
-      if (dto.resourceId.trim().toLowerCase() == normalizedId) {
-        final item = dto.toBookingItem();
-        final enriched = await enrichSpaceRatings([item]);
-        return enriched.isNotEmpty ? enriched.first : item;
-      }
+    final darkroomDetail = await getDarkroomDetail(spaceId);
+    if (darkroomDetail != null && darkroomDetail.spaceId.trim().isNotEmpty) {
+      return darkroomDetail.toBookingItem();
     }
     return null;
   }

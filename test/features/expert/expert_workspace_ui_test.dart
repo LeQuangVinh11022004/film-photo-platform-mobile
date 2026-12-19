@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:film_photography_platform/core/network/api_client.dart';
 import 'package:film_photography_platform/features/auth/models/auth_models.dart';
 import 'package:film_photography_platform/features/auth/services/auth_service.dart';
-import 'package:film_photography_platform/features/expert/models/expert_workshop.dart';
-import 'package:film_photography_platform/features/expert/presentation/expert_navigation_screen.dart';
-import 'package:film_photography_platform/features/expert/presentation/schedules/widgets/workshop_form_sheet.dart';
+import 'package:film_photography_platform/features/workshop/models/expert_workshop.dart';
+import 'package:film_photography_platform/features/home/presentation/expert_navigation_screen.dart';
+import 'package:film_photography_platform/features/workshop/widgets/expert_workshop_form_sheet.dart';
 import 'package:film_photography_platform/features/home/presentation/main_navigation_screen.dart';
 import 'package:film_photography_platform/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -151,11 +151,11 @@ void main() {
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
-      // Switch to redesigned Expert Forum tab (index 2)
+      // Switch to shared Community Forum tab (index 2)
       await tester.tap(find.byIcon(Icons.forum_outlined));
       await tester.pumpAndSettle();
-      expect(find.text('Diễn đàn Chuyên gia'), findsOneWidget);
-      expect(find.text('Thảo luận cộng đồng'), findsOneWidget);
+      expect(find.text('Diễn Đàn Cộng Đồng Film'), findsOneWidget);
+      expect(find.text('Diễn Đàn'), findsOneWidget);
 
       // Switch to Profile tab (index 3)
       await tester.tap(find.byIcon(Icons.person_outline_rounded));

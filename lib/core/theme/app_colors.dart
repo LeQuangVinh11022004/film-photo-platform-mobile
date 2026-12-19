@@ -7,9 +7,21 @@ class AppColors {
   static const Color primaryLight = Color(0xFFFF7A4F);
   static const Color primarySoft = Color(0xFFFDEEE9);
 
+  // Mau nhan dien rieng cho Expert (Tone Tím Indigo Hiện Đại)
+  static const Color expertPrimary = Color(0xFF7C5CFC);
+  static const Color expertPrimaryDark = Color(0xFF5A3BEA);
+  static const Color expertPrimaryLight = Color(0xFF9F85FF);
+  static const Color expertPrimarySoft = Color(0xFFF2EEFF);
+
   // Gradient cao cap
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [Color(0xFFFF6D3A), Color(0xFFD03E0B)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient expertGradient = LinearGradient(
+    colors: [Color(0xFF7C5CFC), Color(0xFF5A3BEA)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -58,4 +70,7 @@ extension AppThemeExtension on BuildContext {
   Color get textColor => isDark ? const Color(0xFFF5F5F5) : AppColors.textPrimary;
   Color get textSecColor => isDark ? const Color(0xFFAAAAAA) : AppColors.textSecondary;
   Color get dividerColor => isDark ? const Color(0xFF333333) : AppColors.inputFill;
+  Color get accentColor => Theme.of(this).colorScheme.primary;
+  Color get expertSoftColor =>
+      isDark ? AppColors.expertPrimary.withValues(alpha: 0.16) : AppColors.expertPrimarySoft;
 }

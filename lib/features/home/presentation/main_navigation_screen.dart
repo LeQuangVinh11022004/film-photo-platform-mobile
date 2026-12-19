@@ -5,7 +5,7 @@ import '../../../core/services/app_update_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../ai_tools/presentation/ai_tools_hub_screen.dart';
-import '../../booking/presentation/photographer_workshops_screen.dart';
+import '../../workshop/presentation/photographer_workshops_screen.dart';
 import '../../booking/presentation/schedule_screen.dart';
 import '../../community/presentation/community_screen.dart';
 import '../../profile/presentation/profile_screen.dart';

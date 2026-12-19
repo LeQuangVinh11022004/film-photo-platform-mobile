@@ -43,6 +43,21 @@ class _BookingApi implements BookingApiService {
   }) async => [];
 
   @override
+  Future<List<PhotographerSpaceDetailResponseDTO>> searchAllSpaces({
+    String? spaceType,
+    String? keyword,
+    String? city,
+    String? district,
+    double? minHourlyRate,
+    double? maxHourlyRate,
+    int? minCapacity,
+    String? styleOrProcess,
+    String? sortBy,
+    int pageSize = 50,
+    bool throwOnError = false,
+  }) async => const [];
+
+  @override
   Future<BookingResponseDTO?> getBookingDetail(String bookingId) async =>
       bookings.where((b) => b.bookingId == bookingId).firstOrNull;
 

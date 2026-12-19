@@ -37,7 +37,7 @@ class CommunityViewModeToggle extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color:
-                        viewMode == 0 ? AppColors.primary : Colors.transparent,
+                        viewMode == 0 ? context.accentColor : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -64,7 +64,7 @@ class CommunityViewModeToggle extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color:
-                        viewMode == 1 ? AppColors.primary : Colors.transparent,
+                        viewMode == 1 ? context.accentColor : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -94,7 +94,7 @@ class CommunityViewModeToggle extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color:
-                        viewMode == 2 ? AppColors.primary : Colors.transparent,
+                        viewMode == 2 ? context.accentColor : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -208,7 +208,7 @@ class CommunitySearchAndFilters extends StatelessWidget {
                         ),
                       ),
                       backgroundColor:
-                          isSelected ? AppColors.primary : context.cardColor,
+                          isSelected ? context.accentColor : context.cardColor,
                       labelStyle: TextStyle(
                         color: isSelected ? Colors.white : context.textColor,
                         fontWeight: FontWeight.bold,
@@ -218,7 +218,7 @@ class CommunitySearchAndFilters extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                         side: BorderSide(
                           color: isSelected
-                              ? AppColors.primary
+                              ? context.accentColor
                               : context.borderColor,
                         ),
                       ),

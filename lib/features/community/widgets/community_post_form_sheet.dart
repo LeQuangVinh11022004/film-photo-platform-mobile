@@ -625,7 +625,7 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
                   minimumSize: const Size(double.infinity, 50),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   side: BorderSide(
-                    color: AppColors.primary.withValues(alpha: 0.6),
+                    color: context.accentColor.withValues(alpha: 0.6),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -688,8 +688,8 @@ class _CommunityPostFormScreenState extends State<_CommunityPostFormScreen> {
           child: ElevatedButton(
             onPressed: _isSubmitting ? null : _submit,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+              backgroundColor: context.accentColor,
+              disabledBackgroundColor: context.accentColor.withValues(alpha: 0.6),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),

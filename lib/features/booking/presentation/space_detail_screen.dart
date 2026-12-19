@@ -228,84 +228,31 @@ class _SpaceDetailScreenState extends State<SpaceDetailScreen> {
 
     Future<void> refreshSpaceInfo() async {
       try {
-        if (_item.category == BookingCategory.studio) {
-          final detail = await _bookingApiService.getStudioDetail(spaceId);
-          if (detail != null && mounted) {
-            final updated = detail.toBookingItem();
-            updated.isFavorite =
-                detail.isFavorited ||
-                FavoriteService().isFavorite(
-                  updated.id,
-                  category: BookingCategory.studio,
-                );
-            setState(() {
-              _item = updated.copyWith(
-                rating: detail.reviewCount > 0
-                    ? detail.averageRating
-                    : _item.rating,
-                reviewCount: detail.reviewCount > 0
-                    ? detail.reviewCount
-                    : _item.reviewCount,
+        if (_item.category != BookingCategory.studio &&
+            _item.category != BookingCategory.darkroom) {
+          return;
+        }
+        final detail = _item.category == BookingCategory.darkroom
+            ? await _bookingApiService.getDarkroomDetail(spaceId)
+            : await _bookingApiService.getStudioDetail(spaceId);
+        if (detail != null && mounted) {
+          final updated = detail.toBookingItem();
+          updated.isFavorite =
+              detail.isFavorited ||
+              FavoriteService().isFavorite(
+                updated.id,
+                category: _item.category,
               );
-            });
-            return;
-          }
-          final studios = await _bookingApiService.getStudios();
-          final matched = studios.where(
-            (s) => s.resourceId.toLowerCase() == spaceId.toLowerCase(),
-          );
-          if (matched.isNotEmpty && mounted) {
-            final updated = matched.first.toBookingItem();
-            updated.isFavorite = FavoriteService().isFavorite(
-              updated.id,
-              category: BookingCategory.studio,
+          setState(() {
+            _item = updated.copyWith(
+              rating: detail.reviewCount > 0
+                  ? detail.averageRating
+                  : _item.rating,
+              reviewCount: detail.reviewCount > 0
+                  ? detail.reviewCount
+                  : _item.reviewCount,
             );
-            setState(() {
-              _item = updated.copyWith(
-                rating: _item.rating,
-                reviewCount: _item.reviewCount,
-              );
-            });
-          }
-        } else if (_item.category == BookingCategory.darkroom) {
-          final detail = await _bookingApiService.getDarkroomDetail(spaceId);
-          if (detail != null && mounted) {
-            final updated = detail.toBookingItem();
-            updated.isFavorite =
-                detail.isFavorited ||
-                FavoriteService().isFavorite(
-                  updated.id,
-                  category: BookingCategory.darkroom,
-                );
-            setState(() {
-              _item = updated.copyWith(
-                rating: detail.reviewCount > 0
-                    ? detail.averageRating
-                    : _item.rating,
-                reviewCount: detail.reviewCount > 0
-                    ? detail.reviewCount
-                    : _item.reviewCount,
-              );
-            });
-            return;
-          }
-          final darkrooms = await _bookingApiService.getDarkrooms();
-          final matched = darkrooms.where(
-            (d) => d.resourceId.toLowerCase() == spaceId.toLowerCase(),
-          );
-          if (matched.isNotEmpty && mounted) {
-            final updated = matched.first.toBookingItem();
-            updated.isFavorite = FavoriteService().isFavorite(
-              updated.id,
-              category: BookingCategory.darkroom,
-            );
-            setState(() {
-              _item = updated.copyWith(
-                rating: _item.rating,
-                reviewCount: _item.reviewCount,
-              );
-            });
-          }
+          });
         }
       } catch (e) {
         debugPrint('Không thể làm mới thông tin không gian: $e');

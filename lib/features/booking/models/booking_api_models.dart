@@ -937,24 +937,32 @@ class PagedResponseDTO<T> {
   final int totalCount;
   final int page;
   final int pageSize;
+  final int totalPages;
   final List<T> items;
 
   PagedResponseDTO({
     required this.totalCount,
     required this.page,
     required this.pageSize,
+    int? totalPages,
     required this.items,
-  });
+  }) : totalPages =
+           totalPages ??
+           (pageSize > 0 ? (totalCount / pageSize).ceil() : 0);
 
   factory PagedResponseDTO.fromJson(
     Map<String, dynamic> json,
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
     final rawTotal = json['totalItems'] ?? json['totalCount'];
+    final total = (rawTotal as num?)?.toInt() ?? 0;
+    final parsedPageSize = (json['pageSize'] as num?)?.toInt() ?? 20;
+    final parsedTotalPages = (json['totalPages'] as num?)?.toInt();
     return PagedResponseDTO(
-      totalCount: (rawTotal as num?)?.toInt() ?? 0,
+      totalCount: total,
       page: (json['page'] as num?)?.toInt() ?? 1,
-      pageSize: (json['pageSize'] as num?)?.toInt() ?? 20,
+      pageSize: parsedPageSize,
+      totalPages: parsedTotalPages,
       items:
           (json['items'] as List<dynamic>?)
               ?.map((item) => fromJsonT(item as Map<String, dynamic>))

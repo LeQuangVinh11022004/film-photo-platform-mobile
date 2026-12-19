@@ -1,8 +1,8 @@
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../../core/theme/app_colors.dart';
-import '../../../models/expert_workshop.dart';
+import '../../../core/theme/app_colors.dart';
+import '../models/expert_workshop.dart';
 
 class WorkshopCard extends StatelessWidget {
   final ExpertWorkshop workshop;
@@ -25,7 +25,7 @@ class WorkshopCard extends StatelessWidget {
       default:
         return (
           context.tr('Sắp diễn ra', 'Upcoming'),
-          const Color(0xFF7C5CFC),
+          AppColors.expertPrimary,
         );
     }
   }

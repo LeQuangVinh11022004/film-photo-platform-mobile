@@ -19,15 +19,14 @@ import '../features/booking/presentation/equipment_detail_screen.dart';
 import '../features/booking/presentation/space_detail_screen.dart';
 import '../features/booking/presentation/item_list_screen.dart';
 import '../features/booking/presentation/payment_screen.dart';
-import '../features/booking/presentation/photographer_workshops_screen.dart';
+import '../features/workshop/presentation/photographer_workshops_screen.dart';
 import '../features/booking/presentation/service_packages_screen.dart';
 import '../features/booking/presentation/studio_comparison_screen.dart';
 import '../features/home/presentation/main_navigation_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/profile/presentation/digital_collections_screen.dart';
 
-import '../features/expert/presentation/expert_navigation_screen.dart';
-import '../features/expert/presentation/expert_application_screen.dart';
+import '../features/home/presentation/expert_navigation_screen.dart';
 
 // Global notifier for Theme Mode
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.system);
@@ -109,7 +108,6 @@ class FilmPhotographyApp extends StatelessWidget {
     '/digital-collections': (context) => const DigitalCollectionsScreen(),
     '/notifications': (context) => const NotificationsScreen(),
     '/expert-workspace': (context) => const ExpertNavigationScreen(),
-    '/expert-application': (context) => const ExpertApplicationScreen(),
   };
 
   @override
