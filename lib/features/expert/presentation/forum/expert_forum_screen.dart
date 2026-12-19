@@ -13,6 +13,7 @@ import '../../../community/services/community_post_api_service.dart';
 import '../../../community/widgets/community_comments_sheet.dart';
 import '../../../community/widgets/community_post_detail_sheet.dart';
 import '../../../community/widgets/community_post_form_sheet.dart';
+import '../articles/expert_articles_screen.dart';
 
 class ExpertForumScreen extends StatefulWidget {
   final int initialTab;
@@ -466,7 +467,30 @@ class _ExpertForumScreenState extends State<ExpertForumScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: context.tr(
+                      'Bài viết chuyên sâu (Articles)',
+                      'Technical Articles',
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ExpertArticlesScreen(),
+                        ),
+                      );
+                    },
+                    style: IconButton.styleFrom(
+                      foregroundColor: _accent,
+                      side: BorderSide(color: _accent.withValues(alpha: 0.45)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.article_outlined, size: 19),
+                  ),
+                  const SizedBox(width: 6),
                   FilledButton.icon(
                     onPressed: () => _openPostForm(),
                     style: FilledButton.styleFrom(

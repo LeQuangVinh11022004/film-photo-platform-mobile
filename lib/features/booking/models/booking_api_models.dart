@@ -1411,6 +1411,7 @@ class ResourceItemResponseDTO {
   final bool hasElevator;
   final int capacity;
   final double hourlyRate;
+  final double dailyRate;
   final int minBookingHours;
   final double securityDeposit;
   final double cleaningFee;
@@ -1431,6 +1432,7 @@ class ResourceItemResponseDTO {
     this.hasElevator = false,
     required this.capacity,
     required this.hourlyRate,
+    this.dailyRate = 0.0,
     this.minBookingHours = 1,
     this.securityDeposit = 0.0,
     this.cleaningFee = 0.0,
@@ -1453,6 +1455,8 @@ class ResourceItemResponseDTO {
       hasElevator: json['hasElevator'] == true,
       capacity: (json['capacity'] as num?)?.toInt() ?? 0,
       hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      dailyRate: (json['dailyRate'] as num?)?.toDouble() ??
+          (((json['hourlyRate'] as num?)?.toDouble() ?? 0.0) * 8),
       minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
       securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? 0.0,
       cleaningFee: (json['cleaningFee'] as num?)?.toDouble() ?? 0.0,
@@ -1534,6 +1538,7 @@ class ResourceItemResponseDTO {
           ? address
           : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: resolvedPrice,
+      dailyRate: dailyRate > 0 ? dailyRate : resolvedPrice * 8,
       rating: 0,
       imageUrl: mainImage,
       description: description.isNotEmpty
@@ -1953,6 +1958,7 @@ class PhotographerSpaceDetailResponseDTO {
   final bool hasElevator;
   final int capacity;
   final double hourlyRate;
+  final double dailyRate;
   final int minBookingHours;
   final double securityDeposit;
   final double cleaningFee;
@@ -1982,6 +1988,7 @@ class PhotographerSpaceDetailResponseDTO {
     this.hasElevator = false,
     required this.capacity,
     required this.hourlyRate,
+    this.dailyRate = 0.0,
     this.minBookingHours = 1,
     this.securityDeposit = 0.0,
     this.cleaningFee = 0.0,
@@ -2015,6 +2022,8 @@ class PhotographerSpaceDetailResponseDTO {
       hasElevator: json['hasElevator'] == true,
       capacity: (json['capacity'] as num?)?.toInt() ?? 1,
       hourlyRate: (json['hourlyRate'] as num?)?.toDouble() ?? 0.0,
+      dailyRate: (json['dailyRate'] as num?)?.toDouble() ??
+          (((json['hourlyRate'] as num?)?.toDouble() ?? 0.0) * 8),
       minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
       securityDeposit: (json['securityDeposit'] as num?)?.toDouble() ?? 0.0,
       cleaningFee: (json['cleaningFee'] as num?)?.toDouble() ?? 0.0,
@@ -2114,6 +2123,7 @@ class PhotographerSpaceDetailResponseDTO {
       category: isDarkroom ? BookingCategory.darkroom : BookingCategory.studio,
       location: fullLocation,
       pricePerHour: resolvedPrice,
+      dailyRate: dailyRate > 0 ? dailyRate : resolvedPrice * 8,
       rating: averageRating,
       reviewCount: reviewCount,
       imageUrl: allPreviews.first,

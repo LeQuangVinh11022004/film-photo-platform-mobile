@@ -10,13 +10,16 @@ Future<void> showProfileEditSheet({
   required String initialPhone,
   String initialLocation = '',
   required String initialBio,
+  String initialExpertise = '',
   bool showPhotographerFields = false,
+  bool isExpertRole = false,
   required Future<String?> Function(
     String name,
     String username,
     String phone,
     String location,
     String bio,
+    String expertise,
   ) onSave,
 }) {
   return showModalBottomSheet(
@@ -31,7 +34,9 @@ Future<void> showProfileEditSheet({
       initialPhone: initialPhone,
       initialLocation: initialLocation,
       initialBio: initialBio,
-      showPhotographerFields: showPhotographerFields,
+      initialExpertise: initialExpertise,
+      showExtendedFields: showPhotographerFields || isExpertRole,
+      isExpertRole: isExpertRole,
       onSave: onSave,
     ),
   );
@@ -43,13 +48,16 @@ class _ProfileEditSheetContent extends StatefulWidget {
   final String initialPhone;
   final String initialLocation;
   final String initialBio;
-  final bool showPhotographerFields;
+  final String initialExpertise;
+  final bool showExtendedFields;
+  final bool isExpertRole;
   final Future<String?> Function(
     String name,
     String username,
     String phone,
     String location,
     String bio,
+    String expertise,
   ) onSave;
 
   const _ProfileEditSheetContent({
@@ -58,7 +66,9 @@ class _ProfileEditSheetContent extends StatefulWidget {
     required this.initialPhone,
     required this.initialLocation,
     required this.initialBio,
-    required this.showPhotographerFields,
+    required this.initialExpertise,
+    required this.showExtendedFields,
+    required this.isExpertRole,
     required this.onSave,
   });
 
@@ -73,6 +83,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
   late final TextEditingController _phoneController;
   late final TextEditingController _locationController;
   late final TextEditingController _bioController;
+  late final TextEditingController _expertiseController;
   bool _isSaving = false;
   String? _errorText;
 
@@ -84,6 +95,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _phoneController = TextEditingController(text: widget.initialPhone);
     _locationController = TextEditingController(text: widget.initialLocation);
     _bioController = TextEditingController(text: widget.initialBio);
+    _expertiseController = TextEditingController(text: widget.initialExpertise);
   }
 
   @override
@@ -93,6 +105,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _phoneController.dispose();
     _locationController.dispose();
     _bioController.dispose();
+    _expertiseController.dispose();
     super.dispose();
   }
 
@@ -124,7 +137,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
       return;
     }
 
-    if (widget.showPhotographerFields) {
+    if (widget.showExtendedFields) {
       if (trimmedUsername.isEmpty ||
           trimmedUsername.length > 50 ||
           trimmedUsername.contains(RegExp(r'\s'))) {
@@ -149,6 +162,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
       _phoneController.text.trim(),
       _locationController.text.trim(),
       _bioController.text.trim(),
+      _expertiseController.text.trim(),
     );
 
     if (!mounted) return;
@@ -240,7 +254,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showPhotographerFields) ...[
+            if (widget.showExtendedFields) ...[
               const SizedBox(height: 16),
               _buildInputLabel(
                 context,
@@ -291,7 +305,7 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                 ),
               ),
             ),
-            if (widget.showPhotographerFields) ...[
+            if (widget.showExtendedFields) ...[
               const SizedBox(height: 16),
               _buildInputLabel(
                 context,
@@ -303,6 +317,36 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
                   hintText: context.tr(
                     'VD: Hồ Chí Minh, Việt Nam',
                     'e.g. Ho Chi Minh City, Vietnam',
+                  ),
+                  filled: true,
+                  fillColor: context.inputColor,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                ),
+              ),
+            ],
+            if (widget.isExpertRole) ...[
+              const SizedBox(height: 16),
+              _buildInputLabel(
+                context,
+                context.tr(
+                  'Lĩnh vực chuyên môn (Expertise)',
+                  'Expertise',
+                ),
+              ),
+              TextField(
+                controller: _expertiseController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'VD: Tráng rọi B&W D-76, C-41, Zone System, Medium Format 120...',
+                    'e.g. B&W D-76 Developing, C-41, Zone System, Medium Format 120...',
                   ),
                   filled: true,
                   fillColor: context.inputColor,

@@ -11,9 +11,13 @@ import '../../booking/models/booking_api_models.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/services/community_post_api_service.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../models/article_api_models.dart';
 import '../models/workshop_api_models.dart';
+import '../services/article_api_service.dart';
 import '../services/workshop_api_service.dart';
+import './articles/expert_articles_screen.dart';
 import './forum/expert_forum_screen.dart';
+import './reviews/expert_equipment_reviews_screen.dart';
 import './schedules/expert_schedule_screen.dart';
 
 class ExpertHomeScreen extends StatefulWidget {
@@ -36,6 +40,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
     DataSyncTopic.community,
     DataSyncTopic.workshops,
     DataSyncTopic.profile,
+    DataSyncTopic.articles,
   ];
 
   int? _articleCount;
@@ -73,6 +78,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
       final results = await Future.wait([
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         WorkshopApiService().getExpertWorkshops(page: 1, pageSize: 50),
+        ArticleApiService().getMyExpertArticles(page: 1, pageSize: 50),
       ]);
       if (!mounted) return;
 
@@ -80,12 +86,23 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
           results[0] as PagedResponseDTO<CommunityPostResponseDTO>?;
       final workshopsPage =
           results[1] as PagedResponseDTO<WorkshopResponseDTO>?;
+      final articlesPage = results[2] as PagedResponseDTO<ArticleResponseDTO>?;
 
       setState(() {
+        final postsTotal = postsPage != null
+            ? (postsPage.totalCount > 0
+                ? postsPage.totalCount
+                : postsPage.items.length)
+            : null;
+        final techArticlesTotal = articlesPage != null
+            ? (articlesPage.totalCount > 0
+                ? articlesPage.totalCount
+                : articlesPage.items.length)
+            : null;
+        if (postsTotal != null || techArticlesTotal != null) {
+          _articleCount = (postsTotal ?? 0) + (techArticlesTotal ?? 0);
+        }
         if (postsPage != null) {
-          _articleCount = postsPage.totalCount > 0
-              ? postsPage.totalCount
-              : postsPage.items.length;
           _interactionCount = postsPage.items.fold<int>(
             0,
             (sum, p) => sum + p.likeCount + p.commentCount,
@@ -385,6 +402,46 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                     'Publish technical guides and engage directly with the community',
                   ),
                   onTap: _goToForum,
+                ),
+                const SizedBox(height: 10),
+                _QuickAction(
+                  icon: Icons.article_rounded,
+                  title: context.tr(
+                    'Bài viết Chuyên sâu (Articles)',
+                    'In-Depth Technical Articles',
+                  ),
+                  subtitle: context.tr(
+                    'Soạn cẩm nang đo sáng, tráng rọi và quản lý bản nháp / xuất bản',
+                    'Author metering & darkroom guides, manage drafts and publishing',
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExpertArticlesScreen(),
+                      ),
+                    ).then((_) => _fetchDashboardStats());
+                  },
+                ),
+                const SizedBox(height: 10),
+                _QuickAction(
+                  icon: Icons.rate_review_rounded,
+                  title: context.tr(
+                    'Đánh giá Thiết bị Film',
+                    'Film Equipment Reviews',
+                  ),
+                  subtitle: context.tr(
+                    'Chấm điểm & nhận xét chuyên môn các máy film, ống kính cho thuê',
+                    'Rate and review rental film cameras, lenses, and darkroom gear',
+                  ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExpertEquipmentReviewsScreen(),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 10),
                 _QuickAction(

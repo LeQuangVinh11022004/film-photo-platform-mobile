@@ -180,6 +180,15 @@ class PhotographerWorkshopsScreenState
     return '$dateStr • $startStr - $endStr';
   }
 
+  String _formatPriceLabel(BuildContext context, double price) {
+    if (price <= 0) return context.tr('Miễn phí', 'Free');
+    final formatted = price.toInt().toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]}.',
+        );
+    return '$formattedđ';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -373,9 +382,15 @@ class PhotographerWorkshopsScreenState
             expertAvatarUrl: ws.expertAvatarUrl,
             title: ws.title,
             description: ws.description,
+            category: ws.category,
+            coverImageUrl: ws.coverImageUrl,
+            price: ws.price,
             startsAt: ws.startsAt,
             endsAt: ws.endsAt,
             location: ws.location,
+            spaceId: ws.spaceId,
+            spaceName: ws.spaceName,
+            spaceType: ws.spaceType,
             capacity: ws.capacity,
             registeredCount: ws.registeredCount,
             remainingSpots: ws.remainingSpots,
@@ -404,9 +419,15 @@ class PhotographerWorkshopsScreenState
           expertAvatarUrl: fresh.expertAvatarUrl,
           title: fresh.title,
           description: fresh.description,
+          category: fresh.category,
+          coverImageUrl: fresh.coverImageUrl,
+          price: fresh.price,
           startsAt: fresh.startsAt,
           endsAt: fresh.endsAt,
           location: fresh.location,
+          spaceId: fresh.spaceId,
+          spaceName: fresh.spaceName,
+          spaceType: fresh.spaceType,
           capacity: fresh.capacity,
           registeredCount: fresh.registeredCount,
           remainingSpots: fresh.remainingSpots,
@@ -460,6 +481,63 @@ class PhotographerWorkshopsScreenState
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (workshop.coverImageUrl.trim().isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SafeNetworkImage(
+                      url: workshop.coverImageUrl,
+                      width: double.infinity,
+                      height: 170,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _formatPriceLabel(sheetCtx, workshop.price),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.teal,
+                        ),
+                      ),
+                    ),
+                    if (workshop.category != null &&
+                        workshop.category!.trim().isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          workshop.category!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 Text(
                   workshop.title,
                   style: TextStyle(
@@ -512,7 +590,10 @@ class PhotographerWorkshopsScreenState
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        workshop.location,
+                        (workshop.spaceName != null &&
+                                workshop.spaceName!.trim().isNotEmpty)
+                            ? '${workshop.spaceName} • ${workshop.location}'
+                            : workshop.location,
                         style: TextStyle(
                           fontSize: 13,
                           color: context.textSecColor,
@@ -738,6 +819,59 @@ class PhotographerWorkshopsScreenState
             ],
           ),
           const SizedBox(height: 12),
+          if (w.coverImageUrl.trim().isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SafeNetworkImage(
+                url: w.coverImageUrl,
+                width: double.infinity,
+                height: 145,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.teal.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  _formatPriceLabel(context, w.price),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.teal,
+                  ),
+                ),
+              ),
+              if (w.category != null && w.category!.trim().isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    w.category!,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Text(
             w.title,
             style: TextStyle(

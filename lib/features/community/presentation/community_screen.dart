@@ -1,11 +1,17 @@
 import 'dart:math' as math;
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:toastification/toastification.dart';
 import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../auth/services/auth_service.dart';
+import '../../expert/models/article_api_models.dart';
+import '../../expert/presentation/articles/article_detail_sheet.dart';
+import '../../expert/services/article_api_service.dart';
 import '../models/blog_post.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
@@ -29,14 +35,18 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   final CommunityPostApiService _communityPostApiService =
       CommunityPostApiService();
+  final ArticleApiService _articleApiService = ArticleApiService();
 
   List<BlogPost> _posts = [];
   List<CommunityPostResponseDTO> _myCommunityPosts = [];
+  List<ArticleResponseDTO> _publishedArticles = [];
 
   bool _isLoadingFeed = true;
   bool _isLoadingMyPosts = false;
+  bool _isLoadingArticles = false;
   bool _myPostsError = false;
   bool _feedError = false;
+  bool _articlesError = false;
 
   int _feedPage = 1;
   int _feedTotalCount = 0;
@@ -65,7 +75,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
 
   final AppDataSyncService _syncService = AppDataSyncService();
   final Map<DataSyncTopic, int> _seenSyncRevisions = {};
-  static const _syncTopics = [DataSyncTopic.community];
+  static const _syncTopics = [DataSyncTopic.community, DataSyncTopic.articles];
 
   @override
   void initState() {
@@ -98,6 +108,37 @@ class _CommunityScreenState extends State<CommunityScreen> {
       _syncService.markSynced(_syncTopics, _seenSyncRevisions);
       _loadCommunityFeed(silent: true);
       _loadMyCommunityPosts(silent: true);
+      if (_viewMode == 2) {
+        _loadPublishedArticles(silent: true);
+      }
+    }
+  }
+
+  Future<void> _loadPublishedArticles({bool silent = false}) async {
+    if (!mounted) return;
+    if (!silent) {
+      setState(() {
+        _isLoadingArticles = true;
+        _articlesError = false;
+      });
+    }
+    final res = await _articleApiService.getPublishedArticles(
+      keyword: _searchQuery.isEmpty ? null : _searchQuery,
+      page: 1,
+      pageSize: 50,
+    );
+    if (!mounted) return;
+    if (res != null) {
+      setState(() {
+        _articlesError = false;
+        _publishedArticles = res.items;
+        _isLoadingArticles = false;
+      });
+    } else if (!silent) {
+      setState(() {
+        _articlesError = true;
+        _isLoadingArticles = false;
+      });
     }
   }
 
@@ -548,9 +589,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
       backgroundColor: context.bgColor,
       appBar: AppBar(
         title: Text(
-          _viewMode == 1
-              ? context.tr('Bài Đăng Cộng Đồng Của Tôi', 'My Community Posts')
-              : context.tr('Diễn Đàn Cộng Đồng Film', 'Film Community Forum'),
+          _viewMode == 2
+              ? context.tr('Chuyên Mục Chuyên Gia', 'Expert Articles')
+              : _viewMode == 1
+                  ? context.tr('Bài Đăng Cộng Đồng Của Tôi', 'My Community Posts')
+                  : context.tr('Diễn Đàn Cộng Đồng Film', 'Film Community Forum'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -584,6 +627,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 });
                 if (mode == 1) {
                   _loadMyCommunityPosts();
+                } else if (mode == 2) {
+                  _loadPublishedArticles();
                 }
               },
             ),
@@ -607,6 +652,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 if (prevSearch.isEmpty != _searchQuery.isEmpty) {
                   _loadMyCommunityPosts(page: 1);
                 }
+                if (_viewMode == 2) {
+                  _loadPublishedArticles();
+                }
               },
               onClearSearch: () {
                 final wasLocal = _isLocalFeedFilterActive;
@@ -620,6 +668,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   _loadCommunityFeed(page: 1);
                 }
                 _loadMyCommunityPosts(page: 1);
+                if (_viewMode == 2) {
+                  _loadPublishedArticles();
+                }
               },
               onFilterSelected: (index) {
                 final wasLocal = _isLocalFeedFilterActive;
@@ -633,9 +684,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
               },
             ),
             Expanded(
-              child: _viewMode == 1
-                  ? _buildMyCommunityPostsView()
-                  : _buildCommunityFeedView(),
+              child: _viewMode == 2
+                  ? _buildPublishedArticlesView()
+                  : _viewMode == 1
+                      ? _buildMyCommunityPostsView()
+                      : _buildCommunityFeedView(),
             ),
           ],
         ),
@@ -918,6 +971,204 @@ class _CommunityScreenState extends State<CommunityScreen> {
             onOpenComments: () => _showCommentsModal(blogPost),
             onEdit: () => _showCommunityPostFormModal(existing: postDto),
             onDelete: () => _handleDeleteCommunityPost(postDto),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPublishedArticlesView() {
+    if (_isLoadingArticles) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_articlesError) {
+      return Center(
+        child: TextButton(
+          onPressed: _loadPublishedArticles,
+          child: Text(
+            context.tr(
+              'Không thể tải chuyên mục bài viết. Nhấn để thử lại.',
+              'Could not load articles. Tap to retry.',
+            ),
+          ),
+        ),
+      );
+    }
+    if (_publishedArticles.isEmpty) {
+      return RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _loadPublishedArticles,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(32),
+          children: [
+            const SizedBox(height: 60),
+            const Icon(
+              Icons.menu_book_outlined,
+              size: 60,
+              color: AppColors.textHint,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              context.tr(
+                'Chưa có bài viết chuyên mục nào',
+                'No expert articles published yet',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: context.textColor,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _loadPublishedArticles,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        itemCount: _publishedArticles.length,
+        itemBuilder: (context, index) {
+          final article = _publishedArticles[index];
+          final localDate = TimezoneUtils.vietnamTime(
+            article.publishedAt ?? article.createdAt,
+          );
+          final avatarProvider = SafeNetworkImage.resolveAvatarProvider(
+            article.expertAvatarUrl,
+          );
+          return Card(
+            color: context.cardColor,
+            elevation: 0,
+            margin: const EdgeInsets.only(bottom: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: context.borderColor),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => showArticleDetailSheet(
+                context: context,
+                initialArticle: article,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (article.coverImageUrl.trim().isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SafeNetworkImage(
+                          url: article.coverImageUrl,
+                          width: double.infinity,
+                          height: 155,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (article.category != null &&
+                        article.category!.trim().isNotEmpty) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          article.category!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Text(
+                      article.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: context.textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      (article.summary != null &&
+                              article.summary!.trim().isNotEmpty)
+                          ? article.summary!.trim()
+                          : article.content,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.textSecColor,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor:
+                              AppColors.primary.withValues(alpha: 0.14),
+                          backgroundImage: avatarProvider,
+                          child: avatarProvider == null
+                              ? Text(
+                                  article.expertName.isNotEmpty
+                                      ? article.expertName[0].toUpperCase()
+                                      : 'E',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            article.expertName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: context.textColor,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          DateFormat('dd/MM/yyyy').format(localDate),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: context.textSecColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
           );
         },
       ),

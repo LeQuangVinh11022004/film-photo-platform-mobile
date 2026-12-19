@@ -72,6 +72,11 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       location: dto.location,
       capacity: dto.capacity ?? 0,
       category: dto.status,
+      workshopCategory: dto.category,
+      coverImageUrl: dto.coverImageUrl,
+      price: dto.price,
+      spaceId: dto.spaceId,
+      spaceName: dto.spaceName,
     );
   }
 
@@ -122,9 +127,14 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
           final req = WorkshopWriteRequestDTO(
             title: draft.title,
             description: draft.description,
+            category: draft.workshopCategory,
+            coverImageUrl:
+                draft.coverImageUrl.isNotEmpty ? draft.coverImageUrl : null,
+            price: draft.price,
             startsAt: _combineDateAndTime(draft.date, draft.startTime),
             endsAt: _combineDateAndTime(draft.date, draft.endTime),
             location: draft.location,
+            spaceId: draft.spaceId,
             capacity: draft.capacity > 0 ? draft.capacity : null,
           );
           final res = isExisting

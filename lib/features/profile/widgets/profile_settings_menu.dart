@@ -10,6 +10,8 @@ class ProfileSettingsMenu extends StatelessWidget {
   final VoidCallback onServicePackages;
   final VoidCallback onSavedList;
   final VoidCallback? onDigitalCollections;
+  final VoidCallback? onExpertArticles;
+  final VoidCallback? onExpertEquipmentReviews;
   final VoidCallback onMyPosts;
   final VoidCallback onAccountSettings;
   final VoidCallback onLogout;
@@ -23,6 +25,8 @@ class ProfileSettingsMenu extends StatelessWidget {
     required this.onServicePackages,
     required this.onSavedList,
     this.onDigitalCollections,
+    this.onExpertArticles,
+    this.onExpertEquipmentReviews,
     required this.onMyPosts,
     required this.onAccountSettings,
     required this.onLogout,
@@ -132,6 +136,39 @@ class ProfileSettingsMenu extends StatelessWidget {
                       'Digitized film albums',
                     ),
                     onTap: onDigitalCollections!,
+                  ),
+                ],
+              ] else ...[
+                if (onExpertArticles != null) ...[
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    endIndent: 20,
+                    color: context.inputColor,
+                  ),
+                  _ProfileTile(
+                    icon: Icons.article_outlined,
+                    title: context.tr(
+                      'Quản lý bài viết chuyên sâu',
+                      'Manage technical articles',
+                    ),
+                    onTap: onExpertArticles!,
+                  ),
+                ],
+                if (onExpertEquipmentReviews != null) ...[
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    endIndent: 20,
+                    color: context.inputColor,
+                  ),
+                  _ProfileTile(
+                    icon: Icons.rate_review_outlined,
+                    title: context.tr(
+                      'Đánh giá thiết bị Film',
+                      'Film equipment reviews',
+                    ),
+                    onTap: onExpertEquipmentReviews!,
                   ),
                 ],
               ],

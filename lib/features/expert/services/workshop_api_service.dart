@@ -1,8 +1,12 @@
 import 'dart:convert';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/services/app_data_sync_service.dart';
+import '../../../core/utils/image_upload_converter.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../models/workshop_api_models.dart';
 
@@ -35,6 +39,99 @@ class WorkshopApiService {
   }
 
   // ==================== EXPERT ENDPOINTS ====================
+
+  /// POST /api/expert/workshops/cover-image/upload (multipart field `file`)
+  Future<Map<String, dynamic>> uploadWorkshopCoverImage(XFile file) async {
+    try {
+      Uint8List uploadBytes;
+      String uploadFilename;
+      MediaType? uploadMediaType;
+      try {
+        final prepared = await ImageUploadConverter.prepareForUpload(file);
+        uploadBytes = prepared.bytes;
+        uploadFilename = prepared.filename;
+        uploadMediaType = MediaType.parse(prepared.mimeType);
+      } on FormatException {
+        uploadBytes = await file.readAsBytes();
+        final rawName =
+            file.name.trim().isEmpty ? 'workshop_cover.jpg' : file.name.trim();
+        final lower = rawName.toLowerCase();
+        if (lower.endsWith('.png')) {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'png');
+        } else if (lower.endsWith('.webp')) {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'webp');
+        } else {
+          uploadFilename = rawName;
+          uploadMediaType = MediaType('image', 'jpeg');
+        }
+      }
+
+      if (uploadBytes.length > 10 * 1024 * 1024) {
+        return {
+          'success': false,
+          'message': appTr(
+            'Ảnh bìa workshop vượt quá giới hạn 10MB.',
+            'Workshop cover image exceeds the 10MB limit.',
+          ),
+        };
+      }
+
+      final baseUrl = _apiClient.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$baseUrl/api/expert/workshops/cover-image/upload'),
+      )..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            uploadBytes,
+            filename: uploadFilename,
+            contentType: uploadMediaType,
+          ),
+        );
+
+      final token = _apiClient.authToken;
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      final streamed = await _apiClient.client
+          .send(request)
+          .timeout(const Duration(seconds: 60));
+      final response = await http.Response.fromStream(streamed);
+      final json = ApiClient.tryDecodeMap(response);
+
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          json != null &&
+          (json['coverImageUrl']?.toString().trim().isNotEmpty ?? false)) {
+        return {
+          'success': true,
+          'coverImageUrl': json['coverImageUrl'].toString().trim(),
+        };
+      }
+
+      return {
+        'success': false,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể tải ảnh bìa workshop (Mã lỗi: ${response.statusCode}).',
+            'Could not upload workshop cover image (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('uploadWorkshopCoverImage error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi tải ảnh bìa workshop: $e',
+          'Connection error while uploading workshop cover image: $e',
+        ),
+      };
+    }
+  }
 
   /// GET /api/expert/workshops
   Future<PagedResponseDTO<WorkshopResponseDTO>?> getExpertWorkshops({

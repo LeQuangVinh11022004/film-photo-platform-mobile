@@ -8,9 +8,15 @@ class WorkshopResponseDTO {
   final String expertAvatarUrl;
   final String title;
   final String description;
+  final String? category;
+  final String coverImageUrl;
+  final double price;
   final DateTime startsAt;
   final DateTime endsAt;
   final String location;
+  final String? spaceId;
+  final String? spaceName;
+  final String? spaceType;
   final int? capacity;
   final int registeredCount;
   final int? remainingSpots;
@@ -26,9 +32,15 @@ class WorkshopResponseDTO {
     this.expertAvatarUrl = '',
     required this.title,
     required this.description,
+    this.category,
+    this.coverImageUrl = '',
+    this.price = 0.0,
     required this.startsAt,
     required this.endsAt,
     required this.location,
+    this.spaceId,
+    this.spaceName,
+    this.spaceType,
     this.capacity,
     this.registeredCount = 0,
     this.remainingSpots,
@@ -45,17 +57,23 @@ class WorkshopResponseDTO {
     return WorkshopResponseDTO(
       workshopId: json['workshopId']?.toString() ?? '',
       expertUserId: json['expertUserId']?.toString() ?? '',
-      expertName:
-          json['expertName']?.toString() ?? appTr('Chuyên gia Film', 'Film Expert'),
+      expertName: json['expertName']?.toString() ??
+          appTr('Chuyên gia Film', 'Film Expert'),
       expertAvatarUrl: json['expertAvatarUrl']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
+      category: json['category']?.toString(),
+      coverImageUrl: json['coverImageUrl']?.toString() ?? '',
+      price: (json['price'] as num?)?.toDouble() ?? 0.0,
       startsAt:
           TimezoneUtils.parseUtcIsoDate(json['startsAt']?.toString()) ??
               DateTime.now().toUtc(),
       endsAt: TimezoneUtils.parseUtcIsoDate(json['endsAt']?.toString()) ??
           DateTime.now().toUtc(),
       location: json['location']?.toString() ?? '',
+      spaceId: json['spaceId']?.toString(),
+      spaceName: json['spaceName']?.toString(),
+      spaceType: json['spaceType']?.toString(),
       capacity: (json['capacity'] as num?)?.toInt(),
       registeredCount: (json['registeredCount'] as num?)?.toInt() ?? 0,
       remainingSpots: (json['remainingSpots'] as num?)?.toInt(),
@@ -72,17 +90,25 @@ class WorkshopResponseDTO {
 class WorkshopWriteRequestDTO {
   final String title;
   final String description;
+  final String? category;
+  final String? coverImageUrl;
+  final double price;
   final DateTime startsAt;
   final DateTime endsAt;
   final String location;
+  final String? spaceId;
   final int? capacity;
 
   const WorkshopWriteRequestDTO({
     required this.title,
     required this.description,
+    this.category,
+    this.coverImageUrl,
+    this.price = 0.0,
     required this.startsAt,
     required this.endsAt,
     required this.location,
+    this.spaceId,
     this.capacity,
   });
 
@@ -93,7 +119,17 @@ class WorkshopWriteRequestDTO {
       'startsAt': startsAt.toUtc().toIso8601String(),
       'endsAt': endsAt.toUtc().toIso8601String(),
       'location': location.trim(),
+      'price': price < 0 ? 0.0 : price,
     };
+    if (category != null && category!.trim().isNotEmpty) {
+      map['category'] = category!.trim();
+    }
+    if (coverImageUrl != null && coverImageUrl!.trim().isNotEmpty) {
+      map['coverImageUrl'] = coverImageUrl!.trim();
+    }
+    if (spaceId != null && spaceId!.trim().isNotEmpty) {
+      map['spaceId'] = spaceId!.trim();
+    }
     if (capacity != null && capacity! > 0) {
       map['capacity'] = capacity;
     }
@@ -136,7 +172,8 @@ class WorkshopRegistrationResponseDTO {
       status: json['status']?.toString() ?? 'REGISTERED',
       workshop: json['workshop'] is Map<String, dynamic>
           ? WorkshopResponseDTO.fromJson(
-              json['workshop'] as Map<String, dynamic>)
+              json['workshop'] as Map<String, dynamic>,
+            )
           : null,
     );
   }

@@ -17,6 +17,8 @@ import '../../booking/services/review_api_service.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/presentation/community_screen.dart';
 import '../../community/services/community_post_api_service.dart';
+import '../../expert/presentation/articles/expert_articles_screen.dart';
+import '../../expert/presentation/reviews/expert_equipment_reviews_screen.dart';
 import '../widgets/profile_account_settings_sheet.dart';
 import '../widgets/profile_booking_history_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
@@ -48,6 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _username = '';
   String _phone = '';
   String _location = '';
+  String _expertise = '';
   String _email = '';
   dynamic _preferences;
   String _roleLabel = _defaultPhotographerRoleVi;
@@ -151,26 +154,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       if (_isExpertRole) {
         final results = await Future.wait([
-          AccountApiService().getMyProfile(),
+          AccountApiService().getExpertProfile(),
           CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         ]);
         if (!mounted) return;
-        final accountProfile = results[0] as AccountProfileResponseDTO?;
+        final expertProfile = results[0] as ExpertProfileResponseDTO?;
         final myPostsPage =
             results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
+        AccountProfileResponseDTO? fallbackAccount;
+        if (expertProfile == null) {
+          fallbackAccount = await AccountApiService().getMyProfile();
+        }
+        if (!mounted) return;
         setState(() {
-          if (accountProfile != null) {
-            if (accountProfile.fullName.trim().isNotEmpty) {
-              _name = accountProfile.fullName.trim();
+          if (expertProfile != null) {
+            if (expertProfile.fullName.trim().isNotEmpty) {
+              _name = expertProfile.fullName.trim();
             }
-            if (accountProfile.username.trim().isNotEmpty) {
-              _username = accountProfile.username.trim();
+            if (expertProfile.username.trim().isNotEmpty) {
+              _username = expertProfile.username.trim();
             }
-            if (accountProfile.email.trim().isNotEmpty) {
-              _email = accountProfile.email.trim();
+            if (expertProfile.email.trim().isNotEmpty) {
+              _email = expertProfile.email.trim();
             }
-            _avatarUrl = accountProfile.avatarUrl.trim().isNotEmpty
-                ? accountProfile.avatarUrl.trim()
+            _phone = expertProfile.phone?.trim() ?? '';
+            _location = expertProfile.location?.trim() ?? '';
+            _expertise = expertProfile.expertise?.trim() ?? '';
+            if (expertProfile.bio != null &&
+                expertProfile.bio!.trim().isNotEmpty) {
+              _bio = expertProfile.bio!.trim();
+            }
+            _avatarUrl = expertProfile.avatarUrl.trim().isNotEmpty
+                ? expertProfile.avatarUrl.trim()
+                : _defaultAvatarUrl;
+          } else if (fallbackAccount != null) {
+            if (fallbackAccount.fullName.trim().isNotEmpty) {
+              _name = fallbackAccount.fullName.trim();
+            }
+            if (fallbackAccount.username.trim().isNotEmpty) {
+              _username = fallbackAccount.username.trim();
+            }
+            if (fallbackAccount.email.trim().isNotEmpty) {
+              _email = fallbackAccount.email.trim();
+            }
+            _avatarUrl = fallbackAccount.avatarUrl.trim().isNotEmpty
+                ? fallbackAccount.avatarUrl.trim()
                 : _defaultAvatarUrl;
           }
           if (myPostsPage != null) {
@@ -433,8 +461,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       initialPhone: _phone,
       initialLocation: _location,
       initialBio: _localizedBio(context),
+      initialExpertise: _expertise,
       showPhotographerFields: !_isExpertRole,
-      onSave: (name, username, phone, location, bio) async {
+      isExpertRole: _isExpertRole,
+      onSave: (name, username, phone, location, bio, expertise) async {
         if (!_isExpertRole) {
           final res = await AccountApiService().updatePhotographerProfile(
             PhotographerProfileUpdateRequestDTO(
@@ -465,10 +495,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : bio;
           });
         } else {
+          final res = await AccountApiService().updateExpertProfile(
+            ExpertProfileUpdateRequestDTO(
+              fullName: name,
+              username: username,
+              phone: phone,
+              location: location,
+              bio: bio,
+              expertise: expertise,
+            ),
+          );
+          if (!mounted) return null;
+          if (res['success'] != true) {
+            return res['message']?.toString() ??
+                context.tr(
+                  'Không thể cập nhật hồ sơ Chuyên gia.',
+                  'Unable to update Expert profile.',
+                );
+          }
+          final updated = res['profile'] as ExpertProfileResponseDTO?;
           setState(() {
-            _name = name;
-            _phone = phone;
-            _bio = bio;
+            _name = updated?.fullName ?? name;
+            _username = updated?.username ?? username;
+            _phone = updated?.phone ?? phone;
+            _location = updated?.location ?? location;
+            _expertise = updated?.expertise ?? expertise;
+            _bio = (updated?.bio != null && updated!.bio!.trim().isNotEmpty)
+                ? updated.bio!.trim()
+                : bio;
           });
         }
         if (mounted) {
@@ -764,11 +818,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         isSubmitting = true;
                         errorMsg = null;
                       });
-                      final res = await AccountApiService()
-                          .changePhotographerPassword(
-                        currentPassword: cur,
-                        newPassword: nw,
-                      );
+                      final res = _isExpertRole
+                          ? await AccountApiService().changeExpertPassword(
+                              currentPassword: cur,
+                              newPassword: nw,
+                            )
+                          : await AccountApiService()
+                              .changePhotographerPassword(
+                              currentPassword: cur,
+                              newPassword: nw,
+                            );
                       if (!dialogCtx.mounted) return;
                       if (res['success'] == true) {
                         Navigator.pop(dialogCtx);
@@ -824,8 +883,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       onOpenForgotPassword: () =>
           Navigator.pushNamed(context, '/forgot-password'),
-      onOpenChangePassword:
-          !_isExpertRole ? _showPhotographerChangePasswordDialog : null,
+      onOpenChangePassword: _showPhotographerChangePasswordDialog,
       onCheckUpdate: () =>
           AppUpdateService().checkAndPromptUpdate(context, force: true),
     );
@@ -883,6 +941,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onSavedList: _showSavedListModal,
                 onDigitalCollections:
                     !_isExpertRole ? _openDigitalCollections : null,
+                onExpertArticles: _isExpertRole
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExpertArticlesScreen(),
+                          ),
+                        ).then((_) {
+                          if (mounted) _loadProfileApiStats();
+                        });
+                      }
+                    : null,
+                onExpertEquipmentReviews: _isExpertRole
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const ExpertEquipmentReviewsScreen(),
+                          ),
+                        );
+                      }
+                    : null,
                 onMyPosts: _showMyPostsModal,
                 onAccountSettings: _showAccountSettingsModal,
                 onLogout: () async {

@@ -157,3 +157,127 @@ class PhotographerReviewUpdateRequestDTO {
             : null,
       };
 }
+
+class ExpertEquipmentReviewResponseDTO {
+  final String reviewId;
+  final String equipmentUnitId;
+  final String equipmentId;
+  final String equipmentName;
+  final String reviewerUserId;
+  final String reviewerName;
+  final String reviewerRole;
+  final int rating;
+  final String comment;
+  final bool isExpertReview;
+  final DateTime createdAt;
+
+  const ExpertEquipmentReviewResponseDTO({
+    required this.reviewId,
+    required this.equipmentUnitId,
+    required this.equipmentId,
+    required this.equipmentName,
+    required this.reviewerUserId,
+    required this.reviewerName,
+    this.reviewerRole = 'EXPERT',
+    required this.rating,
+    required this.comment,
+    this.isExpertReview = true,
+    required this.createdAt,
+  });
+
+  factory ExpertEquipmentReviewResponseDTO.fromJson(Map<String, dynamic> json) {
+    return ExpertEquipmentReviewResponseDTO(
+      reviewId: json['reviewId']?.toString() ?? '',
+      equipmentUnitId: json['equipmentUnitId']?.toString() ?? '',
+      equipmentId: json['equipmentId']?.toString() ?? '',
+      equipmentName: json['equipmentName']?.toString() ?? '',
+      reviewerUserId: json['reviewerUserId']?.toString() ?? '',
+      reviewerName: json['reviewerName']?.toString() ??
+          appTr('Chuyên gia Film', 'Film Expert'),
+      reviewerRole: json['reviewerRole']?.toString() ?? 'EXPERT',
+      rating: (json['rating'] as num?)?.toInt() ?? 5,
+      comment: json['comment']?.toString() ?? '',
+      isExpertReview: json['isExpertReview'] != false,
+      createdAt:
+          TimezoneUtils.parseUtcIsoDate(json['createdAt']?.toString()) ??
+              DateTime.now().toUtc(),
+    );
+  }
+}
+
+class EquipmentUnitReviewPageResponseDTO {
+  final String equipmentUnitId;
+  final String equipmentId;
+  final String equipmentName;
+  final double averageRating;
+  final int totalReviews;
+  final int page;
+  final int pageSize;
+  final int totalPages;
+  final List<ExpertEquipmentReviewResponseDTO> items;
+
+  const EquipmentUnitReviewPageResponseDTO({
+    required this.equipmentUnitId,
+    required this.equipmentId,
+    required this.equipmentName,
+    required this.averageRating,
+    required this.totalReviews,
+    required this.page,
+    required this.pageSize,
+    required this.totalPages,
+    this.items = const [],
+  });
+
+  factory EquipmentUnitReviewPageResponseDTO.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return EquipmentUnitReviewPageResponseDTO(
+      equipmentUnitId: json['equipmentUnitId']?.toString() ?? '',
+      equipmentId: json['equipmentId']?.toString() ?? '',
+      equipmentName: json['equipmentName']?.toString() ?? '',
+      averageRating: (json['averageRating'] as num?)?.toDouble() ?? 0.0,
+      totalReviews: (json['totalReviews'] as num?)?.toInt() ?? 0,
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      pageSize: (json['pageSize'] as num?)?.toInt() ?? 20,
+      totalPages: (json['totalPages'] as num?)?.toInt() ?? 0,
+      items: (json['items'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ExpertEquipmentReviewResponseDTO.fromJson)
+              .toList() ??
+          const [],
+    );
+  }
+}
+
+class ExpertEquipmentReviewWriteRequestDTO {
+  final String equipmentUnitId;
+  final int rating;
+  final String comment;
+
+  const ExpertEquipmentReviewWriteRequestDTO({
+    required this.equipmentUnitId,
+    required this.rating,
+    required this.comment,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'equipmentUnitId': equipmentUnitId.trim(),
+        'rating': rating,
+        'comment': comment.trim(),
+      };
+}
+
+class ExpertEquipmentReviewUpdateRequestDTO {
+  final int rating;
+  final String comment;
+
+  const ExpertEquipmentReviewUpdateRequestDTO({
+    required this.rating,
+    required this.comment,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'rating': rating,
+        'comment': comment.trim(),
+      };
+}
