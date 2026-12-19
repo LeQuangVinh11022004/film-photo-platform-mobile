@@ -6,12 +6,16 @@ import 'expert_metrics_grid.dart';
 class ExpertQuickActionsSection extends StatelessWidget {
   final VoidCallback onScheduleTap;
   final VoidCallback onForumTap;
+  final VoidCallback? onArticlesTap;
+  final VoidCallback? onEquipmentReviewsTap;
   final VoidCallback onAiAssistantTap;
 
   const ExpertQuickActionsSection({
     super.key,
     required this.onScheduleTap,
     required this.onForumTap,
+    this.onArticlesTap,
+    this.onEquipmentReviewsTap,
     required this.onAiAssistantTap,
   });
 
@@ -53,6 +57,36 @@ class ExpertQuickActionsSection extends StatelessWidget {
           ),
           onTap: onForumTap,
         ),
+        if (onArticlesTap != null) ...[
+          const SizedBox(height: 10),
+          _ExpertQuickActionCard(
+            icon: Icons.article_rounded,
+            title: context.tr(
+              'Bài viết Chuyên sâu (Articles)',
+              'In-Depth Technical Articles',
+            ),
+            subtitle: context.tr(
+              'Soạn cẩm nang đo sáng, tráng rọi và quản lý bản nháp / xuất bản',
+              'Author metering & darkroom guides, manage drafts and publishing',
+            ),
+            onTap: onArticlesTap!,
+          ),
+        ],
+        if (onEquipmentReviewsTap != null) ...[
+          const SizedBox(height: 10),
+          _ExpertQuickActionCard(
+            icon: Icons.rate_review_rounded,
+            title: context.tr(
+              'Đánh giá Thiết bị Film',
+              'Film Equipment Reviews',
+            ),
+            subtitle: context.tr(
+              'Chấm điểm & nhận xét chuyên môn các máy film, ống kính cho thuê',
+              'Rate and review rental film cameras, lenses, and darkroom gear',
+            ),
+            onTap: onEquipmentReviewsTap!,
+          ),
+        ],
         const SizedBox(height: 10),
         _ExpertQuickActionCard(
           icon: Icons.auto_awesome_rounded,

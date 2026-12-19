@@ -77,6 +77,12 @@ class SpaceDetailSpecsSection extends StatelessWidget {
             'Floor ${item.floorNumber}${item.hasElevator ? " • Elevator available" : ""}',
           ),
         ),
+      if (item.dailyRate > 0)
+        _SpecRow(
+          icon: Icons.wb_sunny_outlined,
+          label: context.tr('Giá thuê theo ngày (8 giờ)', 'Daily rate (8 hours)'),
+          value: '${_formatPrice(item.dailyRate)}đ',
+        ),
       if (item.minBookingHours > 1)
         _SpecRow(
           icon: Icons.timelapse_rounded,

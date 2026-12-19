@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/timezone_utils.dart';
 import '../models/booking_api_models.dart';
 import '../models/booking_item.dart';
+import '../models/review_api_models.dart';
 import '../services/booking_api_service.dart';
+import '../services/review_api_service.dart';
 import '../widgets/equipment_detail_header_section.dart';
 import '../widgets/equipment_detail_space_card.dart';
 import '../widgets/equipment_detail_specs_and_desc_section.dart';
@@ -33,6 +37,7 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
   PhotographerEquipmentResponseDTO? _equipmentDetail;
   List<PhotographerEquipmentResponseDTO> _siblingEquipments = [];
   BookingItem? _parentSpace;
+  EquipmentUnitReviewPageResponseDTO? _unitReviewsPage;
 
   @override
   void initState() {
@@ -118,10 +123,27 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
         );
       }
 
+      final resolvedUnitId =
+          (fetchedDetail?.equipmentUnitId?.trim().isNotEmpty == true)
+              ? fetchedDetail!.equipmentUnitId!.trim()
+              : (_item.equipmentUnitId?.trim() ?? '');
+      EquipmentUnitReviewPageResponseDTO? loadedUnitReviews;
+      if (resolvedUnitId.isNotEmpty) {
+        loadedUnitReviews = await ReviewApiService()
+            .getEquipmentUnitReviews(
+              equipmentUnitId: resolvedUnitId,
+              page: 1,
+              pageSize: 10,
+            )
+            .catchError((_) => null);
+      }
+      if (!mounted) return;
+
       setState(() {
         _equipmentDetail = fetchedDetail;
         _siblingEquipments = detailResult.siblings;
         _parentSpace = parentSpace;
+        _unitReviewsPage = loadedUnitReviews;
         _item = updatedItem;
         _isLoadingApi = false;
         _hasApiError = false;
@@ -289,6 +311,11 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
                         description: effectiveDescription,
                         specificationsJson: _equipmentDetail?.specificationsJson,
                       ),
+                      if (_unitReviewsPage != null &&
+                          _unitReviewsPage!.items.isNotEmpty)
+                        _EquipmentExpertReviewsSection(
+                          reviewsPage: _unitReviewsPage!,
+                        ),
                       EquipmentDetailSpaceCard(
                         parentSpace: _parentSpace,
                         fallbackSpaceName: _item.parentSpaceName ?? '',
@@ -304,6 +331,140 @@ class _EquipmentDetailScreenState extends State<EquipmentDetailScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EquipmentExpertReviewsSection extends StatelessWidget {
+  final EquipmentUnitReviewPageResponseDTO reviewsPage;
+
+  const _EquipmentExpertReviewsSection({required this.reviewsPage});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr(
+                    'Đánh giá từ Chuyên gia Film',
+                    'Expert Equipment Reviews',
+                  ),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: context.textColor,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 16,
+                      color: Colors.amber,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${reviewsPage.averageRating.toStringAsFixed(1)} (${reviewsPage.totalReviews})',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: context.textColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...reviewsPage.items.map((rev) {
+            final localDate = TimezoneUtils.vietnamTime(rev.createdAt);
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: context.cardColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.borderColor),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 16,
+                        color: Color(0xFF7C5CFC),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          rev.reviewerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                            color: context.textColor,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        DateFormat('dd/MM/yyyy').format(localDate),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: context.textSecColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: List.generate(
+                      5,
+                      (i) => Icon(
+                        i < rev.rating
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 15,
+                        color: Colors.amber,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    rev.comment,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: context.textColor,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

@@ -84,6 +84,33 @@ class CommunityViewModeToggle extends StatelessWidget {
                 ),
               ),
             ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => onModeChanged(2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                        viewMode == 2 ? context.accentColor : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    context.tr('Chuyên Mục', 'Articles'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: viewMode == 2 ? Colors.white : context.textColor,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

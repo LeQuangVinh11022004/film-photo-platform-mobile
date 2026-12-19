@@ -6,11 +6,15 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
+import '../../booking/presentation/expert_equipment_reviews_screen.dart';
 import '../../community/models/community_post_api_models.dart';
-import '../../community/services/community_post_api_service.dart';
-import '../../workshop/models/workshop_api_models.dart';
 import '../../community/presentation/community_screen.dart';
+import '../../community/presentation/expert_articles_screen.dart';
+import '../../community/services/community_post_api_service.dart';
+import '../../workshop/models/article_api_models.dart';
+import '../../workshop/models/workshop_api_models.dart';
 import '../../workshop/presentation/expert_schedule_screen.dart';
+import '../../workshop/services/article_api_service.dart';
 import '../../workshop/services/workshop_api_service.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../widgets/expert_metrics_grid.dart';
@@ -40,6 +44,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
     DataSyncTopic.community,
     DataSyncTopic.workshops,
     DataSyncTopic.profile,
+    DataSyncTopic.articles,
   ];
 
   int? _articleCount;
@@ -77,6 +82,7 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
       final results = await Future.wait([
         CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
         WorkshopApiService().getExpertWorkshops(page: 1, pageSize: 50),
+        ArticleApiService().getMyExpertArticles(page: 1, pageSize: 50),
       ]);
       if (!mounted) return;
 
@@ -84,12 +90,23 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
           results[0] as PagedResponseDTO<CommunityPostResponseDTO>?;
       final workshopsPage =
           results[1] as PagedResponseDTO<WorkshopResponseDTO>?;
+      final articlesPage = results[2] as PagedResponseDTO<ArticleResponseDTO>?;
 
       setState(() {
+        final postsTotal = postsPage != null
+            ? (postsPage.totalCount > 0
+                ? postsPage.totalCount
+                : postsPage.items.length)
+            : null;
+        final techArticlesTotal = articlesPage != null
+            ? (articlesPage.totalCount > 0
+                ? articlesPage.totalCount
+                : articlesPage.items.length)
+            : null;
+        if (postsTotal != null || techArticlesTotal != null) {
+          _articleCount = (postsTotal ?? 0) + (techArticlesTotal ?? 0);
+        }
         if (postsPage != null) {
-          _articleCount = postsPage.totalCount > 0
-              ? postsPage.totalCount
-              : postsPage.items.length;
           _interactionCount = postsPage.items.fold<int>(
             0,
             (sum, p) => sum + p.likeCount + p.commentCount,
@@ -219,6 +236,22 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                 ExpertQuickActionsSection(
                   onScheduleTap: _goToSchedule,
                   onForumTap: _goToForum,
+                  onArticlesTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExpertArticlesScreen(),
+                      ),
+                    ).then((_) => _fetchDashboardStats());
+                  },
+                  onEquipmentReviewsTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ExpertEquipmentReviewsScreen(),
+                      ),
+                    );
+                  },
                   onAiAssistantTap: () =>
                       Navigator.pushNamed(context, '/ai-assistant'),
                 ),

@@ -134,6 +134,64 @@ class PhotographerWorkshopCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
+                if (w.coverImageUrl.trim().isNotEmpty) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SafeNetworkImage(
+                      url: w.coverImageUrl,
+                      width: double.infinity,
+                      height: 145,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Text(
+                        w.price <= 0
+                            ? context.tr('Miễn phí', 'Free')
+                            : '${w.price.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.teal,
+                        ),
+                      ),
+                    ),
+                    if (w.category != null && w.category!.trim().isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          w.category!,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Text(
                   w.title,
                   style: TextStyle(
@@ -187,7 +245,9 @@ class PhotographerWorkshopCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        w.location,
+                        (w.spaceName != null && w.spaceName!.trim().isNotEmpty)
+                            ? '${w.spaceName} • ${w.location}'
+                            : w.location,
                         style: TextStyle(
                           fontSize: 12.5,
                           color: context.textSecColor,

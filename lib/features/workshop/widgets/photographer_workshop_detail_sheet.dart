@@ -4,6 +4,7 @@ import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../models/workshop_api_models.dart';
 
 class PhotographerWorkshopDetailSheet extends StatelessWidget {
@@ -74,6 +75,65 @@ class PhotographerWorkshopDetailSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (workshop.coverImageUrl.trim().isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SafeNetworkImage(
+                  url: workshop.coverImageUrl,
+                  width: double.infinity,
+                  height: 170,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    workshop.price <= 0
+                        ? context.tr('Miễn phí', 'Free')
+                        : '${workshop.price.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.teal,
+                    ),
+                  ),
+                ),
+                if (workshop.category != null &&
+                    workshop.category!.trim().isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      workshop.category!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
             Text(
               workshop.title,
               style: TextStyle(
@@ -126,7 +186,10 @@ class PhotographerWorkshopDetailSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    workshop.location,
+                    (workshop.spaceName != null &&
+                            workshop.spaceName!.trim().isNotEmpty)
+                        ? '${workshop.spaceName} • ${workshop.location}'
+                        : workshop.location,
                     style: TextStyle(
                       fontSize: 13,
                       color: context.textSecColor,

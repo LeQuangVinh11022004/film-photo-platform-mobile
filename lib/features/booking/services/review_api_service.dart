@@ -293,4 +293,176 @@ class ReviewApiService {
       };
     }
   }
+
+  // ==================== EXPERT EQUIPMENT REVIEWS ====================
+
+  /// GET /api/expert/equipment-reviews?page=1&pageSize=20
+  Future<PagedResponseDTO<ExpertEquipmentReviewResponseDTO>?>
+      getMyExpertEquipmentReviews({
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        '/api/expert/equipment-reviews?page=$page&pageSize=$pageSize',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return PagedResponseDTO<ExpertEquipmentReviewResponseDTO>.fromJson(
+          json,
+          ExpertEquipmentReviewResponseDTO.fromJson,
+        );
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getMyExpertEquipmentReviews error: $e');
+      return null;
+    }
+  }
+
+  /// GET /api/expert/equipment-reviews/units/{equipmentUnitId}?expertOnly=&page=1&pageSize=20
+  /// Cho phép PHOTOGRAPHER, EXPERT, PROVIDER, ADMIN xem đánh giá thiết bị.
+  Future<EquipmentUnitReviewPageResponseDTO?> getEquipmentUnitReviews({
+    required String equipmentUnitId,
+    bool? expertOnly,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
+    try {
+      final params = <String, String>{
+        'page': '$page',
+        'pageSize': '$pageSize',
+        if (expertOnly != null) 'expertOnly': '$expertOnly',
+      };
+      final query = Uri(queryParameters: params).query;
+      final response = await _apiClient.get(
+        '/api/expert/equipment-reviews/units/$equipmentUnitId?$query',
+      );
+      if (response.statusCode == 200 && response.body.isNotEmpty) {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        return EquipmentUnitReviewPageResponseDTO.fromJson(json);
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('getEquipmentUnitReviews error: $e');
+      return null;
+    }
+  }
+
+  /// POST /api/expert/equipment-reviews
+  Future<Map<String, dynamic>> createExpertEquipmentReview(
+    ExpertEquipmentReviewWriteRequestDTO request,
+  ) async {
+    try {
+      final response = await _apiClient.post(
+        '/api/expert/equipment-reviews',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if ((response.statusCode == 201 || response.statusCode == 200) &&
+          json != null) {
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.reviews});
+        return {
+          'success': true,
+          'review': ExpertEquipmentReviewResponseDTO.fromJson(json),
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể tạo đánh giá thiết bị (Mã lỗi: ${response.statusCode}).',
+            'Unable to create equipment review (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('createExpertEquipmentReview error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi gửi đánh giá thiết bị: $e',
+          'Connection error while submitting equipment review: $e',
+        ),
+      };
+    }
+  }
+
+  /// PUT /api/expert/equipment-reviews/{reviewId}
+  Future<Map<String, dynamic>> updateExpertEquipmentReview({
+    required String reviewId,
+    required ExpertEquipmentReviewUpdateRequestDTO request,
+  }) async {
+    try {
+      final response = await _apiClient.put(
+        '/api/expert/equipment-reviews/$reviewId',
+        body: request.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.reviews});
+        return {
+          'success': true,
+          'review': ExpertEquipmentReviewResponseDTO.fromJson(json),
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể cập nhật đánh giá thiết bị (Mã lỗi: ${response.statusCode}).',
+            'Unable to update equipment review (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('updateExpertEquipmentReview error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi cập nhật đánh giá thiết bị: $e',
+          'Connection error while updating equipment review: $e',
+        ),
+      };
+    }
+  }
+
+  /// DELETE /api/expert/equipment-reviews/{reviewId}
+  Future<Map<String, dynamic>> deleteExpertEquipmentReview(
+    String reviewId,
+  ) async {
+    try {
+      final response = await _apiClient.delete(
+        '/api/expert/equipment-reviews/$reviewId',
+      );
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        AppDataSyncService().notifyChanged(const {DataSyncTopic.reviews});
+        return {'success': true};
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Không thể xóa đánh giá thiết bị (Mã lỗi: ${response.statusCode}).',
+            'Unable to delete equipment review (Status: ${response.statusCode}).',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('deleteExpertEquipmentReview error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Lỗi kết nối khi xóa đánh giá thiết bị: $e',
+          'Connection error while deleting equipment review: $e',
+        ),
+      };
+    }
+  }
 }

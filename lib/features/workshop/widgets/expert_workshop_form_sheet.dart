@@ -2,10 +2,15 @@ import 'dart:math' as math;
 
 import 'package:film_photography_platform/core/localization/app_locale.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
+import '../../../core/widgets/device_image_picker.dart';
 import '../models/expert_workshop.dart';
+import '../services/catalog_category_api_service.dart';
+import '../services/workshop_api_service.dart';
 
 class WorkshopFormSheet extends StatefulWidget {
   final ExpertWorkshop? initial;
@@ -39,9 +44,17 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       ];
 
   final _key = GlobalKey<FormState>();
-  late final TextEditingController _title, _description, _location, _capacity;
+  late final TextEditingController _title,
+      _description,
+      _location,
+      _capacity,
+      _price;
   late DateTime _date;
   late TimeOfDay _start, _end;
+  String? _selectedWorkshopCategory;
+  String _coverImageUrl = '';
+  bool _isUploadingCover = false;
+  List<CatalogCategoryDTO> _workshopCategories = const [];
   bool _isSaving = false;
 
   bool get _editing => widget.initial != null;
@@ -56,6 +69,12 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _capacity = TextEditingController(
       text: '${(x != null && x.capacity > 0) ? x.capacity : 15}',
     );
+    _price = TextEditingController(
+      text: (x != null && x.price > 0) ? '${x.price.toInt()}' : '0',
+    );
+    _coverImageUrl = x?.coverImageUrl ?? '';
+    _selectedWorkshopCategory = x?.workshopCategory;
+    _loadWorkshopCategories();
     if (x != null) {
       _date = x.date;
       _start = _parse(x.startTime);
@@ -122,7 +141,47 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _description.dispose();
     _location.dispose();
     _capacity.dispose();
+    _price.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadWorkshopCategories() async {
+    final cats =
+        await CatalogCategoryApiService().getCategories(type: 'WORKSHOP');
+    if (!mounted) return;
+    setState(() {
+      _workshopCategories = cats;
+      if (_selectedWorkshopCategory != null &&
+          !cats.any((c) => c.name == _selectedWorkshopCategory)) {
+        _selectedWorkshopCategory = null;
+      }
+    });
+  }
+
+  Future<void> _pickAndUploadCover() async {
+    final picked = await DeviceImagePicker.pickImageFromDevice(
+      context,
+      title: context.tr('Chọn ảnh bìa Workshop', 'Select workshop cover image'),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final localPath = SafeNetworkImage.extractLocalFilePath(picked) ?? picked;
+    if (localPath.isEmpty) return;
+
+    setState(() => _isUploadingCover = true);
+    final res = await WorkshopApiService()
+        .uploadWorkshopCoverImage(XFile(localPath));
+    if (!mounted) return;
+    setState(() => _isUploadingCover = false);
+    if (res['success'] == true) {
+      setState(() => _coverImageUrl = res['coverImageUrl']?.toString() ?? '');
+    } else if (res['message'] != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'].toString()),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   InputDecoration _dec({
@@ -228,6 +287,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       );
       return;
     }
+    final parsedPrice = double.tryParse(
+          _price.text.trim().replaceAll('.', '').replaceAll(',', ''),
+        ) ??
+        0.0;
     final draft = ExpertWorkshop(
       id: widget.initial?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       title: _title.text.trim(),
@@ -238,6 +301,11 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       location: _location.text.trim(),
       capacity: int.parse(_capacity.text.trim()),
       category: widget.initial?.category ?? 'SCHEDULED',
+      workshopCategory: _selectedWorkshopCategory,
+      coverImageUrl: _coverImageUrl,
+      price: parsedPrice < 0 ? 0.0 : parsedPrice,
+      spaceId: widget.initial?.spaceId,
+      spaceName: widget.initial?.spaceName,
     );
     if (widget.onSubmit != null) {
       setState(() => _isSaving = true);
@@ -669,6 +737,107 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             ),
                           ],
                         ),
+                        const SizedBox(height: 14),
+                        _fieldLabel(
+                          context.tr(
+                            'Học phí tham dự (VNĐ — 0 = Miễn phí)',
+                            'Fee (VND — 0 = Free)',
+                          ),
+                        ),
+                        TextFormField(
+                          controller: _price,
+                          keyboardType: TextInputType.number,
+                          style: TextStyle(
+                            color: context.textColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: _dec(
+                            hint: context.tr(
+                              '0 (Miễn phí) hoặc nhập số tiền VNĐ',
+                              '0 (Free) or fee in VND',
+                            ),
+                            icon: Icons.payments_outlined,
+                          ),
+                        ),
+                        if (_workshopCategories.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _fieldLabel(
+                            context.tr(
+                              'Phân loại Workshop',
+                              'Workshop Category',
+                            ),
+                          ),
+                          DropdownButtonFormField<String?>(
+                            initialValue: _selectedWorkshopCategory,
+                            decoration: _dec(
+                              hint: context.tr(
+                                'Chọn danh mục (Tùy chọn)',
+                                'Select category (Optional)',
+                              ),
+                              icon: Icons.category_outlined,
+                            ),
+                            items: [
+                              DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text(
+                                  context.tr(
+                                    'Chung / Không chọn',
+                                    'General / None',
+                                  ),
+                                ),
+                              ),
+                              ..._workshopCategories.map(
+                                (c) => DropdownMenuItem<String?>(
+                                  value: c.name,
+                                  child: Text(c.name),
+                                ),
+                              ),
+                            ],
+                            onChanged: (val) =>
+                                setState(() => _selectedWorkshopCategory = val),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        _fieldLabel(
+                          context.tr(
+                            'Ảnh bìa Workshop (Tùy chọn)',
+                            'Workshop Cover Image (Optional)',
+                          ),
+                        ),
+                        if (_coverImageUrl.trim().isNotEmpty) ...[
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: SafeNetworkImage(
+                              url: _coverImageUrl,
+                              width: double.infinity,
+                              height: 130,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        OutlinedButton.icon(
+                          onPressed:
+                              _isUploadingCover ? null : _pickAndUploadCover,
+                          icon: _isUploadingCover
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            _coverImageUrl.isEmpty
+                                ? context.tr('Tải ảnh bìa', 'Upload cover image')
+                                : context.tr('Đổi ảnh bìa', 'Change cover image'),
+                          ),
+                        ),
                         const SizedBox(height: 22),
                         SizedBox(
                           width: double.infinity,
@@ -918,6 +1087,23 @@ class WorkshopDetailSheet extends StatelessWidget {
                 '${item.startTime} – ${item.endTime}',
               ),
               _line(context, Icons.location_on_outlined, item.location),
+              if (item.spaceName != null &&
+                  item.spaceName!.trim().isNotEmpty)
+                _line(
+                  context,
+                  Icons.storefront_outlined,
+                  context.tr(
+                    'Không gian liên kết: ${item.spaceName}',
+                    'Linked space: ${item.spaceName}',
+                  ),
+                ),
+              _line(
+                context,
+                Icons.payments_outlined,
+                item.price <= 0
+                    ? context.tr('Miễn phí tham dự', 'Free admission')
+                    : '${item.price.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
+              ),
               _line(context, Icons.groups_2_outlined, capacityText),
               const SizedBox(height: 8),
               Container(

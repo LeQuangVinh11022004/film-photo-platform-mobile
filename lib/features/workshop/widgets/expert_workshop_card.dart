@@ -86,6 +86,26 @@ class WorkshopCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.teal.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            workshop.price <= 0
+                                ? context.tr('Miễn phí', 'Free')
+                                : '${workshop.price.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
+                            style: const TextStyle(
+                              color: Colors.teal,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                         if (workshop.capacity > 0 || registeredCount != null)
                           Text(
                             workshop.capacity > 0

@@ -429,6 +429,7 @@ class AccountApiService {
         AppDataSyncService().notifyChanged(const {
           DataSyncTopic.profile,
           DataSyncTopic.community,
+          DataSyncTopic.articles,
         });
         return {
           'success': true,
@@ -453,8 +454,8 @@ class AccountApiService {
         'message': ApiClient.extractErrorMessage(
           response,
           fallback: appTr(
-            'Không thể cập nhật thông tin hồ sơ (Mã lỗi: ${response.statusCode}).',
-            'Unable to update profile (Status: ${response.statusCode}).',
+            'Không thể cập nhật hồ sơ Chuyên gia (Mã lỗi: ${response.statusCode}).',
+            'Unable to update Expert profile (Status: ${response.statusCode}).',
           ),
         ),
       };

@@ -78,8 +78,8 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
   late final TextEditingController _usernameController;
   late final TextEditingController _phoneController;
   late final TextEditingController _locationController;
-  late final TextEditingController _expertiseController;
   late final TextEditingController _bioController;
+  late final TextEditingController _expertiseController;
   bool _isSaving = false;
   String? _errorText;
 
@@ -90,8 +90,8 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _usernameController = TextEditingController(text: widget.initialUsername);
     _phoneController = TextEditingController(text: widget.initialPhone);
     _locationController = TextEditingController(text: widget.initialLocation);
-    _expertiseController = TextEditingController(text: widget.initialExpertise);
     _bioController = TextEditingController(text: widget.initialBio);
+    _expertiseController = TextEditingController(text: widget.initialExpertise);
   }
 
   @override
@@ -100,8 +100,8 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
     _usernameController.dispose();
     _phoneController.dispose();
     _locationController.dispose();
-    _expertiseController.dispose();
     _bioController.dispose();
+    _expertiseController.dispose();
     super.dispose();
   }
 
@@ -329,10 +329,11 @@ class _ProfileEditSheetContentState extends State<_ProfileEditSheetContent> {
               ),
               TextField(
                 controller: _expertiseController,
+                maxLines: 2,
                 decoration: InputDecoration(
                   hintText: context.tr(
-                    'VD: Tráng rọi đen trắng, Medium Format, C-41...',
-                    'e.g. B&W Darkroom Printing, Medium Format, C-41...',
+                    'VD: Tráng rọi B&W D-76, C-41, Zone System, Medium Format 120...',
+                    'e.g. B&W D-76 Developing, C-41, Zone System, Medium Format 120...',
                   ),
                   filled: true,
                   fillColor: context.inputColor,

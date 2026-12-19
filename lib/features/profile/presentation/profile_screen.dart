@@ -11,11 +11,13 @@ import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../booking/models/booking_item.dart';
 import '../../booking/models/review_api_models.dart';
+import '../../booking/presentation/expert_equipment_reviews_screen.dart';
 import '../../booking/presentation/schedule_screen.dart';
 import '../../booking/services/booking_api_service.dart';
 import '../../booking/services/review_api_service.dart';
 import '../../community/models/community_post_api_models.dart';
 import '../../community/presentation/community_screen.dart';
+import '../../community/presentation/expert_articles_screen.dart';
 import '../../community/services/community_post_api_service.dart';
 import '../widgets/profile_account_settings_sheet.dart';
 import '../widgets/profile_booking_history_sheet.dart';
@@ -159,7 +161,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final expertProfile = results[0] as ExpertProfileResponseDTO?;
         final myPostsPage =
             results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
-
         AccountProfileResponseDTO? fallbackProfile;
         if (expertProfile == null) {
           fallbackProfile = await AccountApiService().getMyProfile();
@@ -510,8 +511,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (res['success'] != true) {
             return res['message']?.toString() ??
                 context.tr(
-                  'Không thể cập nhật thông tin hồ sơ.',
-                  'Unable to update profile.',
+                  'Không thể cập nhật hồ sơ Chuyên gia.',
+                  'Unable to update Expert profile.',
                 );
           }
           final updated = res['profile'] as ExpertProfileResponseDTO?;
@@ -942,6 +943,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onSavedList: _showSavedListModal,
                 onDigitalCollections:
                     !_isExpertRole ? _openDigitalCollections : null,
+                onExpertArticles: _isExpertRole
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ExpertArticlesScreen(),
+                          ),
+                        ).then((_) {
+                          if (mounted) _loadProfileApiStats();
+                        });
+                      }
+                    : null,
+                onExpertEquipmentReviews: _isExpertRole
+                    ? () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const ExpertEquipmentReviewsScreen(),
+                          ),
+                        );
+                      }
+                    : null,
                 onMyPosts: _showMyPostsModal,
                 onAccountSettings: _showAccountSettingsModal,
                 onLogout: () async {

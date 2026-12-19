@@ -9,6 +9,7 @@ class BookingItem {
   final BookingCategory category;
   final String location;
   final double pricePerHour;
+  final double dailyRate;
   final double rating;
   final int reviewCount;
   final int bookingCount;
@@ -65,6 +66,7 @@ class BookingItem {
     required this.category,
     required this.location,
     required this.pricePerHour,
+    this.dailyRate = 0,
     required this.rating,
     this.reviewCount = 0,
     this.bookingCount = 0,
@@ -130,6 +132,7 @@ class BookingItem {
       category: category,
       location: location,
       pricePerHour: pricePerHour,
+      dailyRate: dailyRate,
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
       bookingCount: bookingCount ?? this.bookingCount,
@@ -270,6 +273,7 @@ class BookingItem {
           ? address
           : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: calculatedHourlyRate > 0 ? calculatedHourlyRate : (isDarkroom ? 180000 : 250000),
+      dailyRate: (json['dailyRate'] as num?)?.toDouble() ?? 0,
       rating: 0,
       imageUrl: mainImage,
       description: description.isNotEmpty
