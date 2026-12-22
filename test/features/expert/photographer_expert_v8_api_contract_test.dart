@@ -3,14 +3,14 @@ import 'dart:io';
 
 import 'package:film_photography_platform/core/network/api_client.dart';
 import 'package:film_photography_platform/features/booking/models/booking_api_models.dart';
+import 'package:film_photography_platform/features/booking/models/booking_item.dart';
 import 'package:film_photography_platform/features/booking/models/review_api_models.dart';
 import 'package:film_photography_platform/features/booking/services/review_api_service.dart';
+import 'package:film_photography_platform/features/profile/services/account_api_service.dart';
 import 'package:film_photography_platform/features/workshop/models/article_api_models.dart';
 import 'package:film_photography_platform/features/workshop/models/workshop_api_models.dart';
 import 'package:film_photography_platform/features/workshop/services/article_api_service.dart';
-import 'package:film_photography_platform/features/workshop/services/catalog_category_api_service.dart';
 import 'package:film_photography_platform/features/workshop/services/workshop_api_service.dart';
-import 'package:film_photography_platform/features/profile/services/account_api_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -20,7 +20,7 @@ void main() {
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     ApiClient().baseUrl = 'http://${server.address.address}:${server.port}';
-    ApiClient().setToken('v8-test-token');
+    ApiClient().setToken('v9-test-token');
 
     server.listen((HttpRequest req) async {
       final path = req.uri.path;
@@ -63,26 +63,6 @@ void main() {
           }));
       } else if (method == 'PUT' && path == '/api/expert/profile/password') {
         req.response.statusCode = 204;
-      } else if (method == 'GET' && path == '/api/catalog/categories') {
-        final type = req.uri.queryParameters['type'] ?? 'ARTICLE';
-        req.response
-          ..statusCode = 200
-          ..write(jsonEncode({
-            'page': 1,
-            'pageSize': 100,
-            'totalCount': 1,
-            'totalPages': 1,
-            'items': [
-              {
-                'categoryId': '00000000-0000-0000-0000-000000000501',
-                'categoryType': type,
-                'slug': 'phong-toi-analog',
-                'name': 'Phòng tối Analog',
-                'displayOrder': 1,
-                'status': 'ACTIVE',
-              }
-            ],
-          }));
       } else if (method == 'POST' &&
           path == '/api/expert/articles/cover-image/upload') {
         req.response
@@ -125,14 +105,15 @@ void main() {
                 'summary': 'Kiểm soát hạt film và độ tương phản vùng tối.',
                 'content': 'Pha D-76 tỷ lệ 1+1 ở 20°C trong 13 phút...',
                 'coverImageUrl': '/uploads/articles/ilford-hp5-cover.jpg',
-                'category': 'Phòng tối Analog',
+                'category': 'Phòng tối & Hóa chất',
                 'status': 'PUBLISHED',
                 'createdAt': '2026-12-18T03:00:00Z',
               }
             ],
           }));
       } else if (method == 'PATCH' &&
-          path == '/api/expert/articles/00000000-0000-0000-0000-000000000601/status') {
+          path ==
+              '/api/expert/articles/00000000-0000-0000-0000-000000000601/status') {
         final body = jsonDecode(rawBody) as Map<String, dynamic>;
         req.response
           ..statusCode = 200
@@ -267,13 +248,8 @@ void main() {
     expect(pwdRes['success'], isTrue);
   });
 
-  test('Catalog categories, Articles CRUD, and Workshop cover upload work',
+  test('Articles CRUD with free-text category and Workshop cover upload work',
       () async {
-    final categories =
-        await CatalogCategoryApiService().getCategories(type: 'ARTICLE');
-    expect(categories.length, 1);
-    expect(categories.first.name, 'Phòng tối Analog');
-
     final coverRes = await ArticleApiService().uploadCoverImage(
       XFile.fromData(utf8.encode('fake-img'), name: 'cover.jpg'),
     );
@@ -286,12 +262,14 @@ void main() {
         summary: 'Kiểm soát hạt film và độ tương phản vùng tối.',
         content: 'Pha D-76 tỷ lệ 1+1 ở 20°C trong 13 phút...',
         coverImageUrl: coverRes['coverImageUrl'] as String,
-        category: categories.first.name,
+        category: 'Phòng tối & Hóa chất',
         publishImmediately: true,
       ),
     );
     expect(created['success'], isTrue);
-    expect((created['article'] as ArticleResponseDTO).isPublished, isTrue);
+    final createdArticle = created['article'] as ArticleResponseDTO;
+    expect(createdArticle.isPublished, isTrue);
+    expect(createdArticle.category, 'Phòng tối & Hóa chất');
 
     final published = await ArticleApiService().getPublishedArticles();
     expect(published?.items.length, 1);
@@ -348,14 +326,16 @@ void main() {
     expect(deleted['success'], isTrue);
   });
 
-  test('Updated WorkshopDTO and Space dailyRate parse cleanly', () {
+  test(
+      'WorkshopDTO, Equipment isIncludedInSpaceRate/overrideRentalPrice, and Chemical isIncludedInSpaceRate parse cleanly',
+      () {
     final ws = WorkshopResponseDTO.fromJson({
       'workshopId': '00000000-0000-0000-0000-000000000801',
       'expertUserId': '00000000-0000-0000-0000-000000000099',
       'expertName': 'Lê Quang Vinh',
       'title': 'Thực hành rọi ảnh B&W giấy Ilford Multigrade',
       'description': 'Trực tiếp sử dụng máy rọi Durst M605.',
-      'category': 'Phòng tối Analog',
+      'category': 'Phòng tối B&W',
       'coverImageUrl': '/uploads/workshops/ilford-print.jpg',
       'price': 250000,
       'startsAt': '2027-01-20T02:00:00Z',
@@ -370,22 +350,72 @@ void main() {
       'status': 'SCHEDULED',
       'createdAt': '2026-12-18T00:00:00Z',
     });
-    expect(ws.category, 'Phòng tối Analog');
+    expect(ws.category, 'Phòng tối B&W');
     expect(ws.price, 250000);
     expect(ws.spaceName, 'Saigon Analog Darkroom');
 
-    final space = PhotographerSpaceDetailResponseDTO.fromJson({
+    final includedEq = PhotographerEquipmentResponseDTO.fromJson({
+      'equipmentId': '40000000-0000-0000-0000-000000000010',
+      'equipmentUnitId': '41000000-0000-0000-0000-000000000010',
       'spaceId': '20000000-0000-0000-0000-000000000001',
       'spaceType': 'DARKROOM',
-      'name': 'Saigon Analog Darkroom',
-      'address': '12 Nguyễn Huệ, Q1, TP.HCM',
-      'capacity': 4,
-      'hourlyRate': 180000,
-      'dailyRate': 1440000,
-      'providerUserId': 'p-1',
-      'providerName': 'Saigon Lab',
+      'equipmentType': 'ENLARGER',
+      'name': 'Durst M605 Color Enlarger',
+      'category': 'Máy rọi phòng tối',
+      'rentalPrice': 180000,
+      'isIncludedInSpaceRate': true,
     });
-    expect(space.dailyRate, 1440000);
-    expect(space.toBookingItem().dailyRate, 1440000);
+    expect(includedEq.isIncludedInSpaceRate, isTrue);
+    expect(includedEq.effectiveHourlyPrice, 0.0);
+    final includedItem = BookingItem.fromEquipmentDto(
+      includedEq,
+      spaceName: 'Saigon Analog Darkroom',
+    );
+    expect(includedItem.isIncludedInSpaceRate, isTrue);
+    expect(includedItem.pricePerHour, 0.0);
+
+    final overriddenEq = PhotographerEquipmentResponseDTO.fromJson({
+      'equipmentId': '40000000-0000-0000-0000-000000000011',
+      'equipmentUnitId': '41000000-0000-0000-0000-000000000011',
+      'spaceId': '20000000-0000-0000-0000-000000000001',
+      'spaceType': 'STUDIO',
+      'equipmentType': 'CAMERA',
+      'name': 'Hasselblad 500C/M + Planar 80mm f/2.8',
+      'category': 'Medium Format 120',
+      'rentalPrice': 350000,
+      'isIncludedInSpaceRate': false,
+      'overrideRentalPrice': 220000,
+    });
+    expect(overriddenEq.isIncludedInSpaceRate, isFalse);
+    expect(overriddenEq.overrideRentalPrice, 220000);
+    expect(overriddenEq.effectiveHourlyPrice, 220000);
+
+    final includedChem = PhotographerAvailableChemicalResponseDTO.fromJson({
+      'chemicalId': '50000000-0000-0000-0000-000000000001',
+      'darkroomId': '20000000-0000-0000-0000-000000000001',
+      'name': 'Ilford Ilfostop Stop Bath',
+      'chemicalType': 'STOP_BATH',
+      'brand': 'Ilford',
+      'stockQuantity': 2000,
+      'stockUnit': 'ml',
+      'unitSellingPrice': 0,
+      'isIncludedInSpaceRate': true,
+    });
+    expect(includedChem.isIncludedInSpaceRate, isTrue);
+    expect(includedChem.effectiveUnitPrice, 0.0);
+
+    final detailChem = DarkroomChemicalResponseDTO.fromJson({
+      'chemicalId': '50000000-0000-0000-0000-000000000001',
+      'darkroomId': '20000000-0000-0000-0000-000000000001',
+      'name': 'Ilford Ilfostop Stop Bath',
+      'chemicalType': 'STOP_BATH',
+      'brand': 'Ilford',
+      'stockQuantity': 2000,
+      'stockUnit': 'ml',
+      'unitSellingPrice': 45000,
+      'isIncludedInSpaceRate': true,
+    });
+    expect(detailChem.isIncludedInSpaceRate, isTrue);
+    expect(detailChem.effectiveUnitPrice, 0.0);
   });
 }

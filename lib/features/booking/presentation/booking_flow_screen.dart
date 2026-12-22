@@ -153,7 +153,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       final qty = _selectedChemicalQuantities[chem.chemicalId] ?? 0;
       if (qty > 0) {
         final stockUnits = chem.stockUnitsForMilliliters(qty);
-        if (stockUnits != null) total += chem.unitSellingPrice * stockUnits;
+        if (stockUnits != null) total += chem.effectiveUnitPrice * stockUnits;
       }
     }
     return total;
@@ -418,7 +418,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     }
 
     final mapped = items.map((eq) {
-      final price = eq.priceForSelectedSlot ?? eq.rentalPrice ?? 0.0;
+      final price = eq.effectiveHourlyPrice;
       return <String, dynamic>{
         'equipmentId': eq.equipmentId,
         'equipmentUnitId': eq.equipmentUnitId,
@@ -429,6 +429,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
         'variant': eq.variant,
         'description': eq.description,
         'price': price,
+        'isIncludedInSpaceRate': eq.isIncludedInSpaceRate,
         'isPerHour': true,
         'icon': _resolveEquipmentIcon(eq),
       };

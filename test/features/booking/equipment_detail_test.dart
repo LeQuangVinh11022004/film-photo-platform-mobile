@@ -178,7 +178,6 @@ void main() {
             'providerName': 'Saigon Analog Lab',
             'address': '123 Nguyễn Huệ, Q1, TP.HCM',
             'hourlyRate': 300000,
-            'dailyRate': 2400000,
             'capacity': 5,
           }));
         } else {

@@ -59,16 +59,6 @@ class StudioComparisonTable extends StatelessWidget {
             val1: _formatPrice(context, item1.pricePerHour),
             val2: _formatPrice(context, item2.pricePerHour),
           ),
-          if (item1.dailyRate > 0 || item2.dailyRate > 0)
-            _CompRow(
-              label: context.tr('Giá ngày (8h)', 'Daily rate (8h)'),
-              val1: item1.dailyRate > 0
-                  ? '${item1.dailyRate.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ'
-                  : '—',
-              val2: item2.dailyRate > 0
-                  ? '${item2.dailyRate.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ'
-                  : '—',
-            ),
           _CompRow(
             label: context.tr('Đánh giá ⭐', 'Rating ⭐'),
             val1: item1.ratingLabel,

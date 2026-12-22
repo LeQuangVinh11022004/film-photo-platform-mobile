@@ -9,7 +9,7 @@ class BookingItem {
   final BookingCategory category;
   final String location;
   final double pricePerHour;
-  final double dailyRate;
+  final bool isIncludedInSpaceRate;
   final double rating;
   final int reviewCount;
   final int bookingCount;
@@ -66,7 +66,7 @@ class BookingItem {
     required this.category,
     required this.location,
     required this.pricePerHour,
-    this.dailyRate = 0,
+    this.isIncludedInSpaceRate = false,
     required this.rating,
     this.reviewCount = 0,
     this.bookingCount = 0,
@@ -132,7 +132,7 @@ class BookingItem {
       category: category,
       location: location,
       pricePerHour: pricePerHour,
-      dailyRate: dailyRate,
+      isIncludedInSpaceRate: isIncludedInSpaceRate,
       rating: rating ?? this.rating,
       reviewCount: reviewCount ?? this.reviewCount,
       bookingCount: bookingCount ?? this.bookingCount,
@@ -273,7 +273,6 @@ class BookingItem {
           ? address
           : appTr('Hồ Chí Minh, Việt Nam', 'Ho Chi Minh City, Vietnam'),
       pricePerHour: calculatedHourlyRate > 0 ? calculatedHourlyRate : (isDarkroom ? 180000 : 250000),
-      dailyRate: (json['dailyRate'] as num?)?.toDouble() ?? 0,
       rating: 0,
       imageUrl: mainImage,
       description: description.isNotEmpty
@@ -337,7 +336,7 @@ class BookingItem {
     PhotographerEquipmentResponseDTO dto, {
     required String spaceName,
   }) {
-    final price = dto.priceForSelectedSlot ?? dto.rentalPrice ?? 0;
+    final price = dto.effectiveHourlyPrice;
     final description = dto.description?.trim() ?? '';
     final variant = dto.variant?.trim() ?? '';
     const fallbackImg =
@@ -357,6 +356,7 @@ class BookingItem {
           ? appTr('Thuộc: $spaceName', 'At: $spaceName')
           : appTr('Thiết bị cho thuê', 'Rental Equipment'),
       pricePerHour: price,
+      isIncludedInSpaceRate: dto.isIncludedInSpaceRate,
       rating: 0,
       imageUrl: resolvedImage,
       description: description.isNotEmpty
