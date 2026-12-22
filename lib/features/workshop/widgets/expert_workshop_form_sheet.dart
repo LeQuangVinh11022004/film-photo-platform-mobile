@@ -9,7 +9,6 @@ import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/device_image_picker.dart';
 import '../models/expert_workshop.dart';
-import '../services/catalog_category_api_service.dart';
 import '../services/workshop_api_service.dart';
 
 class WorkshopFormSheet extends StatefulWidget {
@@ -43,18 +42,24 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
         context.tr('Chủ nhật', 'Sunday'),
       ];
 
+  static const List<String> _presetWorkshopCategories = [
+    'Phòng tối B&W',
+    'Tráng màu C-41',
+    'Đo sáng & Máy cơ',
+    'Chân dung Film',
+  ];
+
   final _key = GlobalKey<FormState>();
   late final TextEditingController _title,
       _description,
       _location,
       _capacity,
-      _price;
+      _price,
+      _workshopCategoryCtrl;
   late DateTime _date;
   late TimeOfDay _start, _end;
-  String? _selectedWorkshopCategory;
   String _coverImageUrl = '';
   bool _isUploadingCover = false;
-  List<CatalogCategoryDTO> _workshopCategories = const [];
   bool _isSaving = false;
 
   bool get _editing => widget.initial != null;
@@ -72,9 +77,10 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _price = TextEditingController(
       text: (x != null && x.price > 0) ? '${x.price.toInt()}' : '0',
     );
+    _workshopCategoryCtrl = TextEditingController(
+      text: x?.workshopCategory?.trim() ?? '',
+    );
     _coverImageUrl = x?.coverImageUrl ?? '';
-    _selectedWorkshopCategory = x?.workshopCategory;
-    _loadWorkshopCategories();
     if (x != null) {
       _date = x.date;
       _start = _parse(x.startTime);
@@ -142,20 +148,8 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _location.dispose();
     _capacity.dispose();
     _price.dispose();
+    _workshopCategoryCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadWorkshopCategories() async {
-    final cats =
-        await CatalogCategoryApiService().getCategories(type: 'WORKSHOP');
-    if (!mounted) return;
-    setState(() {
-      _workshopCategories = cats;
-      if (_selectedWorkshopCategory != null &&
-          !cats.any((c) => c.name == _selectedWorkshopCategory)) {
-        _selectedWorkshopCategory = null;
-      }
-    });
   }
 
   Future<void> _pickAndUploadCover() async {
@@ -301,7 +295,9 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       location: _location.text.trim(),
       capacity: int.parse(_capacity.text.trim()),
       category: widget.initial?.category ?? 'SCHEDULED',
-      workshopCategory: _selectedWorkshopCategory,
+      workshopCategory: _workshopCategoryCtrl.text.trim().isNotEmpty
+          ? _workshopCategoryCtrl.text.trim()
+          : null,
       coverImageUrl: _coverImageUrl,
       price: parsedPrice < 0 ? 0.0 : parsedPrice,
       spaceId: widget.initial?.spaceId,
@@ -760,44 +756,53 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                             icon: Icons.payments_outlined,
                           ),
                         ),
-                        if (_workshopCategories.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          _fieldLabel(
-                            context.tr(
-                              'Phân loại Workshop',
-                              'Workshop Category',
-                            ),
+                        const SizedBox(height: 14),
+                        _fieldLabel(
+                          context.tr(
+                            'Phân loại Workshop (Tùy chọn)',
+                            'Workshop Category (Optional)',
                           ),
-                          DropdownButtonFormField<String?>(
-                            initialValue: _selectedWorkshopCategory,
-                            decoration: _dec(
-                              hint: context.tr(
-                                'Chọn danh mục (Tùy chọn)',
-                                'Select category (Optional)',
-                              ),
-                              icon: Icons.category_outlined,
+                        ),
+                        TextFormField(
+                          controller: _workshopCategoryCtrl,
+                          style: TextStyle(
+                            color: context.textColor,
+                            fontSize: 14,
+                          ),
+                          decoration: _dec(
+                            hint: context.tr(
+                              'VD: Phòng tối B&W, Tráng màu C-41...',
+                              'e.g. B&W Darkroom, C-41 Developing...',
                             ),
-                            items: [
-                              DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text(
-                                  context.tr(
-                                    'Chung / Không chọn',
-                                    'General / None',
+                            icon: Icons.category_outlined,
+                          ),
+                          validator: (v) =>
+                              (v != null && v.trim().length > 100)
+                                  ? context.tr(
+                                      'Tối đa 100 ký tự.',
+                                      'Maximum 100 characters.',
+                                    )
+                                  : null,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: _presetWorkshopCategories
+                              .map(
+                                (preset) => ActionChip(
+                                  visualDensity: VisualDensity.compact,
+                                  label: Text(
+                                    preset,
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _workshopCategoryCtrl.text = preset,
                                   ),
                                 ),
-                              ),
-                              ..._workshopCategories.map(
-                                (c) => DropdownMenuItem<String?>(
-                                  value: c.name,
-                                  child: Text(c.name),
-                                ),
-                              ),
-                            ],
-                            onChanged: (val) =>
-                                setState(() => _selectedWorkshopCategory = val),
-                          ),
-                        ],
+                              )
+                              .toList(),
+                        ),
                         const SizedBox(height: 14),
                         _fieldLabel(
                           context.tr(

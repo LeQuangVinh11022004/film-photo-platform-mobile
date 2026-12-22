@@ -55,8 +55,7 @@ class SpaceDetailRentalsSection extends StatelessWidget {
           ).animate().fadeIn(delay: 340.ms),
           const SizedBox(height: 12),
           ...spaceEquipment.map((eq) {
-            final price =
-                (eq.priceForSelectedSlot ?? eq.rentalPrice ?? 0).round();
+            final price = eq.effectiveHourlyPrice.round();
             final priceFormatted = _formatAmount(price);
             final hasImage =
                 eq.imageUrl != null && eq.imageUrl!.trim().isNotEmpty;
@@ -129,7 +128,29 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (price > 0)
+                            if (eq.isIncludedInSpaceRate)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.teal.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  context.tr(
+                                    'Gồm trong giá phòng',
+                                    'Included',
+                                  ),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11.5,
+                                    color: Colors.teal,
+                                  ),
+                                ),
+                              )
+                            else if (price > 0)
                               Text(
                                 '+$priceFormattedđ/h',
                                 style: const TextStyle(
@@ -168,7 +189,7 @@ class SpaceDetailRentalsSection extends StatelessWidget {
           ).animate().fadeIn(delay: 360.ms),
           const SizedBox(height: 12),
           ...darkroomChemicals.map((chem) {
-            final price = chem.unitSellingPrice.round();
+            final price = chem.effectiveUnitPrice.round();
             final priceFormatted = _formatAmount(price);
             final unit = chem.stockUnit.trim();
             final qtyText = chem.stockQuantity % 1 == 0
@@ -272,7 +293,27 @@ class SpaceDetailRentalsSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (price > 0) ...[
+                  if (chem.isIncludedInSpaceRate) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        context.tr('Gồm trong giá phòng', 'Included'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11.5,
+                          color: Colors.teal,
+                        ),
+                      ),
+                    ),
+                  ] else if (price > 0) ...[
                     const SizedBox(width: 8),
                     Text(
                       unit.isNotEmpty

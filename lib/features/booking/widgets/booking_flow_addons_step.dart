@@ -208,7 +208,7 @@ class BookingFlowAddonsStep extends StatelessWidget {
                 locale: 'vi',
                 symbol: 'đ',
                 decimalDigits: 0,
-              ).format(chem.unitSellingPrice);
+              ).format(chem.effectiveUnitPrice);
               final isSelected = qty > 0;
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
@@ -272,11 +272,18 @@ class BookingFlowAddonsStep extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '+$priceStr / ${chem.stockUnit.isNotEmpty ? chem.stockUnit : context.tr('đơn vị', 'unit')}',
-                                style: const TextStyle(
+                                chem.isIncludedInSpaceRate
+                                    ? context.tr(
+                                        'Đã gồm trong giá phòng (Miễn phí)',
+                                        'Included in space rate (Free)',
+                                      )
+                                    : '+$priceStr / ${chem.stockUnit.isNotEmpty ? chem.stockUnit : context.tr('đơn vị', 'unit')}',
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  color: chem.isIncludedInSpaceRate
+                                      ? Colors.teal
+                                      : AppColors.primary,
                                 ),
                               ),
                             ],
@@ -355,6 +362,7 @@ class _BookingFlowAddonCard extends StatelessWidget {
     final variant = addon['variant']?.toString() ?? '';
     final description = addon['description']?.toString() ?? '';
     final isPerHour = addon['isPerHour'] == true;
+    final isIncludedInSpace = addon['isIncludedInSpaceRate'] == true;
     final priceStr = NumberFormat.currency(
       locale: 'vi',
       symbol: 'đ',
@@ -486,13 +494,18 @@ class _BookingFlowAddonCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 6),
                   Text(
-                    isPerHour
-                        ? context.tr('+$priceStr / giờ', '+$priceStr / hr')
-                        : '+$priceStr',
-                    style: const TextStyle(
+                    isIncludedInSpace
+                        ? context.tr(
+                            'Đã gồm trong giá phòng (Miễn phí)',
+                            'Included in space rate (Free)',
+                          )
+                        : (isPerHour
+                            ? context.tr('+$priceStr / giờ', '+$priceStr / hr')
+                            : '+$priceStr'),
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
+                      color: isIncludedInSpace ? Colors.teal : AppColors.primary,
                     ),
                   ),
                 ],

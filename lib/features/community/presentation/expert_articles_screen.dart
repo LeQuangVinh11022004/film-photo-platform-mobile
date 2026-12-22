@@ -10,7 +10,6 @@ import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/device_image_picker.dart';
 import '../../workshop/models/article_api_models.dart';
 import '../../workshop/services/article_api_service.dart';
-import '../../workshop/services/catalog_category_api_service.dart';
 import '../widgets/article_detail_sheet.dart';
 
 class ExpertArticlesScreen extends StatefulWidget {
@@ -24,27 +23,16 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
   static const Color _accent = Color(0xFF7C5CFC);
 
   final ArticleApiService _articleApi = ArticleApiService();
-  final CatalogCategoryApiService _categoryApi = CatalogCategoryApiService();
 
   bool _isLoading = true;
   bool _hasError = false;
   String _statusFilter = ''; // '', PUBLISHED, DRAFT, HIDDEN
   List<ArticleResponseDTO> _articles = [];
-  List<CatalogCategoryDTO> _categories = [];
 
   @override
   void initState() {
     super.initState();
-    _loadInitial();
-  }
-
-  Future<void> _loadInitial() async {
-    final catsFuture = _categoryApi.getCategories(type: 'ARTICLE');
-    await _loadArticles();
-    final cats = await catsFuture;
-    if (mounted) {
-      setState(() => _categories = cats);
-    }
+    _loadArticles();
   }
 
   Future<void> _loadArticles() async {
@@ -78,7 +66,6 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => _ExpertArticleFormSheet(
         existing: existing,
-        categories: _categories,
         articleApi: _articleApi,
       ),
     );
@@ -536,12 +523,10 @@ class _StatusBadge extends StatelessWidget {
 
 class _ExpertArticleFormSheet extends StatefulWidget {
   final ArticleResponseDTO? existing;
-  final List<CatalogCategoryDTO> categories;
   final ArticleApiService articleApi;
 
   const _ExpertArticleFormSheet({
     required this.existing,
-    required this.categories,
     required this.articleApi,
   });
 
@@ -552,12 +537,18 @@ class _ExpertArticleFormSheet extends StatefulWidget {
 
 class _ExpertArticleFormSheetState extends State<_ExpertArticleFormSheet> {
   static const Color _accent = Color(0xFF7C5CFC);
+  static const List<String> _presetCategories = [
+    'Kỹ thuật chụp Film',
+    'Phòng tối & Hóa chất',
+    'Đo sáng Zone System',
+    'Đánh giá Thiết bị',
+  ];
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleCtrl;
+  late final TextEditingController _categoryCtrl;
   late final TextEditingController _summaryCtrl;
   late final TextEditingController _contentCtrl;
-  String? _selectedCategory;
   String _coverImageUrl = '';
   bool _publishImmediately = true;
   bool _isUploadingCover = false;
@@ -569,21 +560,17 @@ class _ExpertArticleFormSheetState extends State<_ExpertArticleFormSheet> {
     super.initState();
     final ex = widget.existing;
     _titleCtrl = TextEditingController(text: ex?.title ?? '');
+    _categoryCtrl = TextEditingController(text: ex?.category?.trim() ?? '');
     _summaryCtrl = TextEditingController(text: ex?.summary ?? '');
     _contentCtrl = TextEditingController(text: ex?.content ?? '');
     _coverImageUrl = ex?.coverImageUrl ?? '';
     _publishImmediately = ex == null || ex.isPublished;
-    final initialCat = ex?.category?.trim();
-    if (initialCat != null &&
-        initialCat.isNotEmpty &&
-        widget.categories.any((c) => c.name == initialCat)) {
-      _selectedCategory = initialCat;
-    }
   }
 
   @override
   void dispose() {
     _titleCtrl.dispose();
+    _categoryCtrl.dispose();
     _summaryCtrl.dispose();
     _contentCtrl.dispose();
     super.dispose();
@@ -623,12 +610,13 @@ class _ExpertArticleFormSheetState extends State<_ExpertArticleFormSheet> {
       _errorText = null;
     });
 
+    final catText = _categoryCtrl.text.trim();
     final req = ArticleWriteRequestDTO(
       title: _titleCtrl.text.trim(),
       summary: _summaryCtrl.text.trim(),
       content: _contentCtrl.text.trim(),
       coverImageUrl: _coverImageUrl,
-      category: _selectedCategory,
+      category: catText.isNotEmpty ? catText : null,
       publishImmediately: _publishImmediately,
     );
 
@@ -800,39 +788,50 @@ class _ExpertArticleFormSheetState extends State<_ExpertArticleFormSheet> {
                           )
                         : null,
                   ),
-                  if (widget.categories.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String?>(
-                      initialValue: _selectedCategory,
-                      decoration: InputDecoration(
-                        labelText: context.tr(
-                          'Chuyên mục (Tùy chọn)',
-                          'Category (Optional)',
-                        ),
-                        filled: true,
-                        fillColor: context.bgColor,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _categoryCtrl,
+                    decoration: InputDecoration(
+                      labelText: context.tr(
+                        'Chuyên mục (Tùy chọn, tối đa 100 ký tự)',
+                        'Category (Optional, max 100 chars)',
                       ),
-                      items: [
-                        DropdownMenuItem<String?>(
-                          value: null,
-                          child: Text(
-                            context.tr('Chung / Không chọn', 'General / None'),
-                          ),
-                        ),
-                        ...widget.categories.map(
-                          (c) => DropdownMenuItem<String?>(
-                            value: c.name,
-                            child: Text(c.name),
-                          ),
-                        ),
-                      ],
-                      onChanged: (val) =>
-                          setState(() => _selectedCategory = val),
+                      hintText: context.tr(
+                        'VD: Phòng tối & Hóa chất',
+                        'e.g. Darkroom & Chemicals',
+                      ),
+                      filled: true,
+                      fillColor: context.bgColor,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                  ],
+                    validator: (v) =>
+                        (v != null && v.trim().length > 100)
+                            ? context.tr(
+                                'Chuyên mục tối đa 100 ký tự.',
+                                'Category must be at most 100 characters.',
+                              )
+                            : null,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: _presetCategories
+                        .map(
+                          (preset) => ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              preset,
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () =>
+                                setState(() => _categoryCtrl.text = preset),
+                          ),
+                        )
+                        .toList(),
+                  ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _summaryCtrl,

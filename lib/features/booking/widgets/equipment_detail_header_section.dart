@@ -52,9 +52,11 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
     final category = equipmentDetail?.category.trim() ?? '';
     final equipmentType = equipmentDetail?.equipmentType.trim() ?? '';
     final variant = equipmentDetail?.variant?.trim() ?? '';
-    final resolvedPrice = equipmentDetail?.priceForSelectedSlot ??
-        equipmentDetail?.rentalPrice ??
-        item.pricePerHour;
+    final isIncludedInSpace =
+        equipmentDetail?.isIncludedInSpaceRate ?? item.isIncludedInSpaceRate;
+    final resolvedPrice = equipmentDetail != null
+        ? equipmentDetail!.effectiveHourlyPrice
+        : item.pricePerHour;
 
     final spaceTypeRaw =
         (equipmentDetail?.spaceType ?? item.parentSpaceType ?? '')
@@ -135,7 +137,8 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.1),
+            color: (isIncludedInSpace ? Colors.teal : AppColors.primary)
+                .withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
@@ -144,16 +147,21 @@ class EquipmentDetailHeaderSection extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                resolvedPrice > 0
-                    ? '${_formatPrice(resolvedPrice)}đ'
-                    : context.tr('Liên hệ', 'Contact'),
-                style: const TextStyle(
-                  fontSize: 21,
+                isIncludedInSpace
+                    ? context.tr(
+                        'Đã gồm trong giá phòng',
+                        'Included in space rate',
+                      )
+                    : (resolvedPrice > 0
+                        ? '${_formatPrice(resolvedPrice)}đ'
+                        : context.tr('Liên hệ', 'Contact')),
+                style: TextStyle(
+                  fontSize: isIncludedInSpace ? 16 : 21,
                   fontWeight: FontWeight.w900,
-                  color: AppColors.primary,
+                  color: isIncludedInSpace ? Colors.teal : AppColors.primary,
                 ),
               ),
-              if (resolvedPrice > 0) ...[
+              if (!isIncludedInSpace && resolvedPrice > 0) ...[
                 const SizedBox(width: 4),
                 Text(
                   context.tr('/ giờ', '/ hr'),
