@@ -215,7 +215,7 @@ class AiApiService {
       final response = await _apiClient.post(
         '/api/ai/photography-chat',
         body: payload,
-        timeout: const Duration(seconds: 45),
+        timeout: const Duration(seconds: 75),
       );
 
       if (response.statusCode == 200) {
@@ -288,7 +288,7 @@ class AiApiService {
           'equipment': _clampText(equipment, 1000),
           'experienceLevel': _clampText(experienceLevel, 50),
         },
-        timeout: const Duration(seconds: 45),
+        timeout: const Duration(seconds: 75),
       );
 
       if (response.statusCode == 200) {
