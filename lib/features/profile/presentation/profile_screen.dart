@@ -11,6 +11,7 @@ import '../../auth/services/auth_service.dart';
 import '../../booking/models/booking_api_models.dart';
 import '../../booking/models/booking_item.dart';
 import '../../booking/models/review_api_models.dart';
+import '../../booking/presentation/booking_cases_screen.dart';
 import '../../booking/presentation/expert_equipment_reviews_screen.dart';
 import '../../booking/presentation/schedule_screen.dart';
 import '../../booking/services/booking_api_service.dart';
@@ -660,6 +661,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showProfilePaymentHistorySheet(context: context);
   }
 
+  void _openBookingCases() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const BookingCasesScreen()),
+    );
+  }
+
   void _openDigitalCollections() {
     Navigator.pushNamed(context, '/digital-collections').then((_) {
       if (mounted) _loadProfileApiStats();
@@ -939,6 +947,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onBookingHistory: _showBookingHistoryModal,
                 onPaymentHistory:
                     !_isExpertRole ? _showPaymentHistoryModal : null,
+                onBookingCases: !_isExpertRole ? _openBookingCases : null,
                 onServicePackages: _openServicePackages,
                 onSavedList: _showSavedListModal,
                 onDigitalCollections:

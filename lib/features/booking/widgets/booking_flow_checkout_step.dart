@@ -17,6 +17,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
   final Map<String, int> selectedChemicalQuantities;
   final List<PhotographerPackageSubscriptionResponseDTO> matchingSubscriptions;
   final PhotographerPackageSubscriptionResponseDTO? selectedSubscription;
+  final bool isHourlyMode;
   final Future<void> Function() onRefresh;
   final ValueChanged<bool> onSubscriptionToggled;
 
@@ -33,6 +34,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
     this.selectedChemicalQuantities = const {},
     required this.matchingSubscriptions,
     required this.selectedSubscription,
+    this.isHourlyMode = false,
     required this.onRefresh,
     required this.onSubscriptionToggled,
   });
@@ -213,7 +215,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
                           (selectedChemicalQuantities[c.chemicalId] ?? 0) > 0)
                       .map((chem) {
                     final qty = selectedChemicalQuantities[chem.chemicalId] ?? 0;
-                    final lineTotal = chem.unitSellingPrice *
+                    final lineTotal = chem.effectiveUnitPrice *
                         (chem.stockUnitsForMilliliters(qty) ?? 0);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 4, left: 8),
@@ -246,7 +248,7 @@ class BookingFlowCheckoutStep extends StatelessWidget {
               ],
             ),
           ).animate().fadeIn(delay: 100.ms).slideY(begin: 0.1),
-          if (matchingSubscriptions.isNotEmpty) ...[
+          if (!isHourlyMode && matchingSubscriptions.isNotEmpty) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),

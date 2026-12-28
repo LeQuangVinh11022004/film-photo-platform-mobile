@@ -66,6 +66,8 @@ class _ProfilePaymentHistorySheetContentState
       case 'REFUND':
       case 'DEPOSIT_REFUND':
         return context.tr('Hoàn tiền cọc', 'Deposit refund');
+      case 'DAMAGE_FEE':
+        return context.tr('Phí bồi thường hư hỏng', 'Damage compensation fee');
       default:
         return raw.trim().isNotEmpty
             ? raw.trim()

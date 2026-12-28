@@ -49,9 +49,16 @@ class _BookingApi implements BookingApiService {
       getEquipmentForSpace({
     required String spaceId,
     String? availabilityId,
+    HourlyBookingPeriodDTO? hourlyPeriod,
     int page = 1,
     int pageSize = 20,
   }) async => PagedResponseDTO(totalCount: 0, page: 1, pageSize: 20, items: []);
+
+  @override
+  Future<List<HourlyAvailabilityWindowDTO>> getHourlyAvailabilityForLocalDate({
+    required String spaceId,
+    required DateTime localDate,
+  }) async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -54,6 +54,50 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   List<PhotographerPackageSubscriptionResponseDTO> _matchingSubscriptions = [];
   PhotographerPackageSubscriptionResponseDTO? _selectedSubscription;
 
+  // Hourly Booking mode state (Backend v10)
+  bool _isHourlyMode = false;
+  bool _isLoadingHourly = false;
+  bool _isQuotingHourly = false;
+  List<HourlyAvailabilityWindowDTO> _hourlyWindows = [];
+  int _selectedHourlyWindowIndex = 0;
+  DateTime? _selectedHourlyStartUtc;
+  DateTime? _selectedHourlyEndUtc;
+  HourlySpaceQuoteDTO? _hourlyQuote;
+  String? _hourlyQuoteError;
+  int _hourlyQuoteGeneration = 0;
+
+  bool get _supportsHourlyBooking => _resolvedSpaceId.length >= 32;
+
+  Map<String, dynamic>? get _activeHourlySlotMap {
+    final startUtc = _selectedHourlyStartUtc;
+    final endUtc = _selectedHourlyEndUtc;
+    final quote = _hourlyQuote;
+    if (startUtc == null ||
+        endUtc == null ||
+        quote == null ||
+        !endUtc.isAfter(startUtc)) {
+      return null;
+    }
+    final localStart = TimezoneUtils.vietnamTime(startUtc);
+    final localEnd = TimezoneUtils.vietnamTime(endUtc);
+    final diffMinutes = endUtc.difference(startUtc).inMinutes;
+    final hours = (diffMinutes / 60).ceil();
+    return {
+      'slot':
+          '${DateFormat('HH:mm').format(localStart)} - ${DateFormat('HH:mm').format(localEnd)}',
+      'hours': hours > 0 ? hours : 1,
+      'durationHours': diffMinutes / 60.0,
+      'durationLabel':
+          TimezoneUtils.formatDurationLabel(diffMinutes, compact: true),
+      'durationText': TimezoneUtils.formatDurationLabel(diffMinutes),
+      'price': quote.spacePrice,
+      'availabilityId': '',
+      'startAt': startUtc,
+      'endAt': endUtc,
+      'isHourly': true,
+    };
+  }
+
   List<Map<String, dynamic>> get _timeSlots {
     final sourceSlots = _liveAvailableSlots;
     if (sourceSlots.isEmpty) {
@@ -383,6 +427,9 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
           }
         });
       }
+      if (_isHourlyMode) {
+        await _loadHourlyWindowsForSelectedDate();
+      }
     } catch (e) {
       debugPrint('Không thể đồng bộ dữ liệu đặt lịch: $e');
       if (mounted) {
@@ -620,8 +667,101 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     }
   }
 
+  Future<void> _loadHourlyWindowsForSelectedDate() async {
+    final spaceId = _resolvedSpaceId;
+    if (spaceId.length < 32) return;
+    setState(() {
+      _isLoadingHourly = true;
+      _hourlyQuoteError = null;
+    });
+    final windows = await _bookingApiService.getHourlyAvailabilityForLocalDate(
+      spaceId: spaceId,
+      localDate: _selectedDate,
+    );
+    if (!mounted) return;
+    if (windows.isEmpty) {
+      setState(() {
+        _hourlyWindows = [];
+        _selectedHourlyWindowIndex = 0;
+        _selectedHourlyStartUtc = null;
+        _selectedHourlyEndUtc = null;
+        _hourlyQuote = null;
+        _isLoadingHourly = false;
+      });
+      return;
+    }
+    final first = windows.first;
+    final defaultEnd =
+        first.startAt.add(Duration(hours: first.minBookingHours));
+    final clampedEnd =
+        defaultEnd.isAfter(first.endAt) ? first.endAt : defaultEnd;
+    setState(() {
+      _hourlyWindows = windows;
+      _selectedHourlyWindowIndex = 0;
+      _selectedHourlyStartUtc = first.startAt;
+      _selectedHourlyEndUtc = clampedEnd;
+      _isLoadingHourly = false;
+    });
+    await _refreshHourlyQuoteAndEquipment(first.startAt, clampedEnd);
+  }
+
+  Future<void> _refreshHourlyQuoteAndEquipment(
+    DateTime startUtc,
+    DateTime endUtc,
+  ) async {
+    final spaceId = _resolvedSpaceId;
+    if (spaceId.length < 32 ||
+        !HourlyBookingPeriodDTO.isValidSameUtcDayRange(startUtc, endUtc)) {
+      return;
+    }
+    final gen = ++_hourlyQuoteGeneration;
+    final eqGen = ++_equipmentRequestGeneration;
+    final period = HourlyBookingPeriodDTO.fromUtcRange(
+      spaceId: spaceId,
+      startUtc: startUtc,
+      endUtc: endUtc,
+    );
+    setState(() {
+      _selectedHourlyStartUtc = startUtc;
+      _selectedHourlyEndUtc = endUtc;
+      _isQuotingHourly = true;
+      _hourlyQuoteError = null;
+    });
+
+    final results = await Future.wait([
+      _bookingApiService.quoteHourlyBooking(period),
+      _bookingApiService.getEquipmentForSpace(
+        spaceId: spaceId,
+        hourlyPeriod: period,
+        page: 1,
+        pageSize: 50,
+      ),
+    ]);
+    if (!mounted || gen != _hourlyQuoteGeneration) return;
+
+    final quoteRes = results[0] as Map<String, dynamic>;
+    final equipPage =
+        results[1] as PagedResponseDTO<PhotographerEquipmentResponseDTO>?;
+
+    if (equipPage != null && eqGen == _equipmentRequestGeneration) {
+      _applyLiveEquipmentList(equipPage.items);
+    }
+
+    setState(() {
+      _isQuotingHourly = false;
+      if (quoteRes['success'] == true &&
+          quoteRes['quote'] is HourlySpaceQuoteDTO) {
+        _hourlyQuote = quoteRes['quote'] as HourlySpaceQuoteDTO;
+        _hourlyQuoteError = null;
+      } else {
+        _hourlyQuote = null;
+        _hourlyQuoteError = quoteRes['message']?.toString();
+      }
+    });
+  }
+
   void _nextStep() {
-    if (_isLoadingEquipment) {
+    if (_isLoadingEquipment || _isLoadingHourly || _isQuotingHourly) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -634,25 +774,55 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
       );
       return;
     }
-    if (_currentStep == 0 && _timeSlots.isEmpty) {
-      toastification.show(
-        context: context,
-        type: ToastificationType.warning,
-        style: ToastificationStyle.flatColored,
-        title: Text(
-          context.tr('Không có khung giờ khả dụng', 'No available time slots'),
-        ),
-        description: Text(
-          context.tr(
-            'Ngày bạn chọn hiện không có khung giờ trống. Vui lòng chọn ngày khác.',
-            'There are no open time slots for the selected date. Please choose another date.',
+    if (_currentStep == 0) {
+      if (_isHourlyMode) {
+        if (_activeHourlySlotMap == null) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.warning,
+            style: ToastificationStyle.flatColored,
+            title: Text(
+              context.tr(
+                'Khung giờ linh hoạt chưa khả dụng',
+                'Hourly time range unavailable',
+              ),
+            ),
+            description: Text(
+              _hourlyQuoteError ??
+                  context.tr(
+                    'Vui lòng chọn dải giờ hợp lệ có báo giá trước khi tiếp tục.',
+                    'Please select a valid hourly range with a quote before continuing.',
+                  ),
+            ),
+            alignment: Alignment.topCenter,
+            autoCloseDuration: const Duration(seconds: 3),
+            showProgressBar: false,
+          );
+          return;
+        }
+      } else if (_timeSlots.isEmpty) {
+        toastification.show(
+          context: context,
+          type: ToastificationType.warning,
+          style: ToastificationStyle.flatColored,
+          title: Text(
+            context.tr(
+              'Không có khung giờ khả dụng',
+              'No available time slots',
+            ),
           ),
-        ),
-        alignment: Alignment.topCenter,
-        autoCloseDuration: const Duration(seconds: 3),
-        showProgressBar: false,
-      );
-      return;
+          description: Text(
+            context.tr(
+              'Ngày bạn chọn hiện không có khung giờ trống. Vui lòng chọn ngày khác.',
+              'There are no open time slots for the selected date. Please choose another date.',
+            ),
+          ),
+          alignment: Alignment.topCenter,
+          autoCloseDuration: const Duration(seconds: 3),
+          showProgressBar: false,
+        );
+        return;
+      }
     }
 
     if (_currentStep < 2) {
@@ -674,7 +844,8 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
   Future<void> _submitBooking() async {
     final slots = _timeSlots;
-    if (slots.isEmpty) {
+    final hourlySlot = _isHourlyMode ? _activeHourlySlotMap : null;
+    if (_isHourlyMode ? hourlySlot == null : slots.isEmpty) {
       toastification.show(
         context: context,
         type: ToastificationType.warning,
@@ -777,7 +948,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
 
     final safeIndex =
         _selectedTimeSlotIndex < slots.length ? _selectedTimeSlotIndex : 0;
-    final slot = slots[safeIndex];
+    final slot = _isHourlyMode ? hourlySlot! : slots[safeIndex];
     final hours = slot['hours'] as int;
     final availabilityId = slot['availabilityId'] as String;
 
@@ -793,7 +964,18 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
     final selectedChemicals = _getSelectedChemicalRequests();
 
     final BookingCreateRequestDTO request;
-    if (_selectedSubscription != null) {
+    if (_isHourlyMode) {
+      final period = HourlyBookingPeriodDTO.fromUtcRange(
+        spaceId: _resolvedSpaceId,
+        startUtc: _selectedHourlyStartUtc!,
+        endUtc: _selectedHourlyEndUtc!,
+      );
+      request = BookingCreateRequestDTO.fromHourly(
+        hourly: period,
+        equipmentIds: selectedEquipmentIds,
+        chemicals: selectedChemicals,
+      );
+    } else if (_selectedSubscription != null) {
       final stepItem = _selectedSubscription!.items.firstWhere(
         (i) => i.matchesSpace(_resolvedSpaceId),
         orElse: () => _selectedSubscription!.items.first,
@@ -944,10 +1126,13 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
   @override
   Widget build(BuildContext context) {
     final slots = _timeSlots;
-    final selectedSlot = slots.isEmpty
-        ? null
-        : slots[
-            _selectedTimeSlotIndex < slots.length ? _selectedTimeSlotIndex : 0];
+    final selectedSlot = _isHourlyMode
+        ? _activeHourlySlotMap
+        : (slots.isEmpty
+            ? null
+            : slots[_selectedTimeSlotIndex < slots.length
+                ? _selectedTimeSlotIndex
+                : 0]);
     final durationHours = (selectedSlot?['durationHours'] as double?) ?? 1.0;
     final basePrice = selectedSlot == null
         ? 0.0
@@ -981,7 +1166,55 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   selectedDate: _selectedDate,
                   slots: slots,
                   selectedTimeSlotIndex: _selectedTimeSlotIndex,
+                  isHourlyMode: _isHourlyMode,
+                  showModeToggle: _supportsHourlyBooking,
+                  hourlyWindows: _hourlyWindows,
+                  selectedHourlyWindowIndex: _selectedHourlyWindowIndex,
+                  selectedHourlyStartUtc: _selectedHourlyStartUtc,
+                  selectedHourlyEndUtc: _selectedHourlyEndUtc,
+                  hourlyQuote: _hourlyQuote,
+                  hourlyQuoteError: _hourlyQuoteError,
+                  isLoadingHourly: _isLoadingHourly,
+                  isQuotingHourly: _isQuotingHourly,
                   onRefresh: _syncLiveSlotsSubscriptionsAndEquipment,
+                  onBookingModeChanged: (hourly) {
+                    if (_isHourlyMode == hourly) return;
+                    setState(() {
+                      _isHourlyMode = hourly;
+                      if (hourly) {
+                        _selectedSubscription = null;
+                      }
+                    });
+                    if (hourly) {
+                      _loadHourlyWindowsForSelectedDate();
+                    } else {
+                      final currentSlots = _timeSlots;
+                      if (currentSlots.isNotEmpty) {
+                        final safeIdx =
+                            _selectedTimeSlotIndex < currentSlots.length
+                                ? _selectedTimeSlotIndex
+                                : 0;
+                        final availId = currentSlots[safeIdx]['availabilityId']
+                                ?.toString() ??
+                            '';
+                        if (availId.length >= 32) {
+                          _refreshEquipmentForAvailabilitySlot(availId);
+                        }
+                      }
+                    }
+                  },
+                  onHourlyWindowSelected: (winIdx) {
+                    if (winIdx < 0 || winIdx >= _hourlyWindows.length) return;
+                    final w = _hourlyWindows[winIdx];
+                    final defEnd =
+                        w.startAt.add(Duration(hours: w.minBookingHours));
+                    final clamped = defEnd.isAfter(w.endAt) ? w.endAt : defEnd;
+                    setState(() => _selectedHourlyWindowIndex = winIdx);
+                    _refreshHourlyQuoteAndEquipment(w.startAt, clamped);
+                  },
+                  onHourlyRangeChanged: (startUtc, endUtc) {
+                    _refreshHourlyQuoteAndEquipment(startUtc, endUtc);
+                  },
                   onDateSelected: (picked) {
                     setState(() {
                       _selectedDate = picked;
@@ -989,12 +1222,16 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                       _equipmentRequestGeneration++;
                       _equipmentAvailabilityCounts.clear();
                     });
-                    final nextSlots = _timeSlots;
-                    if (nextSlots.isNotEmpty) {
-                      final availId =
-                          nextSlots.first['availabilityId']?.toString() ?? '';
-                      if (availId.length >= 32) {
-                        _refreshEquipmentForAvailabilitySlot(availId);
+                    if (_isHourlyMode) {
+                      _loadHourlyWindowsForSelectedDate();
+                    } else {
+                      final nextSlots = _timeSlots;
+                      if (nextSlots.isNotEmpty) {
+                        final availId =
+                            nextSlots.first['availabilityId']?.toString() ?? '';
+                        if (availId.length >= 32) {
+                          _refreshEquipmentForAvailabilitySlot(availId);
+                        }
                       }
                     }
                   },
@@ -1049,6 +1286,7 @@ class _BookingFlowScreenState extends State<BookingFlowScreen> {
                   selectedChemicalQuantities: _selectedChemicalQuantities,
                   matchingSubscriptions: _matchingSubscriptions,
                   selectedSubscription: _selectedSubscription,
+                  isHourlyMode: _isHourlyMode,
                   onRefresh: _syncLiveSlotsSubscriptionsAndEquipment,
                   onSubscriptionToggled: (val) {
                     setState(() {

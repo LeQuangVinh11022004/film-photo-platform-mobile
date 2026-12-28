@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 enum DataSyncTopic {
   spaces,
   bookings,
+  bookingCases,
   reviews,
   community,
   packages,

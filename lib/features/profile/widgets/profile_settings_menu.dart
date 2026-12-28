@@ -7,6 +7,7 @@ class ProfileSettingsMenu extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback onBookingHistory;
   final VoidCallback? onPaymentHistory;
+  final VoidCallback? onBookingCases;
   final VoidCallback onServicePackages;
   final VoidCallback onSavedList;
   final VoidCallback? onDigitalCollections;
@@ -22,6 +23,7 @@ class ProfileSettingsMenu extends StatelessWidget {
     required this.onEditProfile,
     required this.onBookingHistory,
     this.onPaymentHistory,
+    this.onBookingCases,
     required this.onServicePackages,
     required this.onSavedList,
     this.onDigitalCollections,
@@ -103,6 +105,23 @@ class ProfileSettingsMenu extends StatelessWidget {
                     ),
                     accentColor: accentColor,
                     onTap: onPaymentHistory!,
+                  ),
+                ],
+                if (onBookingCases != null) ...[
+                  Divider(
+                    height: 1,
+                    indent: 60,
+                    endIndent: 20,
+                    color: context.inputColor,
+                  ),
+                  _ProfileTile(
+                    icon: Icons.gavel_rounded,
+                    title: context.tr(
+                      'Khiếu nại & Báo cáo hư hỏng',
+                      'Disputes & damage reports',
+                    ),
+                    accentColor: accentColor,
+                    onTap: onBookingCases!,
                   ),
                 ],
                 Divider(
