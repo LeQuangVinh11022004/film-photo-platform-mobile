@@ -214,10 +214,148 @@ class BookingApiService {
     }
   }
 
+  /// Lấy danh sách khung giờ trống để đặt theo giờ linh hoạt
+  /// (`GET /api/photographer/spaces/{spaceId}/availability/hourly?date=YYYY-MM-DD`, `date` tính theo UTC).
+  Future<List<HourlyAvailabilityWindowDTO>> getHourlyAvailability({
+    required String spaceId,
+    required String date,
+  }) async {
+    final trimmedSpace = spaceId.trim();
+    final trimmedDate = date.trim();
+    if (trimmedSpace.isEmpty || trimmedDate.isEmpty) return [];
+    try {
+      final response = await _apiClient.get(
+        '/api/photographer/spaces/$trimmedSpace/availability/hourly?date=${Uri.encodeQueryComponent(trimmedDate)}',
+      );
+      if (response.statusCode == 200 && response.body.trim().isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        final jsonList = _extractJsonList(decoded);
+        return jsonList
+            .whereType<Map<String, dynamic>>()
+            .map(HourlyAvailabilityWindowDTO.fromJson)
+            .toList();
+      }
+      if (kDebugMode) {
+        print(
+          'getHourlyAvailability failed (${response.statusCode}): ${response.body}',
+        );
+      }
+      return [];
+    } catch (e) {
+      if (kDebugMode) print('getHourlyAvailability API Error: $e');
+      return [];
+    }
+  }
+
+  /// Lấy các dải giờ trống theo ngày lịch giờ Việt Nam (`UTC+7`).
+  /// Do một ngày lịch Việt Nam (00:00..23:59 ICT) giao với 2 ngày UTC (`D-1` cho 00:00..06:59 ICT và `D` cho 07:00..23:59 ICT),
+  /// hàm truy vấn song song cả 2 ngày UTC và lọc các khoảng giờ có thời điểm bắt đầu theo giờ Việt Nam thuộc `localDate`.
+  Future<List<HourlyAvailabilityWindowDTO>> getHourlyAvailabilityForLocalDate({
+    required String spaceId,
+    required DateTime localDate,
+  }) async {
+    String fmtDate(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    final prevDay =
+        DateTime(localDate.year, localDate.month, localDate.day).subtract(
+      const Duration(days: 1),
+    );
+    final results = await Future.wait([
+      getHourlyAvailability(spaceId: spaceId, date: fmtDate(prevDay)),
+      getHourlyAvailability(spaceId: spaceId, date: fmtDate(localDate)),
+    ]);
+
+    final localDayStart = TimezoneUtils.vietnamDateTime(
+      localDate.year,
+      localDate.month,
+      localDate.day,
+    );
+    final localDayEnd = localDayStart.add(const Duration(days: 1));
+    final utcDayStart = localDayStart.toUtc();
+    final utcDayEnd = localDayEnd.toUtc();
+
+    final clipped = <HourlyAvailabilityWindowDTO>[];
+    final seenKeys = <String>{};
+    for (final list in results) {
+      for (final w in list) {
+        final effectiveStart =
+            w.startAt.isBefore(utcDayStart) ? utcDayStart : w.startAt;
+        final effectiveEnd =
+            w.endAt.isAfter(utcDayEnd) ? utcDayEnd : w.endAt;
+        if (!HourlyBookingPeriodDTO.isValidSameUtcDayRange(
+          effectiveStart,
+          effectiveEnd,
+        )) {
+          continue;
+        }
+        if (effectiveEnd.difference(effectiveStart).inMinutes <
+            w.minBookingHours * 60) {
+          continue;
+        }
+        final key =
+            '${w.availabilityId}|${effectiveStart.toIso8601String()}|${effectiveEnd.toIso8601String()}';
+        if (seenKeys.add(key)) {
+          clipped.add(
+            HourlyAvailabilityWindowDTO(
+              availabilityId: w.availabilityId,
+              startAt: effectiveStart,
+              endAt: effectiveEnd,
+              minBookingHours: w.minBookingHours,
+            ),
+          );
+        }
+      }
+    }
+    clipped.sort((a, b) => a.startAt.compareTo(b.startAt));
+    return clipped;
+  }
+
+  /// Báo giá tạm tính cho khoảng giờ đặt linh hoạt (`POST /api/photographer/bookings/hourly/quote`).
+  Future<Map<String, dynamic>> quoteHourlyBooking(
+    HourlyBookingPeriodDTO period,
+  ) async {
+    try {
+      final response = await _apiClient.post(
+        '/api/photographer/bookings/hourly/quote',
+        body: period.toJson(),
+      );
+      final json = ApiClient.tryDecodeMap(response);
+      if (response.statusCode == 200 && json != null) {
+        return {
+          'success': true,
+          'quote': HourlySpaceQuoteDTO.fromJson(json),
+        };
+      }
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': ApiClient.extractErrorMessage(
+          response,
+          fallback: appTr(
+            'Khoảng thời gian đã chọn không khả dụng hoặc chưa đủ số giờ tối thiểu.',
+            'The selected time range is unavailable or shorter than the minimum hours.',
+          ),
+        ),
+      };
+    } catch (e) {
+      if (kDebugMode) print('quoteHourlyBooking API Error: $e');
+      return {
+        'success': false,
+        'message': appTr(
+          'Không thể tính báo giá theo giờ: $e',
+          'Unable to calculate hourly quote: $e',
+        ),
+      };
+    }
+  }
+
   /// Lấy danh sách Thiết bị của một Space (/api/photographer/spaces/{spaceId}/equipment)
+  /// Hỗ trợ truyền `availabilityId` (đặt theo ca cố định) hoặc `hourlyPeriod` (đặt linh hoạt theo giờ).
   Future<PagedResponseDTO<PhotographerEquipmentResponseDTO>?> getEquipmentForSpace({
     required String spaceId,
     String? availabilityId,
+    HourlyBookingPeriodDTO? hourlyPeriod,
     int page = 1,
     int pageSize = 20,
   }) async {
@@ -225,6 +363,11 @@ class BookingApiService {
       String queryParams = '?page=$page&pageSize=$pageSize';
       if (availabilityId != null && availabilityId.trim().isNotEmpty) {
         queryParams += '&availabilityId=${availabilityId.trim()}';
+      } else if (hourlyPeriod != null) {
+        queryParams +=
+            '&date=${Uri.encodeQueryComponent(hourlyPeriod.date)}'
+            '&startTime=${Uri.encodeQueryComponent(hourlyPeriod.startTime)}'
+            '&endTime=${Uri.encodeQueryComponent(hourlyPeriod.endTime)}';
       }
 
       final response = await _apiClient.get(

@@ -16,6 +16,8 @@ import '../widgets/schedule_booking_detail_sheet.dart';
 import '../widgets/schedule_calendar_card.dart';
 import '../widgets/schedule_formatters.dart';
 import '../widgets/schedule_review_sheet.dart';
+import '../widgets/booking_case_sheets.dart';
+import 'booking_cases_screen.dart';
 import 'space_detail_screen.dart';
 import 'payment_screen.dart';
 
@@ -444,6 +446,52 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         );
         _handleCancelBooking(sheetContext, booking);
       },
+      onReportDamagePressed: canReportBookingDamage(booking)
+          ? () async {
+              final report = await showReportDamageSheet(
+                context: context,
+                preselectedBooking: booking,
+              );
+              if (report != null && mounted) {
+                toastification.show(
+                  context: context,
+                  type: ToastificationType.success,
+                  style: ToastificationStyle.flatColored,
+                  title: Text(
+                    context.tr(
+                      'Đã gửi báo cáo hư hỏng!',
+                      'Damage report submitted!',
+                    ),
+                  ),
+                  alignment: Alignment.topCenter,
+                  autoCloseDuration: const Duration(seconds: 3),
+                  showProgressBar: false,
+                );
+              }
+            }
+          : null,
+      onOpenDisputePressed: () async {
+        final dispute = await showOpenDisputeSheet(
+          context: context,
+          preselectedBooking: booking,
+        );
+        if (dispute != null && mounted) {
+          toastification.show(
+            context: context,
+            type: ToastificationType.success,
+            style: ToastificationStyle.flatColored,
+            title: Text(
+              context.tr(
+                'Đã gửi khiếu nại!',
+                'Dispute opened!',
+              ),
+            ),
+            alignment: Alignment.topCenter,
+            autoCloseDuration: const Duration(seconds: 3),
+            showProgressBar: false,
+          );
+        }
+      },
     );
   }
 
@@ -557,6 +605,25 @@ class ScheduleScreenState extends State<ScheduleScreen> {
         title: Text(
           context.tr('Quản Lý Lịch Đặt Chỗ', 'Booking Schedule'),
         ),
+        actions: [
+          IconButton(
+            tooltip: context.tr(
+              'Khiếu nại & Báo cáo hư hỏng',
+              'Disputes & Damage Reports',
+            ),
+            icon: const Icon(Icons.gavel_rounded),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BookingCasesScreen(
+                    bookingApiService: _bookingApiService,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(

@@ -438,9 +438,135 @@ double roundUpVndToThousand(double amount) {
   return ((amount / 1000.0) - 1e-9).ceil() * 1000.0;
 }
 
+class HourlyBookingPeriodDTO {
+  final String spaceId;
+  final String date; // YYYY-MM-DD (UTC)
+  final String startTime; // HH:mm:ss (UTC)
+  final String endTime; // HH:mm:ss (UTC)
+
+  const HourlyBookingPeriodDTO({
+    required this.spaceId,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+  });
+
+  /// Tạo period chuẩn UTC trên cùng một ngày UTC (khớp `HourlyBookingPeriodDTO.TryGetRange` trên BE).
+  factory HourlyBookingPeriodDTO.fromUtcRange({
+    required String spaceId,
+    required DateTime startUtc,
+    required DateTime endUtc,
+  }) {
+    final s = DateTime.utc(
+      startUtc.toUtc().year,
+      startUtc.toUtc().month,
+      startUtc.toUtc().day,
+      startUtc.toUtc().hour,
+      startUtc.toUtc().minute,
+    );
+    final e = DateTime.utc(
+      endUtc.toUtc().year,
+      endUtc.toUtc().month,
+      endUtc.toUtc().day,
+      endUtc.toUtc().hour,
+      endUtc.toUtc().minute,
+    );
+    String pad2(int n) => n.toString().padLeft(2, '0');
+    final dateStr =
+        '${s.year.toString().padLeft(4, '0')}-${pad2(s.month)}-${pad2(s.day)}';
+    final startStr = '${pad2(s.hour)}:${pad2(s.minute)}:00';
+    final endStr = '${pad2(e.hour)}:${pad2(e.minute)}:00';
+    return HourlyBookingPeriodDTO(
+      spaceId: spaceId.trim(),
+      date: dateStr,
+      startTime: startStr,
+      endTime: endStr,
+    );
+  }
+
+  static bool isValidSameUtcDayRange(DateTime startUtc, DateTime endUtc) {
+    final s = startUtc.toUtc();
+    final e = endUtc.toUtc();
+    return s.year == e.year &&
+        s.month == e.month &&
+        s.day == e.day &&
+        s.isBefore(e);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'spaceId': spaceId,
+        'date': date,
+        'startTime': startTime,
+        'endTime': endTime,
+      };
+}
+
+class HourlyAvailabilityWindowDTO {
+  final String availabilityId;
+  final DateTime startAt;
+  final DateTime endAt;
+  final int minBookingHours;
+
+  const HourlyAvailabilityWindowDTO({
+    required this.availabilityId,
+    required this.startAt,
+    required this.endAt,
+    required this.minBookingHours,
+  });
+
+  DateTime get localStartAt => TimezoneUtils.vietnamTime(startAt);
+  DateTime get localEndAt => TimezoneUtils.vietnamTime(endAt);
+  int get totalMinutes => endAt.difference(startAt).inMinutes;
+
+  factory HourlyAvailabilityWindowDTO.fromJson(Map<String, dynamic> json) {
+    return HourlyAvailabilityWindowDTO(
+      availabilityId: json['availabilityId']?.toString() ?? '',
+      startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()) ??
+          DateTime.now().toUtc(),
+      endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()) ??
+          DateTime.now().toUtc(),
+      minBookingHours: (json['minBookingHours'] as num?)?.toInt() ?? 1,
+    );
+  }
+}
+
+class HourlySpaceQuoteDTO {
+  final String spaceId;
+  final DateTime startAt;
+  final DateTime endAt;
+  final double spacePrice;
+  final double estimatedRoomTotal;
+  final double estimatedRoomDeposit;
+
+  const HourlySpaceQuoteDTO({
+    required this.spaceId,
+    required this.startAt,
+    required this.endAt,
+    required this.spacePrice,
+    required this.estimatedRoomTotal,
+    required this.estimatedRoomDeposit,
+  });
+
+  factory HourlySpaceQuoteDTO.fromJson(Map<String, dynamic> json) {
+    return HourlySpaceQuoteDTO(
+      spaceId: json['spaceId']?.toString() ?? '',
+      startAt: TimezoneUtils.parseUtcIsoDate(json['startAt']?.toString()) ??
+          DateTime.now().toUtc(),
+      endAt: TimezoneUtils.parseUtcIsoDate(json['endAt']?.toString()) ??
+          DateTime.now().toUtc(),
+      spacePrice: (json['spacePrice'] as num?)?.toDouble() ?? 0.0,
+      estimatedRoomTotal:
+          (json['estimatedRoomTotal'] as num?)?.toDouble() ?? 0.0,
+      estimatedRoomDeposit:
+          (json['estimatedRoomDeposit'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}
+
 class BookingCreateRequestDTO {
   final String? availabilityId;
   final String? subscriptionId;
+  final HourlyBookingPeriodDTO? hourly;
   final List<String> equipmentIds;
   final List<BookingChemicalRequestDTO> chemicals;
   final List<PackageBookingSegmentRequestDTO> segments;
@@ -448,6 +574,7 @@ class BookingCreateRequestDTO {
   BookingCreateRequestDTO({
     this.availabilityId,
     this.subscriptionId,
+    this.hourly,
     this.equipmentIds = const [],
     this.chemicals = const [],
     this.segments = const [],
@@ -463,12 +590,26 @@ class BookingCreateRequestDTO {
     );
   }
 
+  factory BookingCreateRequestDTO.fromHourly({
+    required HourlyBookingPeriodDTO hourly,
+    List<String> equipmentIds = const [],
+    List<BookingChemicalRequestDTO> chemicals = const [],
+  }) {
+    return BookingCreateRequestDTO(
+      hourly: hourly,
+      equipmentIds: equipmentIds,
+      chemicals: chemicals,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{'equipmentIds': equipmentIds};
     if (chemicals.isNotEmpty) {
       map['chemicals'] = chemicals.map((c) => c.toJson()).toList();
     }
-    if (availabilityId != null && availabilityId!.isNotEmpty) {
+    if (hourly != null) {
+      map['hourly'] = hourly!.toJson();
+    } else if (availabilityId != null && availabilityId!.isNotEmpty) {
       map['availabilityId'] = availabilityId;
     }
     if (subscriptionId != null && subscriptionId!.isNotEmpty) {

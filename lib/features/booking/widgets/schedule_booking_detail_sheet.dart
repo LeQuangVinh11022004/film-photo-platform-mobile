@@ -16,6 +16,8 @@ Future<void> showScheduleBookingDetailSheet({
   required VoidCallback onReviewPressed,
   required VoidCallback onContactHostPressed,
   required void Function(BuildContext sheetContext) onCancelPressed,
+  VoidCallback? onOpenDisputePressed,
+  VoidCallback? onReportDamagePressed,
 }) {
   final shortId = booking.bookingId.length > 8
       ? booking.bookingId.substring(0, 8).toUpperCase()
@@ -419,6 +421,69 @@ Future<void> showScheduleBookingDetailSheet({
                   ],
                 ],
               ),
+              if (onReportDamagePressed != null ||
+                  onOpenDisputePressed != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (onReportDamagePressed != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            onReportDamagePressed();
+                          },
+                          icon: const Icon(
+                            Icons.report_problem_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            sheetContext.tr(
+                              'Báo Hư Hỏng',
+                              'Report Damage',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.orange.shade800,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            side: BorderSide(
+                              color: Colors.orange.withValues(alpha: 0.45),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (onReportDamagePressed != null &&
+                        onOpenDisputePressed != null)
+                      const SizedBox(width: 10),
+                    if (onOpenDisputePressed != null)
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            onOpenDisputePressed();
+                          },
+                          icon: const Icon(Icons.gavel_rounded, size: 18),
+                          label: Text(
+                            sheetContext.tr('Khiếu Nại', 'Open Dispute'),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: context.textSecColor,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            side: BorderSide(color: context.borderColor),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
