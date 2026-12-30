@@ -466,6 +466,10 @@ void main() {
   });
 
   test('AiApiService clamps theme to 200 chars and extracts server error message', () async {
+    expect(
+      AiApiService.defaultRequestTimeout,
+      const Duration(seconds: 125),
+    );
     final longTheme = 'A' * 260;
     final res = await AiApiService().getPhotographyGuide(
       theme: longTheme,
@@ -475,6 +479,7 @@ void main() {
       experienceLevel: 'Beginner',
     );
     expect(res['success'], isFalse);
+    expect(res['statusCode'], 503);
     expect(res['message'], 'Gemini free-tier request limit has been reached.');
   });
 

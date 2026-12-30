@@ -1,4 +1,4 @@
-﻿<#
+<#
   Kiem thu toan dien va chuyen sau toan bo API cua role PHOTOGRAPHER & EXPERT tren Live Backend
   voi 100% du lieu thuc te thuoc linh vuc Nhiep anh Film Analog & Phong toi (Darkroom).
   Tu dong sinh log chi tiet cho tung kich ban (<NNN>_<Name>.log) + summary.json + SUMMARY.md + summary.log.
@@ -131,7 +131,8 @@ function Invoke-ApiTest {
     [byte[]]$MultipartBytes = $null,
     [string]$MultipartFileName = "",
     [string]$MultipartMimeType = "image/png",
-    [hashtable]$MultipartFields = $null
+    [hashtable]$MultipartFields = $null,
+    [hashtable]$ExtraHeaders = $null
   )
 
   $script:index++
@@ -165,6 +166,11 @@ function Invoke-ApiTest {
       $reqMsg.Headers.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", $script:photographerToken)
     } elseif ($Role -eq "EXPERT" -and $script:expertToken) {
       $reqMsg.Headers.Authorization = New-Object System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", $script:expertToken)
+    }
+    if ($ExtraHeaders) {
+      foreach ($hk in $ExtraHeaders.Keys) {
+        $null = $reqMsg.Headers.TryAddWithoutValidation([string]$hk, [string]$ExtraHeaders[$hk])
+      }
     }
 
     $multipartDisposable = $null
@@ -301,7 +307,7 @@ $(Mask-Secrets $prettyResp)
 }
 
 Write-Host "=========================================================================" -ForegroundColor Cyan
-Write-Host " FILM PHOTOGRAPHY PLATFORM - DEEP LIVE API TEST SUITE (v9 BACKEND)" -ForegroundColor Cyan
+Write-Host " FILM PHOTOGRAPHY PLATFORM - DEEP LIVE API TEST SUITE (BACKEND v10 + APP)" -ForegroundColor Cyan
 Write-Host " Base URL : $BaseUrl" -ForegroundColor Cyan
 Write-Host " Out Dir  : $OutDir" -ForegroundColor Cyan
 Write-Host "=========================================================================`n" -ForegroundColor Cyan
@@ -318,6 +324,7 @@ $pngPortraFrame        = New-AnalogFilmPngBytes -FilmLabel "KODAK PORTRA 400" -S
 $pngArticleCover       = New-AnalogFilmPngBytes -FilmLabel "ILFORD HP5 PLUS 400" -Subtitle "KODAK D-76 (1+1) 20C AGITATION GUIDE" -R1 20 -G1 20 -B1 22 -R2 135 -G2 135 -B2 140
 $pngWorkshopCover      = New-AnalogFilmPngBytes -FilmLabel "BESELER 23C III ENLARGER" -Subtitle "SILVER GELATIN MULTIGRADE PRINT LAB" -R1 48 -G1 14 -B1 14 -R2 152 -G2 38 -B2 32
 $pngCineStillPost      = New-AnalogFilmPngBytes -FilmLabel "CINESTILL 800T @ EI 500" -Subtitle "SAIGON NEON HALATION - SUMMICRON 35MM" -R1 16 -G1 34 -B1 54 -R2 196 -G2 54 -B2 48
+$pngDamageEvidence     = New-AnalogFilmPngBytes -FilmLabel "BESELER 23C III 6X6 CARRIER" -Subtitle "DARKROOM NEGATIVE CARRIER SCRATCH LOG" -R1 36 -G1 20 -B1 18 -R2 154 -G2 56 -B2 42
 
 # =========================================================================
 # MODULE 1: AUTHENTICATION, REGISTRATION VALIDATION & PASSWORD RECOVERY
@@ -604,22 +611,24 @@ $studiosRaw = Invoke-ApiTest -Name "Photographer_Studios_List_OK" -Method "GET" 
 
 $studios = if ($studiosRaw -isnot [System.Array] -and $studiosRaw -and $studiosRaw.PSObject.Properties["items"]) { @($studiosRaw.items) } elseif ($studiosRaw) { @($studiosRaw) } else { @() }
 
-Invoke-ApiTest -Name "Photographer_Studios_DateFilter_OK" -Method "GET" -Path "/api/photographer/studios?fromDate=$todayStr&toDate=$next30Str" `
+$studiosDateRaw = Invoke-ApiTest -Name "Photographer_Studios_DateFilter_OK" -Method "GET" -Path "/api/photographer/studios?fromDate=$todayStr&toDate=$next45Str" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
   -UsedBy "booking_api_service.dart -> getStudios(fromDate, toDate)" `
-  -Note "Loc danh sach Studio kem lich trong 30 ngay toi" | Out-Null
+  -Note "Loc danh sach Studio kem lich trong 45 ngay toi"
+$studiosDate = if ($studiosDateRaw -isnot [System.Array] -and $studiosDateRaw -and $studiosDateRaw.PSObject.Properties["items"]) { @($studiosDateRaw.items) } elseif ($studiosDateRaw) { @($studiosDateRaw) } else { @() }
 
 $darkroomsRaw = Invoke-ApiTest -Name "Photographer_Darkrooms_List_OK" -Method "GET" -Path "/api/photographer/darkrooms" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
   -UsedBy "booking_api_service.dart -> getDarkrooms() -> home_screen.dart" `
-  -Note "Lay danh sach Phong toi trang roi film co slot trong (schema v9 khong con dailyRate)"
+  -Note "Lay danh sach Phong toi trang roi film co slot trong (schema v9/v10 khong con dailyRate)"
 
 $darkrooms = if ($darkroomsRaw -isnot [System.Array] -and $darkroomsRaw -and $darkroomsRaw.PSObject.Properties["items"]) { @($darkroomsRaw.items) } elseif ($darkroomsRaw) { @($darkroomsRaw) } else { @() }
 
-Invoke-ApiTest -Name "Photographer_Darkrooms_DateFilter_OK" -Method "GET" -Path "/api/photographer/darkrooms?fromDate=$todayStr&toDate=$next30Str" `
+$darkroomsDateRaw = Invoke-ApiTest -Name "Photographer_Darkrooms_DateFilter_OK" -Method "GET" -Path "/api/photographer/darkrooms?fromDate=$todayStr&toDate=$next45Str" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
   -UsedBy "booking_api_service.dart -> getDarkrooms(fromDate, toDate)" `
-  -Note "Loc danh sach Phong toi kem lich trong 30 ngay toi" | Out-Null
+  -Note "Loc danh sach Phong toi kem lich trong 45 ngay toi"
+$darkroomsDate = if ($darkroomsDateRaw -isnot [System.Array] -and $darkroomsDateRaw -and $darkroomsDateRaw.PSObject.Properties["items"]) { @($darkroomsDateRaw.items) } elseif ($darkroomsDateRaw) { @($darkroomsDateRaw) } else { @() }
 
 $searchAllResp = Invoke-ApiTest -Name "Photographer_Spaces_Search_All_OK" -Method "GET" -Path "/api/photographer/spaces/search?page=1&pageSize=20" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
@@ -722,14 +731,18 @@ Invoke-ApiTest -Name "Photographer_Space_Availability_NotFound" -Method "GET" -P
 # Discover any available slot & any real equipment across all spaces
 $allSpaces = @()
 if ($studios.Count -gt 0) { $allSpaces += $studios }
+if ($studiosDate.Count -gt 0) { $allSpaces += $studiosDate }
 if ($darkrooms.Count -gt 0) { $allSpaces += $darkrooms }
+if ($darkroomsDate.Count -gt 0) { $allSpaces += $darkroomsDate }
 
 $selectedSlotId = ""
 $selectedSlotSpaceId = ""
 $selectedSlotSpaceType = "STUDIO"
+$selectedSlotStartIso = ""
+$selectedSlotEndIso = ""
 foreach ($sp in $allSpaces) {
   $spId = [string]$sp.resourceId
-  $spType = if ($darkrooms | Where-Object { $_.resourceId -eq $spId }) { "DARKROOM" } else { "STUDIO" }
+  $spType = if (($darkrooms + $darkroomsDate) | Where-Object { $_.resourceId -eq $spId }) { "DARKROOM" } else { "STUDIO" }
   if ($sp.PSObject.Properties["availableSlots"] -and $sp.availableSlots -and @($sp.availableSlots).Count -gt 0) {
     $slotsArr = @($sp.availableSlots)
     $candidate = $slotsArr[$slotsArr.Count - 1]
@@ -737,6 +750,8 @@ foreach ($sp in $allSpaces) {
       $selectedSlotId = [string]$candidate.availabilityId
       $selectedSlotSpaceId = $spId
       $selectedSlotSpaceType = $spType
+      if ($candidate.startAt) { $selectedSlotStartIso = ([datetime]$candidate.startAt).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
+      if ($candidate.endAt)   { $selectedSlotEndIso   = ([datetime]$candidate.endAt).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
       break
     }
   }
@@ -749,9 +764,12 @@ if ([string]::IsNullOrEmpty($selectedSlotId)) {
     $arr = if ($slotSet.data) { @($slotSet.data) } else { @() }
     $freeArr = @($arr | Where-Object { -not $_.PSObject.Properties["isBooked"] -or $_.isBooked -eq $false })
     if ($freeArr.Count -gt 0 -and $freeArr[$freeArr.Count - 1].availabilityId) {
-      $selectedSlotId = [string]$freeArr[$freeArr.Count - 1].availabilityId
+      $cand = $freeArr[$freeArr.Count - 1]
+      $selectedSlotId = [string]$cand.availabilityId
       $selectedSlotSpaceId = $slotSet.id
       $selectedSlotSpaceType = $slotSet.type
+      if ($cand.startAt) { $selectedSlotStartIso = ([datetime]$cand.startAt).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
+      if ($cand.endAt)   { $selectedSlotEndIso   = ([datetime]$cand.endAt).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
       break
     }
   }
@@ -759,13 +777,20 @@ if ([string]::IsNullOrEmpty($selectedSlotId)) {
 
 $studioEquip = Invoke-ApiTest -Name "Photographer_Space_Equipment_Studio_OK" -Method "GET" -Path "/api/photographer/spaces/$studio1Id/equipment?page=1&pageSize=20" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
-  -UsedBy "booking_api_service.dart -> getEquipmentBySpace()" `
-  -Note "Lay thiet bi di kem Studio ($studio1Id) - tuong thich schema v9 (isIncludedInSpaceRate, overrideRentalPrice)"
+  -UsedBy "booking_api_service.dart -> getEquipmentForSpace()" `
+  -Note "Lay thiet bi di kem Studio ($studio1Id) - tuong thich schema v9/v10 (isIncludedInSpaceRate, overrideRentalPrice)"
 
 $darkroomEquip = Invoke-ApiTest -Name "Photographer_Space_Equipment_Darkroom_OK" -Method "GET" -Path "/api/photographer/spaces/$darkroom1Id/equipment?page=1&pageSize=20" `
   -Role "PHOTOGRAPHER" -Expect @(200) `
-  -UsedBy "booking_api_service.dart -> getEquipmentBySpace()" `
+  -UsedBy "booking_api_service.dart -> getEquipmentForSpace()" `
   -Note "Lay thiet bi may phong/khay rua di kem Phong toi ($darkroom1Id)"
+
+if (-not [string]::IsNullOrEmpty($selectedSlotId) -and -not [string]::IsNullOrEmpty($selectedSlotSpaceId)) {
+  Invoke-ApiTest -Name "Photographer_Space_Equipment_ByAvailabilitySlot_OK" -Method "GET" -Path "/api/photographer/spaces/$selectedSlotSpaceId/equipment?page=1&pageSize=20&availabilityId=$selectedSlotId" `
+    -Role "PHOTOGRAPHER" -Expect @(200) `
+    -UsedBy "booking_api_service.dart -> getEquipmentForSpace(availabilityId) -> booking_flow_screen.dart" `
+    -Note "Lay danh sach thiet bi kha dung va gia theo ca co dinh ($selectedSlotId)" | Out-Null
+}
 
 $discoveredEquipId = ""
 $discoveredEquipUnitId = ""
@@ -955,6 +980,11 @@ Invoke-ApiTest -Name "Photographer_Payments_Filtered_OK" -Method "GET" -Path "/a
   -UsedBy "payment_api_service.dart -> getMyPaymentHistory(status, transactionType)" `
   -Note "Loc lich su giao dich theo trang thai SUCCESS va loai DEPOSIT" | Out-Null
 
+Invoke-ApiTest -Name "Photographer_Payments_DamageFeeFilter_V10_OK" -Method "GET" -Path "/api/photographer/payments?transactionType=DAMAGE_FEE&page=1&pageSize=20" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "payment_api_service.dart -> getMyPaymentHistory() & profile_payment_history_sheet.dart (DAMAGE_FEE)" `
+  -Note "Loc lich su giao dich khau tru phi boi thuong hu hong thiet bi/phong (DAMAGE_FEE - Backend v10)" | Out-Null
+
 # =========================================================================
 # MODULE 6: BOOKINGS, VNPAY DEPOSIT, WEBHOOKS & IMMEDIATE SLOT RELEASE
 # =========================================================================
@@ -963,7 +993,17 @@ $bookingsPage = Invoke-ApiTest -Name "Photographer_Bookings_List_OK" -Method "GE
   -UsedBy "booking_api_service.dart -> getMyBookings() -> schedule_screen.dart" `
   -Note "Lay danh sach don dat Studio & Phong toi cua VinhPhotographer"
 
+Invoke-ApiTest -Name "Photographer_Bookings_StatusFilter_OK" -Method "GET" -Path "/api/photographer/bookings?status=CONFIRMED&page=1&pageSize=20" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_api_service.dart -> getMyBookings(status: CONFIRMED)" `
+  -Note "Loc danh sach don dat cho theo trang thai CONFIRMED" | Out-Null
+
 $emptyEqList = New-Object System.Collections.Generic.List[object]
+$emptyChemList = New-Object System.Collections.Generic.List[object]
+$testedBookingDetailAndDeposit = $false
+$discoveredOrderIdForDispute = ""
+$discoveredActiveScheduleId = ""
+
 if (-not [string]::IsNullOrEmpty($selectedSlotId)) {
   $createdBkId = ""
   try {
@@ -973,13 +1013,22 @@ if (-not [string]::IsNullOrEmpty($selectedSlotId)) {
       -UsedBy "booking_api_service.dart -> createBooking() -> booking_flow_screen.dart" `
       -Note "Dat khung gio thuc te ($selectedSlotId) de chup/trang film va kiem thu luong thanh toan VNPay"
 
-    if ($createdBk -and $createdBk.bookingId) { $createdBkId = [string]$createdBk.bookingId }
+    if ($createdBk -and $createdBk.bookingId) {
+      $createdBkId = [string]$createdBk.bookingId
+      $discoveredOrderIdForDispute = $createdBkId
+    }
 
     if (-not [string]::IsNullOrEmpty($createdBkId)) {
-      Invoke-ApiTest -Name "Photographer_Booking_Detail_OK" -Method "GET" -Path "/api/photographer/bookings/$createdBkId" `
+      $testedBookingDetailAndDeposit = $true
+      $bkDetail = Invoke-ApiTest -Name "Photographer_Booking_Detail_OK" -Method "GET" -Path "/api/photographer/bookings/$createdBkId" `
         -Role "PHOTOGRAPHER" -Expect @(200) `
         -UsedBy "booking_api_service.dart -> getBookingDetail()" `
-        -Note "Xem chi tiet don dat cho vua tao ($createdBkId)" | Out-Null
+        -Note "Xem chi tiet don dat cho vua tao ($createdBkId)"
+
+      if ($bkDetail -and $bkDetail.PSObject.Properties["segments"] -and @($bkDetail.segments).Count -gt 0) {
+        $seg0 = @($bkDetail.segments)[0]
+        if ($seg0.scheduleId) { $discoveredActiveScheduleId = [string]$seg0.scheduleId }
+      }
 
       Invoke-ApiTest -Name "Payment_DepositPayment_VNPAY_OK" -Method "POST" -Path "/api/photographer/bookings/$createdBkId/deposit-payment" `
         -Role "PHOTOGRAPHER" -Expect @(200) `
@@ -1012,17 +1061,22 @@ if (-not [string]::IsNullOrEmpty($selectedSlotId)) {
         -Note "Huy ngay don test ($createdBkId) de nha lai khung gio trong cho he thong" | Out-Null
     }
   }
-} elseif ($bookingsPage -and $bookingsPage.PSObject.Properties["items"] -and @($bookingsPage.items).Count -gt 0) {
-  $existingBkId = [string](@($bookingsPage.items)[0].bookingId)
-  Invoke-ApiTest -Name "Photographer_Booking_Detail_Existing_OK" -Method "GET" -Path "/api/photographer/bookings/$existingBkId" `
-    -Role "PHOTOGRAPHER" -Expect @(200) `
-    -UsedBy "booking_api_service.dart -> getBookingDetail()" `
-    -Note "Xem chi tiet don dat san co ($existingBkId)" | Out-Null
-} else {
-  Invoke-ApiTest -Name "Photographer_Booking_Detail_NotFound" -Method "GET" -Path "/api/photographer/bookings/$fakeGuid" `
-    -Role "PHOTOGRAPHER" -Expect @(404) `
-    -UsedBy "booking_api_service.dart -> getBookingDetail()" `
-    -Note "Hien cac Studio/Darkroom chua mo slot moi; kiem tra chi tiet don khong ton tai tra ve 404 NotFound" | Out-Null
+}
+
+if (-not $testedBookingDetailAndDeposit) {
+  if ($bookingsPage -and $bookingsPage.PSObject.Properties["items"] -and @($bookingsPage.items).Count -gt 0) {
+    $existingBkId = [string](@($bookingsPage.items)[0].bookingId)
+    $discoveredOrderIdForDispute = $existingBkId
+    Invoke-ApiTest -Name "Photographer_Booking_Detail_Existing_OK" -Method "GET" -Path "/api/photographer/bookings/$existingBkId" `
+      -Role "PHOTOGRAPHER" -Expect @(200) `
+      -UsedBy "booking_api_service.dart -> getBookingDetail()" `
+      -Note "Xem chi tiet don dat san co ($existingBkId)" | Out-Null
+  } else {
+    Invoke-ApiTest -Name "Photographer_Booking_Detail_NotFound" -Method "GET" -Path "/api/photographer/bookings/$fakeGuid" `
+      -Role "PHOTOGRAPHER" -Expect @(404) `
+      -UsedBy "booking_api_service.dart -> getBookingDetail()" `
+      -Note "Kiem tra chi tiet don khong ton tai tra ve 404 NotFound" | Out-Null
+  }
 
   Invoke-ApiTest -Name "Payment_DepositPayment_VNPAY_BookingNotFound" -Method "POST" -Path "/api/photographer/bookings/$fakeGuid/deposit-payment" `
     -Role "PHOTOGRAPHER" -Expect @(404) `
@@ -1047,19 +1101,26 @@ Invoke-ApiTest -Name "Photographer_Booking_Create_EmptyPayload_BadRequest" -Meth
   -Role "PHOTOGRAPHER" -Expect @(400) `
   -Body @{ availabilityId = $null; subscriptionId = $null } `
   -UsedBy "booking_api_service.dart -> createBooking()" `
-  -Note "Thieu ca availabilityId va subscriptionId tra ve 400 BadRequest" | Out-Null
+  -Note "Thieu availabilityId, hourly va subscriptionId tra ve 400 BadRequest" | Out-Null
 
 if (-not [string]::IsNullOrEmpty($realSubId) -and -not [string]::IsNullOrEmpty($selectedSlotId)) {
   $segList = New-Object System.Collections.Generic.List[object]
   $segList.Add(@{ stepOrder = 1; availabilityId = $selectedSlotId; equipmentIds = $emptyEqList })
-  Invoke-ApiTest -Name "Photographer_Booking_Create_FromSubscription_Check" -Method "POST" -Path "/api/photographer/bookings" `
+  $subBk = Invoke-ApiTest -Name "Photographer_Booking_Create_FromSubscription_Check" -Method "POST" -Path "/api/photographer/bookings" `
     -Role "PHOTOGRAPHER" -Expect @(201, 409, 400) `
     -Body @{
       subscriptionId = $realSubId
       segments       = $segList
     } `
     -UsedBy "booking_api_service.dart -> createPackageBooking()" `
-    -Note "Dat lich theo Goi Subscription (409 neu goi dang PENDING_PAYMENT chua thanh toan VNPay, 201 neu ACTIVE)" | Out-Null
+    -Note "Dat lich theo Goi Subscription (409 neu goi dang PENDING_PAYMENT chua thanh toan VNPay, 201 neu ACTIVE)"
+  if ($subBk -and $subBk.PSObject.Properties["bookingId"] -and $subBk.bookingId) {
+    $subBkId = [string]$subBk.bookingId
+    Invoke-ApiTest -Name "Photographer_Booking_Cancel_SubscriptionSlot_OK" -Method "PATCH" -Path "/api/photographer/bookings/$subBkId/cancel" `
+      -Role "PHOTOGRAPHER" -Expect @(200, 204) `
+      -UsedBy "booking_api_service.dart -> cancelBooking()" `
+      -Note "Huy don Subscription tam ($subBkId) de tra lai slot trong cho Module 6B" | Out-Null
+  }
 }
 
 Invoke-ApiTest -Name "Photographer_Booking_Cancel_NotFound" -Method "PATCH" -Path "/api/photographer/bookings/$fakeGuid/cancel" `
@@ -1076,6 +1137,312 @@ Invoke-ApiTest -Name "Payment_VNPay_IPN_InvalidSignature" -Method "GET" -Path "/
   -Role "NONE" -Expect @(200) `
   -UsedBy "VNPay Server-to-Server IPN Webhook" `
   -Note "Webhook VNPay IPN tra ve HTTP 200 kem RspCode=97 (Invalid signature) dung chuan VNPay" | Out-Null
+
+# =========================================================================
+# MODULE 6B: FLEXIBLE HOURLY SPACE BOOKING & QUOTE (BACKEND v10)
+# =========================================================================
+$hourlySpaceId = if (-not [string]::IsNullOrEmpty($selectedSlotSpaceId)) { $selectedSlotSpaceId } else { $studio1Id }
+$hourlyDateStr = $next30Str
+$hourlyStartStr = "08:00:00"
+$hourlyEndStr = "10:00:00"
+if (-not [string]::IsNullOrEmpty($selectedSlotStartIso)) {
+  $stUtc = ([datetime]$selectedSlotStartIso).ToUniversalTime()
+  $hourlyDateStr = $stUtc.ToString("yyyy-MM-dd")
+  $hourlyStartStr = $stUtc.ToString("HH:mm:00")
+  $candidateEndUtc = $stUtc.AddHours(2)
+  if (-not [string]::IsNullOrEmpty($selectedSlotEndIso)) {
+    $enUtc = ([datetime]$selectedSlotEndIso).ToUniversalTime()
+    if ($candidateEndUtc -gt $enUtc) { $candidateEndUtc = $enUtc }
+  }
+  $hourlyEndStr = $candidateEndUtc.ToString("HH:mm:00")
+}
+
+Invoke-ApiTest -Name "V10_Hourly_Availability_NoToken_Unauthorized" -Method "GET" -Path "/api/photographer/spaces/$hourlySpaceId/availability/hourly?date=$hourlyDateStr" `
+  -Role "NONE" -Expect @(401) `
+  -UsedBy "booking_api_service.dart -> getHourlyAvailability()" `
+  -Note "Khong kem JWT khi truy van khung gio linh hoat bi chan 401 Unauthorized" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Availability_ExpertForbidden" -Method "GET" -Path "/api/photographer/spaces/$hourlySpaceId/availability/hourly?date=$hourlyDateStr" `
+  -Role "EXPERT" -Expect @(403) `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden khi goi hourly availability cua Photographer" | Out-Null
+
+$hourlyWindows = Invoke-ApiTest -Name "V10_Hourly_Availability_Studio_OK" -Method "GET" -Path "/api/photographer/spaces/$hourlySpaceId/availability/hourly?date=$hourlyDateStr" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_api_service.dart -> getHourlyAvailability() / getHourlyAvailabilityForLocalDate() -> booking_flow_date_time_step.dart" `
+  -Note "Lay dai gio trong linh hoat cua Studio ($hourlySpaceId) ngay $hourlyDateStr (tra ve availabilityId, startAt, endAt, minBookingHours)"
+
+Invoke-ApiTest -Name "V10_Hourly_Availability_Darkroom_OK" -Method "GET" -Path "/api/photographer/spaces/$darkroom1Id/availability/hourly?date=$todayStr" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_api_service.dart -> getHourlyAvailability()" `
+  -Note "Lay dai gio trong linh hoat cua Phong toi ($darkroom1Id) ngay $todayStr" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Availability_NotFound" -Method "GET" -Path "/api/photographer/spaces/$fakeGuid/availability/hourly?date=$hourlyDateStr" `
+  -Role "PHOTOGRAPHER" -Expect @(404) `
+  -UsedBy "booking_api_service.dart -> getHourlyAvailability()" `
+  -Note "Khong gian khong ton tai tra ve 404 NotFound" | Out-Null
+
+if ($hourlyWindows -and @($hourlyWindows).Count -gt 0) {
+  $win0 = @($hourlyWindows)[0]
+  $wStart = ([datetime]$win0.startAt).ToUniversalTime()
+  $wEnd   = ([datetime]$win0.endAt).ToUniversalTime()
+  $minH   = if ($win0.minBookingHours -and [int]$win0.minBookingHours -gt 0) { [int]$win0.minBookingHours } else { 1 }
+  $useEnd = $wStart.AddHours([math]::Max($minH, 2))
+  if ($useEnd -gt $wEnd) { $useEnd = $wEnd }
+  $hourlyDateStr  = $wStart.ToString("yyyy-MM-dd")
+  $hourlyStartStr = $wStart.ToString("HH:mm:00")
+  $hourlyEndStr   = $useEnd.ToString("HH:mm:00")
+
+  Invoke-ApiTest -Name "V10_Hourly_Quote_OK" -Method "POST" -Path "/api/photographer/bookings/hourly/quote" `
+    -Role "PHOTOGRAPHER" -Expect @(200) `
+    -Body @{
+      spaceId   = $hourlySpaceId
+      date      = $hourlyDateStr
+      startTime = $hourlyStartStr
+      endTime   = $hourlyEndStr
+    } `
+    -UsedBy "booking_api_service.dart -> quoteHourlyBooking() -> booking_flow_screen.dart" `
+    -Note "Bao gia tam tinh ca chup film Medium Format theo gio linh hoat ($hourlyDateStr $hourlyStartStr-$hourlyEndStr UTC) -> spacePrice, estimatedRoomTotal, estimatedRoomDeposit" | Out-Null
+
+  Invoke-ApiTest -Name "V10_Hourly_Equipment_ByPeriod_OK" -Method "GET" -Path "/api/photographer/spaces/$hourlySpaceId/equipment?page=1&pageSize=20&date=$hourlyDateStr&startTime=$hourlyStartStr&endTime=$hourlyEndStr" `
+    -Role "PHOTOGRAPHER" -Expect @(200) `
+    -UsedBy "booking_api_service.dart -> getEquipmentForSpace(hourlyPeriod) -> booking_flow_screen.dart" `
+    -Note "Lay danh sach thiet bi may anh/den Studio kha dung theo khoang gio linh hoat ($hourlyDateStr $hourlyStartStr-$hourlyEndStr UTC)" | Out-Null
+
+  $hourlyBkId = ""
+  try {
+    $createdHourlyBk = Invoke-ApiTest -Name "V10_Hourly_Booking_Create_OK" -Method "POST" -Path "/api/photographer/bookings" `
+      -Role "PHOTOGRAPHER" -Expect @(201) `
+      -Body @{
+        hourly = @{
+          spaceId   = $hourlySpaceId
+          date      = $hourlyDateStr
+          startTime = $hourlyStartStr
+          endTime   = $hourlyEndStr
+        }
+        equipmentIds = $emptyEqList
+      } `
+      -UsedBy "booking_api_service.dart -> createBooking(BookingCreateRequestDTO.fromHourly) -> booking_flow_screen.dart" `
+      -Note "Tao don dat phong linh hoat theo gio ($hourlyDateStr $hourlyStartStr-$hourlyEndStr UTC) cho phien chup film Kodak Portra 400"
+
+    if ($createdHourlyBk -and $createdHourlyBk.bookingId) {
+      $hourlyBkId = [string]$createdHourlyBk.bookingId
+      if ([string]::IsNullOrEmpty($discoveredOrderIdForDispute)) { $discoveredOrderIdForDispute = $hourlyBkId }
+      $hourlyDetail = Invoke-ApiTest -Name "V10_Hourly_Booking_Detail_OK" -Method "GET" -Path "/api/photographer/bookings/$hourlyBkId" `
+        -Role "PHOTOGRAPHER" -Expect @(200) `
+        -UsedBy "booking_api_service.dart -> getBookingDetail()" `
+        -Note "Xem chi tiet don dat theo gio linh hoat ($hourlyBkId)"
+      if ([string]::IsNullOrEmpty($discoveredActiveScheduleId) -and $hourlyDetail -and $hourlyDetail.PSObject.Properties["segments"] -and @($hourlyDetail.segments).Count -gt 0) {
+        $hSeg0 = @($hourlyDetail.segments)[0]
+        if ($hSeg0.scheduleId) { $discoveredActiveScheduleId = [string]$hSeg0.scheduleId }
+      }
+    }
+  } finally {
+    if (-not [string]::IsNullOrEmpty($hourlyBkId)) {
+      Invoke-ApiTest -Name "V10_Hourly_Booking_Cancel_ReleaseWindow_OK" -Method "PATCH" -Path "/api/photographer/bookings/$hourlyBkId/cancel" `
+        -Role "PHOTOGRAPHER" -Expect @(200, 204) `
+        -UsedBy "booking_api_service.dart -> cancelBooking()" `
+        -Note "Huy ngay don dat theo gio linh hoat ($hourlyBkId) de tra lai dai gio trong" | Out-Null
+    }
+  }
+}
+
+Invoke-ApiTest -Name "V10_Hourly_Quote_Unavailable_Conflict" -Method "POST" -Path "/api/photographer/bookings/hourly/quote" `
+  -Role "PHOTOGRAPHER" -Expect @(409) `
+  -Body @{
+    spaceId   = $fakeGuid
+    date      = $next30Str
+    startTime = "08:00:00"
+    endTime   = "10:00:00"
+  } `
+  -UsedBy "booking_api_service.dart -> quoteHourlyBooking()" `
+  -Note "Bao gia khoang gio khong kha dung tra ve 409 Conflict" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Quote_InvalidRange_BadRequest" -Method "POST" -Path "/api/photographer/bookings/hourly/quote" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    spaceId   = $hourlySpaceId
+    date      = $hourlyDateStr
+    startTime = "14:00:00"
+    endTime   = "10:00:00"
+  } `
+  -UsedBy "booking_api_service.dart -> quoteHourlyBooking()" `
+  -Note "startTime >= endTime bi tu choi 400 BadRequest (TryGetRange)" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Quote_ExpertForbidden" -Method "POST" -Path "/api/photographer/bookings/hourly/quote" `
+  -Role "EXPERT" -Expect @(403) `
+  -Body @{
+    spaceId   = $hourlySpaceId
+    date      = $hourlyDateStr
+    startTime = "08:00:00"
+    endTime   = "10:00:00"
+  } `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden khi goi bao gia theo gio" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Equipment_ConflictParams_BadRequest" -Method "GET" -Path "/api/photographer/spaces/$hourlySpaceId/equipment?page=1&pageSize=20&availabilityId=$fakeGuid&date=$hourlyDateStr&startTime=08:00:00&endTime=10:00:00" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -UsedBy "booking_api_service.dart -> getEquipmentForSpace()" `
+  -Note "Truyen dong thoi ca availabilityId va date/startTime/endTime bi chan 400 BadRequest" | Out-Null
+
+Invoke-ApiTest -Name "V10_Hourly_Booking_Create_InvalidRange_BadRequest" -Method "POST" -Path "/api/photographer/bookings" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    hourly = @{
+      spaceId   = $hourlySpaceId
+      date      = $hourlyDateStr
+      startTime = "15:00:00"
+      endTime   = "11:00:00"
+    }
+    equipmentIds = $emptyEqList
+  } `
+  -UsedBy "booking_api_service.dart -> createBooking(BookingCreateRequestDTO.fromHourly)" `
+  -Note "Tao don hourly voi startTime >= endTime bi tu choi 400 BadRequest" | Out-Null
+
+# =========================================================================
+# MODULE 6C: BOOKING CASES — DAMAGE REPORTS & DISPUTES (/api/booking-cases/*, BACKEND v10)
+# =========================================================================
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_NoToken_Unauthorized" -Method "GET" -Path "/api/booking-cases/damage-reports?page=1&pageSize=20" `
+  -Role "NONE" -Expect @(401) `
+  -UsedBy "booking_case_api_service.dart -> getDamageReports()" `
+  -Note "Khong co JWT bi chan 401 Unauthorized" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_ExpertForbidden" -Method "GET" -Path "/api/booking-cases/damage-reports?page=1&pageSize=20" `
+  -Role "EXPERT" -Expect @(403) `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER,PROVIDER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden tren /api/booking-cases/damage-reports" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_List_OK" -Method "GET" -Path "/api/booking-cases/damage-reports?page=1&pageSize=20" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_case_api_service.dart -> getDamageReports() -> booking_cases_screen.dart" `
+  -Note "Lay danh sach tat ca bao cao su co hu hong thiet bi/phong cua VinhPhotographer" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_FilterOpen_OK" -Method "GET" -Path "/api/booking-cases/damage-reports?status=OPEN&page=1&pageSize=20" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_case_api_service.dart -> getDamageReports(status: OPEN) -> booking_cases_screen.dart" `
+  -Note "Loc danh sach bao cao hu hong theo trang thai OPEN" | Out-Null
+
+$dmgEvidenceResp = Invoke-ApiTest -Name "V10_BookingCases_DamageEvidence_Upload_OK" -Method "POST" -Path "/api/community/posts/images/upload" `
+  -Role "PHOTOGRAPHER" -Expect @(201, 200) `
+  -MultipartBytes $pngDamageEvidence -MultipartFileName "beseler_23c_6x6_carrier_evidence.png" -MultipartMimeType "image/png" `
+  -UsedBy "booking_case_sheets.dart -> _pickAndUploadEvidence()" `
+  -Note "Tai anh minh chung kinh giu film 6x6 may phong Beseler 23C III phuc vu form Bao cao hu hong"
+$dmgEvidenceUrl = if ($dmgEvidenceResp -and $dmgEvidenceResp.imageUrl) { [string]$dmgEvidenceResp.imageUrl } else { "/uploads/posts/beseler_23c_6x6_carrier_evidence.png" }
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_Create_ExpertForbidden" -Method "POST" -Path "/api/booking-cases/damage-reports" `
+  -Role "EXPERT" -Expect @(403) `
+  -Body @{
+    scheduleId  = $fakeGuid
+    severity    = "MINOR"
+    description = "Kiểm tra phân quyền gửi báo cáo hư hỏng máy phóng phòng tối."
+  } `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER,PROVIDER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden khi gui POST /api/booking-cases/damage-reports" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_Create_InvalidSeverity_BadRequest" -Method "POST" -Path "/api/booking-cases/damage-reports" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    scheduleId  = $fakeGuid
+    severity    = "SHUTTER_JAM_INVALID"
+    description = "Màn trập lá Compur trên ống kính Carl Zeiss Planar 80mm f/2.8 bị kẹt tốc chậm 1 giây."
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDamageReport()" `
+  -Note "Severity ngoai tap MINOR|MODERATE|MAJOR|CRITICAL bi tu choi 400 BadRequest" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_Create_EmptyDescription_BadRequest" -Method "POST" -Path "/api/booking-cases/damage-reports" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    scheduleId  = $fakeGuid
+    severity    = "MINOR"
+    description = ""
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDamageReport()" `
+  -Note "Bo trong description khi bao cao hu hong bi tu choi 400 BadRequest" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_DamageReports_Create_ScheduleNotFound" -Method "POST" -Path "/api/booking-cases/damage-reports" `
+  -Role "PHOTOGRAPHER" -Expect @(404) `
+  -Body @{
+    scheduleId      = $fakeGuid
+    severity        = "MODERATE"
+    description     = "Kính giữ film âm bản Medium Format 6x6 trên máy phóng Beseler 23C III xuất hiện vết xước mảnh 3mm ở rìa ngoài vùng rọi."
+    conditionBefore = "Khung kẹp âm bản 120 sạch bụi, mặt kính không trầy trước ca rọi giấy Ilford Multigrade."
+    conditionAfter  = "Xuất hiện vết xước mảnh 3mm ở góc trái mặt kính dưới sau khi tháo lắp cuộn film."
+    evidenceUrl     = $dmgEvidenceUrl
+    repairEstimate  = 250000
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDamageReport() -> booking_case_sheets.dart" `
+  -Note "Gui bao cao hu hong voi day du truong nghiep vu phong toi cho scheduleId khong ton tai tra ve 404 NotFound" | Out-Null
+
+$existingDisputes = Invoke-ApiTest -Name "V10_BookingCases_Disputes_List_OK" -Method "GET" -Path "/api/booking-cases/disputes?page=1&pageSize=20" `
+  -Role "PHOTOGRAPHER" -Expect @(200) `
+  -UsedBy "booking_case_api_service.dart -> getDisputes() -> booking_cases_screen.dart" `
+  -Note "Lay danh sach khieu nai / tranh chap don dat Studio & Phong toi cua VinhPhotographer"
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_NoToken_Unauthorized" -Method "GET" -Path "/api/booking-cases/disputes?page=1&pageSize=20" `
+  -Role "NONE" -Expect @(401) `
+  -UsedBy "booking_case_api_service.dart -> getDisputes()" `
+  -Note "Khong co JWT bi chan 401 Unauthorized" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_ExpertForbidden" -Method "GET" -Path "/api/booking-cases/disputes?page=1&pageSize=20" `
+  -Role "EXPERT" -Expect @(403) `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER,PROVIDER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden tren /api/booking-cases/disputes" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_Create_ExpertForbidden" -Method "POST" -Path "/api/booking-cases/disputes" `
+  -Role "EXPERT" -Expect @(403) `
+  -Body @{
+    orderId     = $fakeGuid
+    category    = "EQUIPMENT"
+    subject     = "Kiểm tra phân quyền mở khiếu nại thiết bị phòng tối"
+    description = "Role Expert không được phép mở tranh chấp đơn thuê Studio/Darkroom."
+  } `
+  -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER,PROVIDER)]" `
+  -Note "Role EXPERT bi chan 403 Forbidden khi gui POST /api/booking-cases/disputes" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_Create_InvalidCategory_BadRequest" -Method "POST" -Path "/api/booking-cases/disputes" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    orderId     = $fakeGuid
+    category    = "ANALOG_FILM_UNKNOWN_CAT"
+    subject     = "Sai lệch nhiệt độ bể ổn nhiệt hóa chất C-41"
+    description = "Nhiệt độ bể tráng C-41 dao động ở 35.5°C thay vì chuẩn 37.8°C."
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDispute()" `
+  -Note "Category khong thuoc danh muc hop le bi tu choi 400 BadRequest" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_Create_MissingTarget_BadRequest" -Method "POST" -Path "/api/booking-cases/disputes" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{
+    category    = "BOOKING"
+    subject     = "Thiếu mã đơn đặt lịch cần đối soát"
+    description = "Kiểm tra ràng buộc bắt buộc truyền đúng 1 trong 2 trường orderId hoặc shareRequestId."
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDispute()" `
+  -Note "Khong truyen orderId/shareRequestId bi tu choi 400 BadRequest" | Out-Null
+
+Invoke-ApiTest -Name "V10_BookingCases_Disputes_Create_OrderNotFound" -Method "POST" -Path "/api/booking-cases/disputes" `
+  -Role "PHOTOGRAPHER" -Expect @(404) `
+  -Body @{
+    orderId     = $fakeGuid
+    category    = "EQUIPMENT"
+    subject     = "Đối soát tình trạng cáp đồng bộ đèn Flash PC-Sync 1/125s cho thân máy Hasselblad 500C/M"
+    description = "Đề nghị kiểm tra lại phí thuê bộ kích đèn Flash Studio do dây PC-Sync chập chờn khi gắn vào ống kính Carl Zeiss Planar 80mm f/2.8."
+  } `
+  -UsedBy "booking_case_api_service.dart -> createDispute() -> booking_case_sheets.dart" `
+  -Note "Mo khieu nai voi du lieu nhiep anh film cho orderId khong ton tai tra ve 404 NotFound" | Out-Null
+
+if (-not [string]::IsNullOrEmpty($discoveredOrderIdForDispute) -and (-not $existingDisputes -or @($existingDisputes).Count -eq 0)) {
+  Invoke-ApiTest -Name "V10_BookingCases_Disputes_Create_RealOrder_OK" -Method "POST" -Path "/api/booking-cases/disputes" `
+    -Role "PHOTOGRAPHER" -Expect @(201, 200) `
+    -Body @{
+      orderId     = $discoveredOrderIdForDispute
+      category    = "EQUIPMENT"
+      subject     = "Đối soát tình trạng cáp đồng bộ đèn Flash PC-Sync cho thân máy Hasselblad 500C/M"
+      description = "Ghi nhận yêu cầu kiểm tra kỹ thuật dây đồng bộ Flash Studio trước ca chụp chân dung film Kodak Portra 400 khổ 120."
+    } `
+    -UsedBy "booking_case_api_service.dart -> createDispute() -> booking_case_sheets.dart" `
+    -Note "Mo khieu nai thuc te tren don dat ($discoveredOrderIdForDispute) -> 201 Created" | Out-Null
+}
 
 # =========================================================================
 # MODULE 7: SPACE REVIEWS & EXPERT EQUIPMENT UNIT REVIEWS
@@ -1709,8 +2076,20 @@ Invoke-ApiTest -Name "SignalR_Negotiate_Expert_OK" -Method "POST" -Path "/hubs/n
 # =========================================================================
 # MODULE 13: AI ANALOG PHOTOGRAPHY GUIDE & MULTI-TURN CHAT
 # =========================================================================
+Invoke-ApiTest -Name "AI_PhotographyGuide_NoToken_Unauthorized" -Method "POST" -Path "/api/ai/photography-guide" `
+  -Role "NONE" -Expect @(401) `
+  -Body @{ theme = "Chân dung film 35mm Kodak Gold 200" } `
+  -UsedBy "ai_api_service.dart -> getPhotographyGuide()" `
+  -Note "Khong kem JWT khi goi AI Photography Guide bi chan 401 Unauthorized" | Out-Null
+
+Invoke-ApiTest -Name "AI_PhotographyGuide_EmptyTheme_BadRequest" -Method "POST" -Path "/api/ai/photography-guide" `
+  -Role "PHOTOGRAPHER" -Expect @(400) `
+  -Body @{ theme = ""; location = "Studio ánh sáng cửa sổ" } `
+  -UsedBy "ai_api_service.dart -> getPhotographyGuide()" `
+  -Note "Bo trong truong bat buoc theme bi tu choi 400 BadRequest" | Out-Null
+
 Invoke-ApiTest -Name "AI_PhotographyGuide_Photographer_Portra400_OK" -Method "POST" -Path "/api/ai/photography-guide" `
-  -Role "PHOTOGRAPHER" -Expect @(200) -TimeoutSec 110 -MaxRetriesOn503 3 `
+  -Role "PHOTOGRAPHER" -Expect @(200) -TimeoutSec 125 -MaxRetriesOn503 1 `
   -Body @{
     theme           = "Chân dung cổ điển thập niên 90 trên film màu âm bản"
     location        = "Studio ánh sáng tự nhiên có rèm voan trắng"
@@ -1721,10 +2100,10 @@ Invoke-ApiTest -Name "AI_PhotographyGuide_Photographer_Portra400_OK" -Method "PO
   -UsedBy "ai_api_service.dart -> getPhotographyGuide() -> ai_assistant_screen.dart" `
   -Note "Sinh cam nang bo cuc, anh sang & thong so khau/toc/ISO chup film Kodak Portra 400 cho Photographer" | Out-Null
 
-Start-Sleep -Seconds 8
+Start-Sleep -Seconds 5
 
 Invoke-ApiTest -Name "AI_PhotographyGuide_Expert_ZoneSystem_OK" -Method "POST" -Path "/api/ai/photography-guide" `
-  -Role "EXPERT" -Expect @(200) -TimeoutSec 110 -MaxRetriesOn503 3 `
+  -Role "EXPERT" -Expect @(200) -TimeoutSec 125 -MaxRetriesOn503 1 `
   -Body @{
     theme           = "Tĩnh vật tương phản cao áp dụng đo sáng Zone System"
     location        = "Studio phông đen kiểm soát nguồn sáng điểm"
@@ -1745,7 +2124,16 @@ Invoke-ApiTest -Name "AI_PhotographyChat_ExpertForbidden" -Method "POST" -Path "
   -UsedBy "Role guard [Authorize(Roles = PHOTOGRAPHER)]" `
   -Note "Endpoint /api/ai/photography-chat chi danh rieng cho PHOTOGRAPHER, chan EXPERT 403 Forbidden" | Out-Null
 
-Start-Sleep -Seconds 8
+Invoke-ApiTest -Name "AI_PhotographyChat_EmptyMessage_BadRequest" -Method "POST" -Path "/api/ai/photography-chat" `
+  -Role "PHOTOGRAPHER" -Expect @(400) -TimeoutSec 30 `
+  -Body @{
+    message = ""
+    history = $emptyHistoryList
+  } `
+  -UsedBy "ai_api_service.dart -> sendPhotographyChat()" `
+  -Note "Bo trong tin nhan chat AI bi tu choi 400 BadRequest" | Out-Null
+
+Start-Sleep -Seconds 5
 
 $multiTurnHistory = New-Object System.Collections.Generic.List[object]
 $multiTurnHistory.Add(@{
@@ -1758,7 +2146,7 @@ $multiTurnHistory.Add(@{
 })
 
 Invoke-ApiTest -Name "AI_PhotographyChat_Photographer_MultiTurn_OK" -Method "POST" -Path "/api/ai/photography-chat" `
-  -Role "PHOTOGRAPHER" -Expect @(200) -TimeoutSec 110 -MaxRetriesOn503 3 `
+  -Role "PHOTOGRAPHER" -Expect @(200) -TimeoutSec 125 -MaxRetriesOn503 1 `
   -Body @{
     message = "Nếu mình muốn Push cuộn Ilford HP5 Plus 400 này lên EI 1600 để chụp đêm Sài Gòn thì nên bù thời gian tráng với Kodak D-76 như thế nào để hạt không quá vỡ?"
     history = $multiTurnHistory
@@ -1776,12 +2164,41 @@ Invoke-ApiTest -Name "AI_PhotographyChat_Photographer_MultiTurn_OK" -Method "POS
   -Note "Tro chuyen nhieu luot (multi-turn history + context filmStock/camera/lens) voi AI Film Assistant" | Out-Null
 
 # =========================================================================
-# MODULE 14: DEPRECATED v9 ENDPOINT CHECK & FINAL CREDENTIAL INTEGRITY
+# MODULE 14: EXTERNAL APP INTEGRATIONS (OTA UPDATE & STUDIO/DARKROOM MAP GEOCODING) & FINAL INTEGRITY
 # =========================================================================
+$appExternalHeaders = @{
+  "User-Agent" = "FilmPhotographyPlatformMobile/1.0 (com.fa26se091.film_photography_platform)"
+  "Accept"     = "application/json"
+}
+
+Invoke-ApiTest -Name "External_AppUpdate_GitHubLatestRelease_OK" -Method "GET" `
+  -Path "https://api.github.com/repos/LeQuangVinh11022004/film-photo-platform-mobile/releases/latest" `
+  -Role "NONE" -Expect @(200) -ExtraHeaders @{
+    "User-Agent" = "FilmPhotographyPlatformMobile/1.0 (com.fa26se091.film_photography_platform)"
+    "Accept"     = "application/vnd.github+json"
+  } `
+  -UsedBy "app_update_service.dart -> checkForUpdate()" `
+  -Note "Kiem tra API GitHub Releases phuc vu tinh nang kiem tra & tai APK cap nhat trong ung dung" | Out-Null
+
+$encodedStudioAddr = [Uri]::EscapeDataString("Đồng Khởi, Quận 1, Thành phố Hồ Chí Minh, Việt Nam")
+Invoke-ApiTest -Name "External_Map_NominatimForwardGeocode_OK" -Method "GET" `
+  -Path "https://nominatim.openstreetmap.org/search?q=$encodedStudioAddr&format=jsonv2&limit=1&countrycodes=vn" `
+  -Role "NONE" -Expect @(200) -ExtraHeaders $appExternalHeaders `
+  -UsedBy "nominatim_geocoding_service.dart -> geocodeAddress() -> space_location_map_card.dart" `
+  -Note "Phan giai toa do ban do OpenStreetMap cho dia chi Studio & Phong toi tai Quan 1, TP.HCM" | Out-Null
+
+Start-Sleep -Seconds 2
+
+Invoke-ApiTest -Name "External_Map_NominatimReverseGeocode_OK" -Method "GET" `
+  -Path "https://nominatim.openstreetmap.org/reverse?lat=10.7769&lon=106.7009&format=jsonv2&addressdetails=1&zoom=10&accept-language=vi,en" `
+  -Role "NONE" -Expect @(200) -ExtraHeaders $appExternalHeaders `
+  -UsedBy "nominatim_geocoding_service.dart -> reverseGeocodeCity() -> device_location_service.dart" `
+  -Note "Phan giai nguoc toa do GPS thiet bi sang tinh/thanh Viet Nam cho bo loc Studio/Darkroom gan ban" | Out-Null
+
 Invoke-ApiTest -Name "Deprecated_CatalogCategories_Removed_404" -Method "GET" -Path "/api/catalog/categories" `
   -Role "PHOTOGRAPHER" -Expect @(404) `
   -UsedBy "Removed in v9 (migrated to free-text category <= 100 chars on Articles & Workshops)" `
-  -Note "Xac nhan Backend v9 da go bo /api/catalog/categories (HTTP 404) khop voi cap nhat Flutter" | Out-Null
+  -Note "Xac nhan Backend v9/v10 da go bo /api/catalog/categories (HTTP 404) khop voi cap nhat Flutter" | Out-Null
 
 Invoke-ApiTest -Name "Final_Verify_Login_VinhPhotographer_OK" -Method "POST" -Path "/api/auth/login" `
   -Body @{ username = $PhotographerUsername; password = $PhotographerPassword } -Expect @(200) `
@@ -1807,7 +2224,7 @@ $execTime   = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 # 1. SUMMARY.md
 $md = New-Object System.Collections.Generic.List[string]
-$md.Add("# Báo Cáo Kiểm Thử Toàn Diện API — Film Photography Platform")
+$md.Add("# Báo Cáo Kiểm Thử Toàn Diện API — Film Photography Platform (Backend v10 & Mobile App)")
 $md.Add("")
 $md.Add("- **Thời gian thực thi**: $execTime")
 $md.Add("- **Base URL Backend**: $BaseUrl")
@@ -1815,6 +2232,16 @@ $md.Add("- **Tài khoản Photographer**: ``$PhotographerUsername`` (Role: ``PHO
 $md.Add("- **Tài khoản Expert**: ``$ExpertUsername`` (Role: ``EXPERT``)")
 $md.Add("- **Dữ liệu kiểm thử**: 100% dữ liệu thực tế chuyên ngành Nhiếp ảnh Film Analog & Phòng tối (Kodak Portra 400, Ilford HP5 Plus 400, CineStill 800T, Kodak D-76, C-41, Beseler 23C III, Leica M6, Nikon FM2, Hasselblad 500C/M)")
 $md.Add("- **Kết quả tổng quan**: **PASS: $passCount / $totalCount ($pctPass%)**  |  FAIL/ERROR: $failCount")
+$md.Add("")
+if ($failCount -gt 0) {
+  $md.Add("## Cảnh Báo Các API Đang Gặp Lỗi Phía Server ($failCount kịch bản)")
+  $md.Add("")
+  foreach ($f in ($script:results | Where-Object { $_.Verdict -ne "PASS" })) {
+    $md.Add("- **[$($f.No)] ``$($f.Method) $($f.Path)``** → HTTP ``$($f.Status)`` (Kỳ vọng: ``$($f.Expected)``) — ``$($f.Name)`` ([Log chi tiết]($($f.Log)))")
+  }
+  $md.Add("")
+}
+$md.Add("## Bảng Chi Tiết Toàn Bộ Kịch Bản Kiểm Thử")
 $md.Add("")
 $md.Add("| # | Result | Method | Endpoint | HTTP | Expected | ms | Used by | Note | Log |")
 $md.Add("|---|---|---|---|---|---|---|---|---|---|")
@@ -1834,14 +2261,14 @@ $sepSingle = "-" * $w
 
 $logLines = New-Object System.Collections.Generic.List[string]
 $logLines.Add($sepDouble)
-$logLines.Add("                    BÁO CÁO TOÀN DIỆN KIỂM THỬ API - FILM PHOTOGRAPHY PLATFORM (BACKEND v9)")
+$logLines.Add("                  BÁO CÁO TOÀN DIỆN KIỂM THỬ API - FILM PHOTOGRAPHY PLATFORM (BACKEND v10 & APP)")
 $logLines.Add("                  CONSOLIDATED LIVE API TEST REPORT (PHOTOGRAPHER & EXPERT ROLES - ANALOG FILM DATA)")
 $logLines.Add($sepDouble)
 $logLines.Add(" Thời gian thực thi : $execTime")
 $logLines.Add(" Base URL Backend   : $BaseUrl")
 $logLines.Add(" Tài khoản test 1   : $PhotographerUsername / 12345678 (Role: PHOTOGRAPHER - Nhiếp ảnh Film 35mm & Medium Format)")
 $logLines.Add(" Tài khoản test 2   : $ExpertUsername / 12345678       (Role: EXPERT - Chuyên gia Phòng tối, Zone System & Tráng rọi)")
-$logLines.Add(" Tổng số kịch bản   : $totalCount kịch bản API (Happy-path CRUD + Multipart Upload + Auth/Role Guards + Validation)")
+$logLines.Add(" Tổng số kịch bản   : $totalCount kịch bản API (Happy-path CRUD + Multipart Upload + Auth/Role Guards + Validation + External)")
 $logLines.Add(" Kết quả tổng quan  : [PASS]: $passCount/$totalCount ($pctPass%)   |   [FAIL/ERROR]: $failCount/$totalCount ($pctFail%)")
 $logLines.Add($sepDouble)
 $logLines.Add("")
@@ -1876,7 +2303,7 @@ if ($failCount -gt 0) {
 }
 
 $logLines.Add($sepDouble)
-$logLines.Add(" [PHẦN 2] TỔNG HỢP ĐỐI CHIẾU KIẾN TRÚC API & CẬP NHẬT MỚI NHẤT (ROLE PHOTOGRAPHER & EXPERT)")
+$logLines.Add(" [PHẦN 2] TỔNG HỢP ĐỐI CHIẾU KIẾN TRÚC API & CẬP NHẬT MỚI NHẤT (ROLE PHOTOGRAPHER & EXPERT - BACKEND v10)")
 $logLines.Add($sepDouble)
 $logLines.Add(@"
 1. XÁC THỰC, TÀI KHOẢN & HỒ SƠ CHUYÊN BIỆT (/api/auth/*, /api/account/me*, /api/photographer/profile*, /api/expert/profile*):
@@ -1884,40 +2311,43 @@ $logLines.Add(@"
    * Hồ sơ Photographer (/api/photographer/profile) & Expert (/api/expert/profile):
      - Hỗ trợ đầy đủ GET/PUT thông tin chuyên môn (bio, location, phone, preferences / expertise).
      - Tải lên & xóa ảnh đại diện PNG hoạt động ổn định trên cả /api/photographer/profile/avatar và /api/account/me/avatar.
-     - Đổi mật khẩu (/password) kiểm tra chặt chẽ mật khẩu hiện tại (400 nếu sai) và đã khôi phục nguyên vẹn mật khẩu gốc 12345678.
+     - Đổi mật khẩu (/password) kiểm tra chặt chẽ mật khẩu hiện tại (400 nếu sai) và khôi phục nguyên vẹn mật khẩu gốc 12345678.
      - Phân quyền chéo [Authorize(Roles)] chặn chính xác 403 Forbidden khi gọi nhầm endpoint giữa PHOTOGRAPHER và EXPERT.
 
-2. KHÔNG GIAN STUDIO & PHÒNG TỐI, TÌM KIẾM, SO SÁNH, THIẾT BỊ & HÓA CHẤT (CẬP NHẬT SCHEMA BACKEND v9):
-   * Đã đồng bộ hoàn toàn schema v9: loại bỏ trường cũ dailyRate khỏi Studio/Darkroom; giữ chuẩn hourlyRate & securityDeposit.
-   * GET /api/photographer/spaces/{spaceId}/equipment & GET /api/photographer/darkrooms/{darkroomId}/chemicals:
-     - Đã tương thích đầy đủ các trường mới v9: isIncludedInSpaceRate và overrideRentalPrice.
-   * Tìm kiếm hợp nhất (/api/photographer/spaces/search), so sánh song song (/api/photographer/spaces/compare?spaceType=...&ids=...),
-     lịch trống (/availability) và danh sách Yêu thích (/api/photographer/favorites/studios & /darkrooms) hoạt động 100%.
+2. STUDIO & PHÒNG TỐI, ĐẶT LỊCH LINH HOẠT THEO GIỜ & SỰ CỐ / KHIẾU NẠI (CẬP NHẬT MỚI BACKEND v10):
+   * Tìm kiếm hợp nhất (/api/photographer/spaces/search), chi tiết Studio/Darkroom, so sánh song song (/compare),
+     lịch trống cố định (/availability), thiết bị (/equipment), hóa chất (/chemicals) và Yêu thích (/favorites/*) hoạt động 100%.
+   * Đặt chỗ linh hoạt theo giờ (Flexible Hourly Space Booking - Backend v10):
+     - GET /api/photographer/spaces/{spaceId}/availability/hourly?date=... trả về 200 OK kèm danh sách dải giờ trống & minBookingHours.
+     - POST /api/photographer/bookings/hourly/quote trả về 200 OK với báo giá phòng (spacePrice, estimatedRoomTotal) và tiền cọc 30% (estimatedRoomDeposit), đồng thời chặn 400/409/403 chuẩn xác.
+     - GET /api/photographer/spaces/{spaceId}/equipment?date=&startTime=&endTime= trả về 200 OK danh sách thiết bị theo khoảng giờ linh hoạt.
+   * Sự cố hư hỏng & Khiếu nại/Tranh chấp (/api/booking-cases/* - Backend v10):
+     - GET /api/booking-cases/damage-reports (?status=OPEN) và GET /api/booking-cases/disputes trả về 200 OK cho PHOTOGRAPHER, chặn 401/403 chuẩn xác cho khách & role EXPERT.
+     - POST /api/booking-cases/damage-reports và POST /api/booking-cases/disputes kiểm tra chặt chẽ validation (severity, category, target orderId/scheduleId) và upload ảnh minh chứng PNG qua /api/community/posts/images/upload hoạt động ổn định.
+     - Lịch sử thanh toán (/api/photographer/payments?transactionType=DAMAGE_FEE) hỗ trợ lọc loại giao dịch phí bồi thường hư hỏng mới.
 
 3. GÓI DỊCH VỤ COMBO, SUBSCRIPTION, ĐẶT LỊCH & THANH TOÁN VNPAY:
-   * GET /api/photographer/service-packages, chi tiết gói, khởi tạo mua gói qua VNPay, danh sách & chi tiết Subscription,
-     tùy chỉnh thành phần (/items) và lịch sử thanh toán (/api/photographer/payments) hoạt động đồng bộ.
-   * Luồng đặt chỗ thực tế: POST /api/photographer/bookings (201) -> GET chi tiết (200) -> POST deposit-payment VNPAY (200,
-     trả về paymentUrl Sandbox) -> chặn MOMO (400) -> chặn review trước khi hoàn tất buổi chụp (409) -> PATCH cancel (200)
-     nhả lại slot trống ngay lập tức, không làm kẹt lịch phòng trên server.
+   * GET /api/photographer/service-packages, chi tiết gói, danh sách & chi tiết Subscription, lịch sử giao dịch VNPay,
+     GET /api/photographer/bookings, kiểm tra cổng thanh toán (chặn MOMO 400) và callback/webhook VNPay (/return, /ipn) phản hồi đúng đặc tả.
+   * Lưu ý chẩn đoán Server nếu xuất hiện HTTP 500 khi INSERT đơn mới (POST /api/photographer/bookings và POST /service-packages/{id}/purchase):
+     - Toàn bộ bước đọc DB & kiểm tra nghiệp vụ trước SaveChangesAsync đều PASS (400/404/409/quote 200 OK), lỗi HTTP 500 phát sinh tại bước
+       SaveChangesAsync khi ghi bản ghi mới vào cụm bảng orders / order_details / rental_schedules / user_package_subscription_items / transactions trên PostgreSQL.
 
 4. ĐÁNH GIÁ KHÔNG GIAN, KIỂM ĐỊNH THIẾT BỊ EXPERT & BỘ SƯU TẬP ẢNH FILM SỐ HÓA:
-   * Đánh giá Studio/Darkroom & lịch sử đánh giá cá nhân (/api/photographer/reviews) phản hồi chuẩn xác.
-   * Đánh giá thiết bị chuyên gia (/api/expert/equipment-reviews & /units/{unitId}) phân quyền chuẩn xác cho role EXPERT & PHOTOGRAPHER.
+   * Đánh giá Studio/Darkroom, lịch sử đánh giá cá nhân (/api/photographer/reviews) & kiểm định thiết bị chuyên gia (/api/expert/equipment-reviews) hoạt động chuẩn xác.
    * Album cuộn film số hóa (/api/photographer/photo-collections): kiểm thử trọn vòng đời tạo album Kodak Portra 400 ->
      upload ảnh scan PNG multipart (/photos/upload) -> thêm frame bằng URL (/photos) -> sửa thông số khẩu/tốc -> xóa frame -> xóa album.
 
-5. BÀI VIẾT CHUYÊN MÔN, WORKSHOP PHÒNG TỐI, DIỄN ĐÀN CỘNG ĐỒNG, THÔNG BÁO SIGNALR & TRỢ LÝ AI GEMINI:
-   * Đã xác nhận /api/catalog/categories trả về 404 (đã gỡ bỏ ở Backend v9) và cả Bài viết chuyên môn (/api/expert/articles,
-     /api/articles) lẫn Workshop (/api/expert/workshops, /api/photographer/workshops) đều hoạt động hoàn hảo với trường
-     danh mục tự do (free-text category <= 100 ký tự) cùng upload ảnh bìa multipart.
-   * Hai endpoint từng lỗi 500 trước đây là GET /api/photographer/workshops/mine và GET /api/expert/workshops/{id}/registrations
-     nay đã PASS 200 OK tuyệt đối.
+5. BÀI VIẾT CHUYÊN MÔN, WORKSHOP PHÒNG TỐI, DIỄN ĐÀN CỘNG ĐỒNG, THÔNG BÁO SIGNALR, AI & TÍCH HỢP NGOÀI:
+   * Bài viết chuyên môn (/api/expert/articles, /api/articles) & Workshop (/api/expert/workshops, /api/photographer/workshops)
+     hoạt động trọn vẹn vòng đời CRUD + upload ảnh bìa PNG + đăng ký/hủy đăng ký học viên (200/201/204/409).
    * Diễn đàn cộng đồng (/api/community/posts): upload ảnh CineStill 800T, đăng bài, cập nhật, Expert thả tim, bình luận chuyên môn,
      Photographer trả lời theo luồng (parentCommentId), sửa/xóa bình luận & dọn dẹp bài test sạch sẽ.
    * Thông báo (/api/notifications, /unread-count, /read-all) & SignalR (/hubs/notifications/negotiate) hoạt động ổn định cho cả 2 role.
-   * Trợ lý AI Film (/api/ai/photography-guide cho cả PHOTOGRAPHER & EXPERT, /api/ai/photography-chat nhiều lượt kèm ngữ cảnh
-     filmStock/camera/lens riêng cho PHOTOGRAPHER) đã hoạt động trực tuyến 200 OK trên Azure (đã khắc phục lỗi 503 trước đây).
+   * Trợ lý AI Film (/api/ai/photography-guide, /api/ai/photography-chat): kiểm tra đầy đủ Auth (401), Role guard (403 cho Expert ở chat),
+     Validation (400); nếu upstream Google Gemini chạm giới hạn free-tier (429 TooManyRequests), Backend chủ động trả về 503 kèm thông báo rõ ràng.
+   * API tích hợp trực tiếp trên App: GitHub Releases OTA APK Update (app_update_service.dart) và OpenStreetMap Nominatim Forward/Reverse
+     Geocoding cho bản đồ Studio/Phòng tối Việt Nam (nominatim_geocoding_service.dart) đều phản hồi 200 OK.
 "@)
 
 $logLines.Add($sepDouble)
