@@ -170,6 +170,10 @@ class AiApiService {
   factory AiApiService() => _instance;
   AiApiService._internal();
 
+  /// Khớp trên mức trần `Gemini:TimeoutSeconds` tối đa 120s của Backend
+  /// (cho phép Backend hoàn tất chuỗi model chính -> fallback `gemini-3.5-flash-lite` + retry 503).
+  static const Duration defaultRequestTimeout = Duration(seconds: 125);
+
   final ApiClient _apiClient = ApiClient();
 
   String _extractAiErrorMessage(
@@ -180,7 +184,31 @@ class AiApiService {
       response,
       fallback: fallback,
     );
-    return extracted;
+    if (isAppEnglish) return extracted;
+
+    switch (extracted.trim()) {
+      case 'The AI request limit was reached. Please try again later.':
+        return 'Trợ lý AI đã chạm giới hạn lượt gọi tạm thời. Vui lòng thử lại sau ít phút.';
+      case 'The photography assistant is temporarily busy. Please try again shortly.':
+      case 'The photography guide is temporarily busy. Please try again shortly.':
+        return 'Trợ lý nhiếp ảnh AI đang tạm bận. Vui lòng thử lại sau giây lát.';
+      case 'Photography chat is not available right now.':
+      case 'AI guidance is temporarily unavailable.':
+        return 'Trợ lý nhiếp ảnh AI hiện tạm thời chưa khả dụng. Vui lòng thử lại sau.';
+      case 'AI guidance is not configured yet.':
+        return 'Dịch vụ AI trên máy chủ hiện chưa được cấu hình.';
+      case 'The photography assistant took too long to respond.':
+      case 'The photography guide took too long to respond.':
+        return 'Trợ lý AI phản hồi quá thời gian chờ. Vui lòng thử lại.';
+      case 'The photography assistant could not reach its AI service.':
+      case 'The photography guide could not reach its AI service.':
+        return 'Máy chủ tạm thời không thể kết nối tới dịch vụ AI.';
+      case 'The photography assistant received an invalid response from its AI service.':
+      case 'The photography guide received an invalid response from its AI service.':
+        return 'Dịch vụ AI trả về dữ liệu chưa hợp lệ. Vui lòng thử lại.';
+      default:
+        return extracted;
+    }
   }
 
   /// POST /api/ai/photography-chat (Role: PHOTOGRAPHER)
@@ -215,7 +243,7 @@ class AiApiService {
       final response = await _apiClient.post(
         '/api/ai/photography-chat',
         body: payload,
-        timeout: const Duration(seconds: 75),
+        timeout: defaultRequestTimeout,
       );
 
       if (response.statusCode == 200) {
@@ -238,6 +266,7 @@ class AiApiService {
 
       return {
         'success': false,
+        'statusCode': response.statusCode,
         'message': _extractAiErrorMessage(
           response,
           fallback: appTr(
@@ -288,7 +317,7 @@ class AiApiService {
           'equipment': _clampText(equipment, 1000),
           'experienceLevel': _clampText(experienceLevel, 50),
         },
-        timeout: const Duration(seconds: 75),
+        timeout: defaultRequestTimeout,
       );
 
       if (response.statusCode == 200) {
@@ -319,6 +348,7 @@ class AiApiService {
       } else {
         return {
           'success': false,
+          'statusCode': response.statusCode,
           'message': _extractAiErrorMessage(
             response,
             fallback: appTr(
