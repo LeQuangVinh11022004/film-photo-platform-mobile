@@ -54,7 +54,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       _description,
       _location,
       _capacity,
-      _price,
       _workshopCategoryCtrl;
   late DateTime _date;
   late TimeOfDay _start, _end;
@@ -73,9 +72,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _location = TextEditingController(text: x?.location ?? '');
     _capacity = TextEditingController(
       text: '${(x != null && x.capacity > 0) ? x.capacity : 15}',
-    );
-    _price = TextEditingController(
-      text: (x != null && x.price > 0) ? '${x.price.toInt()}' : '0',
     );
     _workshopCategoryCtrl = TextEditingController(
       text: x?.workshopCategory?.trim() ?? '',
@@ -147,7 +143,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
     _description.dispose();
     _location.dispose();
     _capacity.dispose();
-    _price.dispose();
     _workshopCategoryCtrl.dispose();
     super.dispose();
   }
@@ -281,10 +276,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
       );
       return;
     }
-    final parsedPrice = double.tryParse(
-          _price.text.trim().replaceAll('.', '').replaceAll(',', ''),
-        ) ??
-        0.0;
     final draft = ExpertWorkshop(
       id: widget.initial?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       title: _title.text.trim(),
@@ -299,7 +290,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
           ? _workshopCategoryCtrl.text.trim()
           : null,
       coverImageUrl: _coverImageUrl,
-      price: parsedPrice < 0 ? 0.0 : parsedPrice,
       spaceId: widget.initial?.spaceId,
       spaceName: widget.initial?.spaceName,
     );
@@ -736,29 +726,6 @@ class _WorkshopFormSheetState extends State<WorkshopFormSheet> {
                         const SizedBox(height: 14),
                         _fieldLabel(
                           context.tr(
-                            'Học phí tham dự (VNĐ — 0 = Miễn phí)',
-                            'Fee (VND — 0 = Free)',
-                          ),
-                        ),
-                        TextFormField(
-                          controller: _price,
-                          keyboardType: TextInputType.number,
-                          style: TextStyle(
-                            color: context.textColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          decoration: _dec(
-                            hint: context.tr(
-                              '0 (Miễn phí) hoặc nhập số tiền VNĐ',
-                              '0 (Free) or fee in VND',
-                            ),
-                            icon: Icons.payments_outlined,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        _fieldLabel(
-                          context.tr(
                             'Phân loại Workshop (Tùy chọn)',
                             'Workshop Category (Optional)',
                           ),
@@ -1102,13 +1069,6 @@ class WorkshopDetailSheet extends StatelessWidget {
                     'Linked space: ${item.spaceName}',
                   ),
                 ),
-              _line(
-                context,
-                Icons.payments_outlined,
-                item.price <= 0
-                    ? context.tr('Miễn phí tham dự', 'Free admission')
-                    : '${item.price.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}đ',
-              ),
               _line(context, Icons.groups_2_outlined, capacityText),
               const SizedBox(height: 8),
               Container(

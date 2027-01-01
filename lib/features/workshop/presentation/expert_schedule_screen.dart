@@ -136,7 +136,6 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
             category: draft.workshopCategory,
             coverImageUrl:
                 draft.coverImageUrl.isNotEmpty ? draft.coverImageUrl : null,
-            price: draft.price,
             startsAt: _combineDateAndTime(draft.date, draft.startTime),
             endsAt: _combineDateAndTime(draft.date, draft.endTime),
             location: draft.location,
