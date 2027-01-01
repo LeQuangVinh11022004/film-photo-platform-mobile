@@ -1813,10 +1813,9 @@ $createdWs = Invoke-ApiTest -Name "Expert_Workshop_Create_SilverGelatin_OK" -Met
     startsAt      = $wsStartIso
     endsAt        = $wsEndIso
     capacity      = 8
-    price         = 180000
   } `
   -UsedBy "workshop_api_service.dart -> createWorkshop()" `
-  -Note "Tao Workshop phong toi voi free-text category v9 ('Phong toi B&W'), price=180000, spaceId=$darkroom1Id, gio Viet Nam (09:00-12:00 ICT)"
+  -Note "Tao Workshop phong toi mac dinh mien phi voi free-text category ('Phong toi B&W'), spaceId=$darkroom1Id, gio Viet Nam (09:00-12:00 ICT)"
 
 $wsId = if ($createdWs -and $createdWs.workshopId) { [string]$createdWs.workshopId } else { "" }
 if (-not [string]::IsNullOrEmpty($wsId)) {
@@ -1838,10 +1837,9 @@ if (-not [string]::IsNullOrEmpty($wsId)) {
         startsAt      = $wsStartIso
         endsAt        = $wsEndIso
         capacity      = 10
-        price         = 200000
       } `
       -UsedBy "workshop_api_service.dart -> updateWorkshop()" `
-      -Note "Expert cap nhat noi dung Dodge/Burn, capacity=10 va price=200000" | Out-Null
+      -Note "Expert cap nhat noi dung Dodge/Burn va capacity=10 (mac dinh mien phi)" | Out-Null
 
     Invoke-ApiTest -Name "Photographer_Workshops_Upcoming_OK" -Method "GET" -Path "/api/photographer/workshops?page=1&pageSize=20" `
       -Role "PHOTOGRAPHER" -Expect @(200) `

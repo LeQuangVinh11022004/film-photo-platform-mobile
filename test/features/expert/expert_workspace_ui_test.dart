@@ -5,8 +5,11 @@ import 'package:film_photography_platform/core/network/api_client.dart';
 import 'package:film_photography_platform/features/auth/models/auth_models.dart';
 import 'package:film_photography_platform/features/auth/services/auth_service.dart';
 import 'package:film_photography_platform/features/workshop/models/expert_workshop.dart';
+import 'package:film_photography_platform/features/workshop/models/workshop_api_models.dart';
 import 'package:film_photography_platform/features/home/presentation/expert_navigation_screen.dart';
 import 'package:film_photography_platform/features/workshop/widgets/expert_workshop_form_sheet.dart';
+import 'package:film_photography_platform/features/workshop/widgets/photographer_workshop_card.dart';
+import 'package:film_photography_platform/features/workshop/widgets/photographer_workshop_detail_sheet.dart';
 import 'package:film_photography_platform/features/home/presentation/main_navigation_screen.dart';
 import 'package:film_photography_platform/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -148,6 +151,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tạo Workshop Mới'), findsOneWidget);
       expect(find.text('Thời gian tổ chức'), findsOneWidget);
+      expect(find.textContaining('Học phí'), findsNothing);
+      expect(find.text('Miễn phí'), findsNothing);
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
@@ -200,6 +205,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sắp diễn ra'), findsOneWidget);
       expect(find.text('8/20 học viên đã đăng ký'), findsOneWidget);
+      expect(find.text('Miễn phí tham dự'), findsNothing);
+      expect(find.text('Miễn phí'), findsNothing);
     },
   );
 
@@ -234,6 +241,61 @@ void main() {
 
       expect(find.text('Workshop'), findsOneWidget);
       expect(find.text('Workshop Chuyên Gia'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'PhotographerWorkshopCard and PhotographerWorkshopDetailSheet hide free/price badges',
+    (tester) async {
+      final dto = WorkshopResponseDTO(
+        workshopId: '00000000-0000-0000-0000-000000000205',
+        expertUserId: '00000000-0000-0000-0000-000000000001',
+        expertName: 'Vinh Expert',
+        title: 'Thực hành rọi ảnh B&W Silver Gelatin',
+        description: 'Hướng dẫn dùng máy phóng Beseler 23C III.',
+        category: 'Phòng tối B&W',
+        startsAt: DateTime.utc(2027, 2, 15, 2),
+        endsAt: DateTime.utc(2027, 2, 15, 5),
+        location: 'Saigon Analog Darkroom',
+        capacity: 10,
+        registeredCount: 3,
+        remainingSpots: 7,
+        status: 'SCHEDULED',
+        createdAt: DateTime.utc(2027, 1, 1),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Column(
+              children: [
+                PhotographerWorkshopCard(
+                  workshop: dto,
+                  isBusy: false,
+                  scheduleLabel: '15/02/2027 • 09:00 - 12:00',
+                  onTap: () {},
+                  onToggleRegistration: () {},
+                ),
+                Expanded(
+                  child: PhotographerWorkshopDetailSheet(
+                    workshop: dto,
+                    scheduleLabel: '15/02/2027 • 09:00 - 12:00',
+                    onToggleRegistration: () {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Phòng tối B&W'), findsNWidgets(2));
+      expect(find.text('Miễn phí'), findsNothing);
+      expect(find.text('Free'), findsNothing);
     },
   );
 }
