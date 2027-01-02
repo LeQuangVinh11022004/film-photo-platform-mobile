@@ -10,7 +10,6 @@ class WorkshopResponseDTO {
   final String description;
   final String? category;
   final String coverImageUrl;
-  final double price;
   final DateTime startsAt;
   final DateTime endsAt;
   final String location;
@@ -34,7 +33,6 @@ class WorkshopResponseDTO {
     required this.description,
     this.category,
     this.coverImageUrl = '',
-    this.price = 0.0,
     required this.startsAt,
     required this.endsAt,
     required this.location,
@@ -64,7 +62,6 @@ class WorkshopResponseDTO {
       description: json['description']?.toString() ?? '',
       category: json['category']?.toString(),
       coverImageUrl: json['coverImageUrl']?.toString() ?? '',
-      price: (json['price'] as num?)?.toDouble() ?? 0.0,
       startsAt:
           TimezoneUtils.parseUtcIsoDate(json['startsAt']?.toString()) ??
               DateTime.now().toUtc(),
@@ -92,7 +89,6 @@ class WorkshopWriteRequestDTO {
   final String description;
   final String? category;
   final String? coverImageUrl;
-  final double price;
   final DateTime startsAt;
   final DateTime endsAt;
   final String location;
@@ -104,7 +100,6 @@ class WorkshopWriteRequestDTO {
     required this.description,
     this.category,
     this.coverImageUrl,
-    this.price = 0.0,
     required this.startsAt,
     required this.endsAt,
     required this.location,
@@ -119,7 +114,6 @@ class WorkshopWriteRequestDTO {
       'startsAt': startsAt.toUtc().toIso8601String(),
       'endsAt': endsAt.toUtc().toIso8601String(),
       'location': location.trim(),
-      'price': price < 0 ? 0.0 : price,
     };
     if (category != null && category!.trim().isNotEmpty) {
       map['category'] = category!.trim();

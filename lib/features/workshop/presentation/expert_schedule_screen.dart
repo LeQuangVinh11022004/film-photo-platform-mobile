@@ -78,7 +78,6 @@ class _ExpertScheduleScreenState extends State<ExpertScheduleScreen> {
       category: dto.status,
       workshopCategory: dto.category,
       coverImageUrl: dto.coverImageUrl,
-      price: dto.price,
       spaceId: dto.spaceId,
       spaceName: dto.spaceName,
     );

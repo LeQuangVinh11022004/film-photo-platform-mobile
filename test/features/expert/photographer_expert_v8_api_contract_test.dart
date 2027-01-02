@@ -337,7 +337,6 @@ void main() {
       'description': 'Trực tiếp sử dụng máy rọi Durst M605.',
       'category': 'Phòng tối B&W',
       'coverImageUrl': '/uploads/workshops/ilford-print.jpg',
-      'price': 250000,
       'startsAt': '2027-01-20T02:00:00Z',
       'endsAt': '2027-01-20T05:00:00Z',
       'location': 'Saigon Analog Darkroom',
@@ -351,8 +350,18 @@ void main() {
       'createdAt': '2026-12-18T00:00:00Z',
     });
     expect(ws.category, 'Phòng tối B&W');
-    expect(ws.price, 250000);
     expect(ws.spaceName, 'Saigon Analog Darkroom');
+
+    final writePayload = WorkshopWriteRequestDTO(
+      title: 'Thực hành rọi ảnh B&W giấy Ilford Multigrade',
+      description: 'Trực tiếp sử dụng máy rọi Durst M605.',
+      category: 'Phòng tối B&W',
+      startsAt: DateTime.utc(2027, 1, 20, 2),
+      endsAt: DateTime.utc(2027, 1, 20, 5),
+      location: 'Saigon Analog Darkroom',
+      capacity: 8,
+    ).toJson();
+    expect(writePayload.containsKey('price'), isFalse);
 
     final includedEq = PhotographerEquipmentResponseDTO.fromJson({
       'equipmentId': '40000000-0000-0000-0000-000000000010',
