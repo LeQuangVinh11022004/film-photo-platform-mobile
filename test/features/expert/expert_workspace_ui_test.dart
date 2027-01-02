@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:film_photography_platform/core/network/api_client.dart';
 import 'package:film_photography_platform/features/auth/models/auth_models.dart';
@@ -14,23 +13,22 @@ import 'package:film_photography_platform/features/home/presentation/main_naviga
 import 'package:film_photography_platform/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  late HttpServer server;
-
-  setUpAll(() async {
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    ApiClient().baseUrl = 'http://${server.address.address}:${server.port}';
+  setUpAll(() {
+    SharedPreferences.setMockInitialValues({});
+    ApiClient().baseUrl = 'http://localhost';
     ApiClient().setToken('expert-token');
-
-    server.listen((HttpRequest req) async {
-      final path = req.uri.path;
-      req.response.headers.contentType = ContentType.json;
+    ApiClient().client = MockClient((http.Request req) async {
+      final path = req.url.path;
+      final headers = {'content-type': 'application/json; charset=utf-8'};
 
       if (path == '/api/community/posts' || path == '/api/community/posts/mine') {
-        req.response
-          ..statusCode = 200
-          ..write(jsonEncode({
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
             'totalItems': 1,
             'page': 1,
             'pageSize': 5,
@@ -52,11 +50,13 @@ void main() {
                 'images': [],
               }
             ],
-          }));
+          })),
+          200,
+          headers: headers,
+        );
       } else if (path == '/api/expert/workshops') {
-        req.response
-          ..statusCode = 200
-          ..write(jsonEncode({
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
             'totalItems': 1,
             'page': 1,
             'pageSize': 50,
@@ -78,32 +78,87 @@ void main() {
                 'createdAt': '2026-12-01T00:00:00Z',
               }
             ],
-          }));
+          })),
+          200,
+          headers: headers,
+        );
+      } else if (path == '/api/expert/articles' || path == '/api/articles') {
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'totalItems': 1,
+            'page': 1,
+            'pageSize': 50,
+            'items': [
+              {
+                'articleId': '00000000-0000-0000-0000-000000000301',
+                'expertUserId': '00000000-0000-0000-0000-000000000001',
+                'expertName': 'Chuyên gia Film',
+                'expertAvatarUrl': '',
+                'expertExpertise': 'Tráng rọi B&W D-76, Zone System',
+                'title': 'Cẩm nang pha hóa chất D-76 chuẩn nhiệt độ 20°C',
+                'summary': 'Quy trình lắc tank và kiểm soát hạt film đen trắng.',
+                'content': 'Hướng dẫn chi tiết từng bước trong phòng tối.',
+                'category': 'Phòng tối & Hóa chất',
+                'coverImageUrl': '',
+                'status': 'PUBLISHED',
+                'publishedAt': '2026-12-10T03:00:00Z',
+                'createdAt': '2026-12-10T02:00:00Z',
+              }
+            ],
+          })),
+          200,
+          headers: headers,
+        );
+      } else if (path == '/api/expert/profile') {
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'userId': '00000000-0000-0000-0000-000000000001',
+            'fullName': 'Nguyễn Minh Hoàng Chuyên Gia Film',
+            'username': 'expert_film',
+            'email': 'expert@film.vn',
+            'phone': '0909123456',
+            'avatarUrl': '',
+            'bio': 'Chuyên gia phòng tối analog.',
+            'location': 'TP. Hồ Chí Minh',
+            'expertise': 'Tráng rọi B&W D-76, Zone System',
+            'status': 'ACTIVE',
+          })),
+          200,
+          headers: headers,
+        );
       } else if (path == '/api/account/me') {
-        req.response
-          ..statusCode = 200
-          ..write(jsonEncode({
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
             'userId': '00000000-0000-0000-0000-000000000001',
             'fullName': 'Chuyên gia Film',
             'username': 'expert_film',
             'email': 'expert@film.vn',
             'role': 'EXPERT',
             'avatarUrl': '',
-          }));
-      } else {
-        req.response
-          ..statusCode = 404
-          ..write(jsonEncode({'message': 'Not found'}));
+          })),
+          200,
+          headers: headers,
+        );
+      } else if (path == '/api/notifications/unread-count') {
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({'unreadCount': 0})),
+          200,
+          headers: headers,
+        );
       }
-      await req.response.close();
+      return http.Response.bytes(
+        utf8.encode(jsonEncode({'message': 'Not found'})),
+        404,
+        headers: headers,
+      );
     });
   });
 
-  tearDownAll(() async {
+  tearDownAll(() {
+    ApiClient().client = null;
     ApiClient().baseUrl = ApiClient.defaultBaseUrl;
     ApiClient().clearToken();
     AuthService().currentUser = null;
-    await server.close(force: true);
   });
 
   testWidgets(
@@ -137,15 +192,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Q&A section must be completely removed
+      // Q&A section and AI Assistant must be completely removed for Expert
       expect(find.text('Hỏi đáp'), findsNothing);
       expect(find.text('Câu hỏi cần chú ý'), findsNothing);
+      expect(find.text('Trợ lý AI Nhiếp ảnh Film'), findsNothing);
       expect(find.text('Expert Workspace'), findsOneWidget);
 
-      // Switch to Schedule tab (index 1) and open redesigned Create Workshop modal
+      // Switch to Schedule tab (index 1), test All Workshops toggle & Create modal
       await tester.tap(find.byIcon(Icons.calendar_today_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Lịch trình'), findsWidgets);
+      expect(find.text('Tất cả (1)'), findsOneWidget);
+      await tester.tap(find.text('Tất cả (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Workshop Tráng Film Đen Trắng D-76'), findsOneWidget);
 
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
@@ -156,16 +216,29 @@ void main() {
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
-      // Switch to shared Community Forum tab (index 2)
+      // Switch to shared Community Forum tab (index 2) -> Chuyên Mục -> jump to Articles tab (index 3)
       await tester.tap(find.byIcon(Icons.forum_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Diễn Đàn Cộng Đồng Film'), findsOneWidget);
       expect(find.text('Diễn Đàn'), findsOneWidget);
+      await tester.tap(find.text('Chuyên Mục'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quản lý Bài viết Chuyên sâu của bạn'), findsOneWidget);
+      await tester.tap(find.text('Quản lý'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bài viết Chuyên sâu'), findsOneWidget);
+      expect(
+        find.text('Cẩm nang pha hóa chất D-76 chuẩn nhiệt độ 20°C'),
+        findsWidgets,
+      );
 
-      // Switch to Profile tab (index 3)
+      // Switch to Profile tab (index 4) and verify expertise & 3-column Expert stats
       await tester.tap(find.byIcon(Icons.person_outline_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Trang Cá Nhân'), findsOneWidget);
+      expect(find.text('Tráng rọi B&W D-76, Zone System'), findsOneWidget);
+      expect(find.text('TP. Hồ Chí Minh'), findsOneWidget);
+      expect(find.text('Bài chuyên sâu'), findsOneWidget);
     },
   );
 

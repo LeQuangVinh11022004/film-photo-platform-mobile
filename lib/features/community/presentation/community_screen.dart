@@ -9,9 +9,11 @@ import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
 import '../../../core/widgets/pagination_bar.dart';
 import '../../auth/services/auth_service.dart';
+import '../../home/presentation/expert_navigation_screen.dart';
 import '../../workshop/models/article_api_models.dart';
 import '../../workshop/services/article_api_service.dart';
 import '../widgets/article_detail_sheet.dart';
+import 'expert_articles_screen.dart';
 import '../models/blog_post.dart';
 import '../models/community_post_api_models.dart';
 import '../services/community_post_api_service.dart';
@@ -977,10 +979,113 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 
+  bool get _isCurrentUserExpert =>
+      (AuthService().currentUser?.role ?? '').trim().toUpperCase().contains(
+            'EXPERT',
+          );
+
+  void _openExpertArticlesManager() {
+    if (ExpertNavigationScreen.trySwitchTab(
+      context,
+      ExpertNavigationScreen.articlesTabIndex,
+    )) {
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExpertArticlesScreen()),
+    ).then((_) {
+      if (mounted) _loadPublishedArticles();
+    });
+  }
+
+  Widget _buildExpertArticlesManagerBanner() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.expertPrimary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.expertPrimary.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.expertPrimary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.edit_note_rounded,
+              color: AppColors.expertPrimary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr(
+                    'Quản lý Bài viết Chuyên sâu của bạn',
+                    'Manage Your Technical Articles',
+                  ),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    color: context.textColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  context.tr(
+                    'Viết bài mới, chỉnh sửa bản nháp hoặc đổi trạng thái xuất bản',
+                    'Write new guides, edit drafts, or update publish status',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.textSecColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton(
+            onPressed: _openExpertArticlesManager,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.expertPrimary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(0, 36),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              context.tr('Quản lý', 'Manage'),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPublishedArticlesView() {
+    final isExpert = _isCurrentUserExpert;
+    final currentUserId = AuthService().currentUser?.userId ?? '';
+
     if (_isLoadingArticles) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+      return Center(
+        child: CircularProgressIndicator(color: context.accentColor),
       );
     }
     if (_articlesError) {
@@ -998,13 +1103,14 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
     if (_publishedArticles.isEmpty) {
       return RefreshIndicator(
-        color: AppColors.primary,
+        color: context.accentColor,
         onRefresh: _loadPublishedArticles,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
           children: [
-            const SizedBox(height: 60),
+            if (isExpert) _buildExpertArticlesManagerBanner(),
+            const SizedBox(height: 50),
             const Icon(
               Icons.menu_book_outlined,
               size: 60,
@@ -1029,16 +1135,22 @@ class _CommunityScreenState extends State<CommunityScreen> {
     }
 
     return RefreshIndicator(
-      color: AppColors.primary,
+      color: context.accentColor,
       onRefresh: _loadPublishedArticles,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        itemCount: _publishedArticles.length,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+        itemCount: _publishedArticles.length + (isExpert ? 1 : 0),
         itemBuilder: (context, index) {
-          final article = _publishedArticles[index];
+          if (isExpert && index == 0) {
+            return _buildExpertArticlesManagerBanner();
+          }
+          final article = _publishedArticles[index - (isExpert ? 1 : 0)];
+          final isMyArticle = isExpert &&
+              currentUserId.isNotEmpty &&
+              article.expertUserId == currentUserId;
           final localDate = TimezoneUtils.vietnamTime(
             article.publishedAt ?? article.createdAt,
           );
@@ -1058,6 +1170,8 @@ class _CommunityScreenState extends State<CommunityScreen> {
               onTap: () => showArticleDetailSheet(
                 context: context,
                 initialArticle: article,
+                isExpertOwner: isMyArticle,
+                onEdit: isMyArticle ? (_) => _openExpertArticlesManager() : null,
               ),
               child: Padding(
                 padding: const EdgeInsets.all(15),

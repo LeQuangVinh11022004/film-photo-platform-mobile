@@ -9,16 +9,22 @@ class ProfileHeaderCard extends StatelessWidget {
   final String email;
   final String roleLabel;
   final String bio;
+  final String location;
+  final String expertise;
   final bool isExpertRole;
   final int totalBookingsCount;
   final int totalSubscriptionsCount;
   final int totalPostsCount;
+  final int totalWorkshopsCount;
+  final int totalArticlesCount;
   final String averageReviewLabel;
   final VoidCallback onChangeAvatarTap;
   final VoidCallback onBookingsTap;
   final VoidCallback onSubscriptionsTap;
   final VoidCallback onPostsTap;
   final VoidCallback onReviewsTap;
+  final VoidCallback? onWorkshopsTap;
+  final VoidCallback? onArticlesTap;
 
   const ProfileHeaderCard({
     super.key,
@@ -27,16 +33,22 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.email,
     required this.roleLabel,
     required this.bio,
+    this.location = '',
+    this.expertise = '',
     required this.isExpertRole,
     required this.totalBookingsCount,
     required this.totalSubscriptionsCount,
     required this.totalPostsCount,
+    this.totalWorkshopsCount = 0,
+    this.totalArticlesCount = 0,
     required this.averageReviewLabel,
     required this.onChangeAvatarTap,
     required this.onBookingsTap,
     required this.onSubscriptionsTap,
     required this.onPostsTap,
     required this.onReviewsTap,
+    this.onWorkshopsTap,
+    this.onArticlesTap,
   });
 
   @override
@@ -149,6 +161,69 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
             ),
           ),
+          if (location.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 14,
+                  color: context.textSecColor,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    location.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: context.textSecColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (isExpertRole && expertise.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: accentColor.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.workspace_premium_rounded,
+                    size: 15,
+                    color: accentColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      expertise.trim(),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: context.textColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -164,52 +239,89 @@ class ProfileHeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
             decoration: BoxDecoration(
               color: context.inputColor,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 if (!isExpertRole) ...[
-                  _StatItem(
-                    value: '$totalBookingsCount',
-                    label: context.tr('Lịch đặt', 'Bookings'),
-                    onTap: onBookingsTap,
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalBookingsCount',
+                      label: context.tr('Lịch đặt', 'Bookings'),
+                      onTap: onBookingsTap,
+                    ),
                   ),
                   Container(
                     width: 1,
                     height: 32,
                     color: context.borderColor,
                   ),
-                  _StatItem(
-                    value: '$totalSubscriptionsCount',
-                    label: context.tr('Gói đã mua', 'Packages'),
-                    onTap: onSubscriptionsTap,
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalSubscriptionsCount',
+                      label: context.tr('Gói đã mua', 'Packages'),
+                      onTap: onSubscriptionsTap,
+                    ),
                   ),
                   Container(
                     width: 1,
                     height: 32,
                     color: context.borderColor,
                   ),
-                ],
-                _StatItem(
-                  value: '$totalPostsCount',
-                  label: context.tr('Bài đăng', 'Posts'),
-                  onTap: onPostsTap,
-                ),
-                if (!isExpertRole) ...[
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalPostsCount',
+                      label: context.tr('Bài đăng', 'Posts'),
+                      onTap: onPostsTap,
+                    ),
+                  ),
                   Container(
                     width: 1,
                     height: 32,
                     color: context.borderColor,
                   ),
-                  _StatItem(
-                    value: averageReviewLabel,
-                    label: context.tr('Đánh giá', 'Rating'),
-                    isStar: true,
-                    onTap: onReviewsTap,
+                  Expanded(
+                    child: _StatItem(
+                      value: averageReviewLabel,
+                      label: context.tr('Đánh giá', 'Rating'),
+                      isStar: true,
+                      onTap: onReviewsTap,
+                    ),
+                  ),
+                ] else ...[
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalWorkshopsCount',
+                      label: context.tr('Workshop', 'Workshops'),
+                      onTap: onWorkshopsTap ?? () {},
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 32,
+                    color: context.borderColor,
+                  ),
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalArticlesCount',
+                      label: context.tr('Bài chuyên sâu', 'Articles'),
+                      onTap: onArticlesTap ?? () {},
+                    ),
+                  ),
+                  Container(
+                    width: 1,
+                    height: 32,
+                    color: context.borderColor,
+                  ),
+                  Expanded(
+                    child: _StatItem(
+                      value: '$totalPostsCount',
+                      label: context.tr('Bài diễn đàn', 'Forum Posts'),
+                      onTap: onPostsTap,
+                    ),
                   ),
                 ],
               ],
@@ -239,35 +351,45 @@ class _StatItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Column(
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: context.textColor,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: context.textColor,
+                    ),
+                  ),
                 ),
-              ),
-              if (isStar) ...[
-                const SizedBox(width: 2),
-                const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                if (isStar) ...[
+                  const SizedBox(width: 2),
+                  const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                ],
               ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: context.textSecColor,
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: context.textSecColor,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -8,7 +8,6 @@ class ExpertQuickActionsSection extends StatelessWidget {
   final VoidCallback onForumTap;
   final VoidCallback? onArticlesTap;
   final VoidCallback? onEquipmentReviewsTap;
-  final VoidCallback onAiAssistantTap;
 
   const ExpertQuickActionsSection({
     super.key,
@@ -16,7 +15,6 @@ class ExpertQuickActionsSection extends StatelessWidget {
     required this.onForumTap,
     this.onArticlesTap,
     this.onEquipmentReviewsTap,
-    required this.onAiAssistantTap,
   });
 
   @override
@@ -44,19 +42,6 @@ class ExpertQuickActionsSection extends StatelessWidget {
           ),
           onTap: onScheduleTap,
         ),
-        const SizedBox(height: 10),
-        _ExpertQuickActionCard(
-          icon: Icons.forum_rounded,
-          title: context.tr(
-            'Diễn đàn Chuyên gia & Bài viết',
-            'Expert Forum & Articles',
-          ),
-          subtitle: context.tr(
-            'Xuất bản bài chia sẻ kỹ thuật và trao đổi trực tiếp cùng cộng đồng',
-            'Publish technical guides and engage directly with the community',
-          ),
-          onTap: onForumTap,
-        ),
         if (onArticlesTap != null) ...[
           const SizedBox(height: 10),
           _ExpertQuickActionCard(
@@ -72,6 +57,19 @@ class ExpertQuickActionsSection extends StatelessWidget {
             onTap: onArticlesTap!,
           ),
         ],
+        const SizedBox(height: 10),
+        _ExpertQuickActionCard(
+          icon: Icons.forum_rounded,
+          title: context.tr(
+            'Diễn đàn Cộng đồng Film',
+            'Film Community Forum',
+          ),
+          subtitle: context.tr(
+            'Chia sẻ kinh nghiệm chụp film và trao đổi trực tiếp cùng cộng đồng',
+            'Share film photography tips and engage directly with the community',
+          ),
+          onTap: onForumTap,
+        ),
         if (onEquipmentReviewsTap != null) ...[
           const SizedBox(height: 10),
           _ExpertQuickActionCard(
@@ -87,19 +85,6 @@ class ExpertQuickActionsSection extends StatelessWidget {
             onTap: onEquipmentReviewsTap!,
           ),
         ],
-        const SizedBox(height: 10),
-        _ExpertQuickActionCard(
-          icon: Icons.auto_awesome_rounded,
-          title: context.tr(
-            'Trợ lý AI Nhiếp ảnh Film',
-            'Film Photography AI Assistant',
-          ),
-          subtitle: context.tr(
-            'Gợi ý thông số phơi sáng, ánh sáng & công thức tráng film',
-            'Exposure settings, lighting tips & film developing recipes',
-          ),
-          onTap: onAiAssistantTap,
-        ),
       ],
     );
   }

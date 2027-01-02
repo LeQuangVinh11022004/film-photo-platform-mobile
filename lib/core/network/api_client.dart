@@ -26,6 +26,11 @@ class ApiClient {
     return _client!;
   }
 
+  @visibleForTesting
+  set client(http.Client? customClient) {
+    _client = customClient;
+  }
+
   /// Địa chỉ Base URL (Đã Deploy lên Azure)
   static String get defaultBaseUrl {
     return 'https://filmbooking-api-h7bghwcydwb8eecn.japaneast-01.azurewebsites.net'; 
