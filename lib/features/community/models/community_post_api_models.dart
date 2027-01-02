@@ -212,11 +212,7 @@ class CommunityPostResponseDTO {
 
     final String? mainImg = images.isNotEmpty ? images.first.imageUrl : null;
 
-    final resolvedAvatar = authorAvatarUrl.trim().isNotEmpty
-        ? authorAvatarUrl.trim()
-        : (isExpert
-            ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-            : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80');
+    final resolvedAvatar = authorAvatarUrl.trim();
 
     return BlogPost(
       id: postId,

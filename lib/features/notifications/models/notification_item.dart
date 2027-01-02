@@ -71,6 +71,7 @@ class NotificationItem {
       return NotificationType.booking;
     }
     if (combined.contains('COMMUNITY') ||
+        combined.contains('ARTICLE') ||
         combined.contains('POST') ||
         combined.contains('COMMENT') ||
         combined.contains('LIKE') ||
@@ -90,6 +91,7 @@ class NotificationItem {
   static String? _inferRoute(String? type, String? entityType) {
     final combined = '${type ?? ''} ${entityType ?? ''}'.toUpperCase();
     if (combined.contains('WORKSHOP')) return '/workshops';
+    if (combined.contains('ARTICLE')) return '/articles';
     if (combined.contains('PACKAGE') || combined.contains('SUBSCRIPTION')) {
       return '/service-packages';
     }

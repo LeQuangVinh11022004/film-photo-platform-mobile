@@ -9,11 +9,13 @@ import 'expert_metrics_grid.dart';
 class ExpertUpcomingWorkshopsSection extends StatelessWidget {
   final List<WorkshopResponseDTO> upcomingWorkshops;
   final VoidCallback onViewSchedule;
+  final ValueChanged<WorkshopResponseDTO>? onWorkshopTap;
 
   const ExpertUpcomingWorkshopsSection({
     super.key,
     required this.upcomingWorkshops,
     required this.onViewSchedule,
+    this.onWorkshopTap,
   });
 
   @override
@@ -114,7 +116,13 @@ class ExpertUpcomingWorkshopsSection extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: _UpcomingWorkshopTile(
                 workshop: ws,
-                onTap: onViewSchedule,
+                onTap: () {
+                  if (onWorkshopTap != null) {
+                    onWorkshopTap!(ws);
+                  } else {
+                    onViewSchedule();
+                  }
+                },
               ),
             ),
           ),

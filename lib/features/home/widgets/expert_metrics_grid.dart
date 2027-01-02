@@ -41,32 +41,51 @@ class ExpertSectionHeader extends StatelessWidget {
 
 class ExpertMetricsGrid extends StatelessWidget {
   final int? articleCount;
+  final int? publishedArticleCount;
   final int? workshopCount;
   final int? interactionCount;
+  final int? forumPostCount;
   final int? attendeeCount;
   final VoidCallback onArticlesTap;
   final VoidCallback onWorkshopsTap;
+  final VoidCallback? onEngagementTap;
 
   const ExpertMetricsGrid({
     super.key,
     required this.articleCount,
+    this.publishedArticleCount,
     required this.workshopCount,
     required this.interactionCount,
+    this.forumPostCount,
     required this.attendeeCount,
     required this.onArticlesTap,
     required this.onWorkshopsTap,
+    this.onEngagementTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final articleSubtitle = publishedArticleCount != null
+        ? context.tr(
+            '$publishedArticleCount đã xuất bản',
+            '$publishedArticleCount published',
+          )
+        : context.tr('Bài chuyên sâu', 'Technical guides');
+    final engagementSubtitle = forumPostCount != null
+        ? context.tr(
+            'Trên $forumPostCount bài diễn đàn',
+            'Across $forumPostCount forum posts',
+          )
+        : context.tr('Thích & bình luận', 'Likes & comments');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExpertSectionHeader(
           title: context.tr('Tổng quan hoạt động', 'Activity Overview'),
           subtitle: context.tr(
-            'Số liệu thực tế từ bài viết & workshop của bạn',
-            'Live metrics from your articles & workshops',
+            'Số liệu thực tế từ bài chuyên sâu, workshop & diễn đàn',
+            'Live metrics from your articles, workshops & forum posts',
           ),
         ),
         const SizedBox(height: 14),
@@ -81,9 +100,9 @@ class ExpertMetricsGrid extends StatelessWidget {
           ),
           children: [
             _ExpertMetricCard(
-              title: context.tr('Bài viết', 'Articles'),
+              title: context.tr('Bài chuyên sâu', 'Articles'),
               value: articleCount?.toString() ?? '—',
-              subtitle: context.tr('Đã xuất bản', 'Published'),
+              subtitle: articleSubtitle,
               icon: Icons.article_outlined,
               onTap: onArticlesTap,
             ),
@@ -97,9 +116,9 @@ class ExpertMetricsGrid extends StatelessWidget {
             _ExpertMetricCard(
               title: context.tr('Tương tác', 'Engagement'),
               value: interactionCount?.toString() ?? '—',
-              subtitle: context.tr('Thích & bình luận', 'Likes & comments'),
+              subtitle: engagementSubtitle,
               icon: Icons.favorite_border_rounded,
-              onTap: onArticlesTap,
+              onTap: onEngagementTap ?? onArticlesTap,
             ),
             _ExpertMetricCard(
               title: context.tr('Học viên', 'Attendees'),

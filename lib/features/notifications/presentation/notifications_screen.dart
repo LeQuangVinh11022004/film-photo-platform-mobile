@@ -35,13 +35,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   int _totalItems = 0;
   int _unreadCount = 0;
 
-  List<String> _buildFilters(BuildContext context) => [
+  List<String> _buildFilters(BuildContext context) {
+    if (widget.expertMode) {
+      return [
         context.tr('Tất cả', 'All'),
-        context.tr('Lịch đặt', 'Bookings'),
-        context.tr('Cộng đồng', 'Community'),
-        context.tr('Khuyến mãi', 'Promotions'),
+        context.tr('Workshop', 'Workshops'),
+        context.tr('Cộng đồng & Bài viết', 'Community & Articles'),
         context.tr('Hệ thống', 'System'),
       ];
+    }
+    return [
+      context.tr('Tất cả', 'All'),
+      context.tr('Lịch đặt', 'Bookings'),
+      context.tr('Cộng đồng', 'Community'),
+      context.tr('Khuyến mãi', 'Promotions'),
+      context.tr('Hệ thống', 'System'),
+    ];
+  }
 
   bool get _hasMore => _notifications.length < _totalItems;
 
@@ -134,6 +144,31 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   List<NotificationItem> get _filteredNotifications {
+    if (widget.expertMode) {
+      if (_selectedFilterIndex == 1) {
+        return _notifications
+            .where(
+              (n) =>
+                  n.route == '/workshops' || n.type == NotificationType.booking,
+            )
+            .toList();
+      }
+      if (_selectedFilterIndex == 2) {
+        return _notifications
+            .where((n) => n.type == NotificationType.community)
+            .toList();
+      }
+      if (_selectedFilterIndex == 3) {
+        return _notifications
+            .where(
+              (n) =>
+                  n.type == NotificationType.system ||
+                  n.type == NotificationType.promo,
+            )
+            .toList();
+      }
+      return _notifications;
+    }
     if (_selectedFilterIndex == 1) {
       return _notifications
           .where((n) => n.type == NotificationType.booking)
@@ -224,6 +259,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (widget.expertMode) {
       if (notif.route == '/workshops') {
         Navigator.pop(context, 'workshops');
+      } else if (notif.route == '/articles') {
+        Navigator.pop(context, 'articles');
       } else if (notif.type == NotificationType.community ||
           notif.route == '/community') {
         Navigator.pop(context, 'community');

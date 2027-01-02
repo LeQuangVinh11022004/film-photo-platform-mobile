@@ -20,6 +20,12 @@ import '../../community/models/community_post_api_models.dart';
 import '../../community/presentation/community_screen.dart';
 import '../../community/presentation/expert_articles_screen.dart';
 import '../../community/services/community_post_api_service.dart';
+import '../../home/presentation/expert_navigation_screen.dart';
+import '../../workshop/models/article_api_models.dart';
+import '../../workshop/models/workshop_api_models.dart';
+import '../../workshop/presentation/expert_schedule_screen.dart';
+import '../../workshop/services/article_api_service.dart';
+import '../../workshop/services/workshop_api_service.dart';
 import '../widgets/profile_account_settings_sheet.dart';
 import '../widgets/profile_booking_history_sheet.dart';
 import '../widgets/profile_edit_sheet.dart';
@@ -58,6 +64,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isExpertRole = false;
   int _totalBookingsCount = 0;
   int _totalSubscriptionsCount = 0;
+  int _totalExpertWorkshopsCount = 0;
+  int _totalExpertArticlesCount = 0;
   List<BookingResponseDTO> _loadedBookings = [];
   List<CommunityPostResponseDTO> _loadedMyCommunityPosts = [];
   List<SpaceReviewResponseDTO> _loadedSpaceReviews = [];
@@ -102,6 +110,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     DataSyncTopic.packages,
     DataSyncTopic.community,
     DataSyncTopic.reviews,
+    DataSyncTopic.workshops,
+    DataSyncTopic.articles,
   ];
 
   @override
@@ -157,11 +167,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final results = await Future.wait([
           AccountApiService().getExpertProfile(),
           CommunityPostApiService().getMyPosts(page: 1, pageSize: 50),
+          WorkshopApiService().getExpertWorkshops(page: 1, pageSize: 50),
+          ArticleApiService().getMyExpertArticles(page: 1, pageSize: 50),
         ]);
         if (!mounted) return;
         final expertProfile = results[0] as ExpertProfileResponseDTO?;
         final myPostsPage =
             results[1] as PagedResponseDTO<CommunityPostResponseDTO>?;
+        final workshopsPage =
+            results[2] as PagedResponseDTO<WorkshopResponseDTO>?;
+        final articlesPage =
+            results[3] as PagedResponseDTO<ArticleResponseDTO>?;
         AccountProfileResponseDTO? fallbackProfile;
         if (expertProfile == null) {
           fallbackProfile = await AccountApiService().getMyProfile();
@@ -205,6 +221,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           }
           if (myPostsPage != null) {
             _loadedMyCommunityPosts = myPostsPage.items;
+          }
+          if (workshopsPage != null) {
+            _totalExpertWorkshopsCount = workshopsPage.totalCount > 0
+                ? workshopsPage.totalCount
+                : workshopsPage.items.length;
+          }
+          if (articlesPage != null) {
+            _totalExpertArticlesCount = articlesPage.totalCount > 0
+                ? articlesPage.totalCount
+                : articlesPage.items.length;
           }
         });
         return;
@@ -911,6 +937,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _loadedSpaceReviews.length)
           .toStringAsFixed(1);
 
+  void _openExpertWorkshops() {
+    if (ExpertNavigationScreen.trySwitchTab(
+      context,
+      ExpertNavigationScreen.scheduleTabIndex,
+    )) {
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExpertScheduleScreen()),
+    ).then((_) {
+      if (mounted) _loadProfileApiStats();
+    });
+  }
+
+  void _openExpertArticles() {
+    if (ExpertNavigationScreen.trySwitchTab(
+      context,
+      ExpertNavigationScreen.articlesTabIndex,
+    )) {
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ExpertArticlesScreen()),
+    ).then((_) {
+      if (mounted) _loadProfileApiStats();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -929,16 +985,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 email: _email,
                 roleLabel: _localizedRoleLabel(context),
                 bio: _localizedBio(context),
+                location: _location,
+                expertise: _expertise,
                 isExpertRole: _isExpertRole,
                 totalBookingsCount: _totalBookingsCount,
                 totalSubscriptionsCount: _totalSubscriptionsCount,
                 totalPostsCount: _loadedMyCommunityPosts.length,
+                totalWorkshopsCount: _totalExpertWorkshopsCount,
+                totalArticlesCount: _totalExpertArticlesCount,
                 averageReviewLabel: _averageReviewLabel,
                 onChangeAvatarTap: _showChangeAvatarModal,
                 onBookingsTap: _showBookingHistoryModal,
                 onSubscriptionsTap: _openServicePackages,
                 onPostsTap: _showMyPostsModal,
                 onReviewsTap: _showMyReviewsModal,
+                onWorkshopsTap: _isExpertRole ? _openExpertWorkshops : null,
+                onArticlesTap: _isExpertRole ? _openExpertArticles : null,
               ),
               const SizedBox(height: 24),
               ProfileSettingsMenu(
@@ -952,18 +1014,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onSavedList: _showSavedListModal,
                 onDigitalCollections:
                     !_isExpertRole ? _openDigitalCollections : null,
-                onExpertArticles: _isExpertRole
-                    ? () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ExpertArticlesScreen(),
-                          ),
-                        ).then((_) {
-                          if (mounted) _loadProfileApiStats();
-                        });
-                      }
-                    : null,
+                onExpertArticles: _isExpertRole ? _openExpertArticles : null,
                 onExpertEquipmentReviews: _isExpertRole
                     ? () {
                         Navigator.push(

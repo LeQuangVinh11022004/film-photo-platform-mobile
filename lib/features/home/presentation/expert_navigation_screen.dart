@@ -7,11 +7,35 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../community/presentation/community_screen.dart';
+import '../../community/presentation/expert_articles_screen.dart';
 import '../../workshop/presentation/expert_schedule_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import 'expert_home_screen.dart';
 
 class ExpertNavigationScreen extends StatefulWidget {
+  static const int homeTabIndex = 0;
+  static const int scheduleTabIndex = 1;
+  static const int forumTabIndex = 2;
+  static const int articlesTabIndex = 3;
+  static const int profileTabIndex = 4;
+
+  /// Chuyển tab nếu [context] đang nằm trong cây của [ExpertNavigationScreen].
+  /// Trả về `true` nếu đã chuyển tab thành công, `false` nếu màn hình đang mở độc lập.
+  static bool trySwitchTab(
+    BuildContext context,
+    int index, {
+    DateTime? focusScheduleDate,
+  }) {
+    final state =
+        context.findAncestorStateOfType<_ExpertNavigationScreenState>();
+    if (state == null) return false;
+    if (focusScheduleDate != null) {
+      state._scheduleKey.currentState?.focusDate(focusScheduleDate);
+    }
+    state._switchTab(index);
+    return true;
+  }
+
   const ExpertNavigationScreen({super.key});
 
   @override
@@ -21,6 +45,8 @@ class ExpertNavigationScreen extends StatefulWidget {
 class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
+  final GlobalKey<ExpertScheduleScreenState> _scheduleKey =
+      GlobalKey<ExpertScheduleScreenState>();
 
   @override
   void initState() {
@@ -55,12 +81,18 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
           AppDataSyncService().notifyChanged(const {
             DataSyncTopic.community,
             DataSyncTopic.workshops,
+            DataSyncTopic.articles,
           });
         } else if (_currentIndex == 1) {
           AppDataSyncService().notifyChanged(const {DataSyncTopic.workshops});
         } else if (_currentIndex == 2) {
-          AppDataSyncService().notifyChanged(const {DataSyncTopic.community});
+          AppDataSyncService().notifyChanged(const {
+            DataSyncTopic.community,
+            DataSyncTopic.articles,
+          });
         } else if (_currentIndex == 3) {
+          AppDataSyncService().notifyChanged(const {DataSyncTopic.articles});
+        } else if (_currentIndex == 4) {
           AppDataSyncService().notifyChanged(const {DataSyncTopic.profile});
         }
       }
@@ -68,7 +100,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
   }
 
   void _switchTab(int index) {
-    if (index >= 0 && index <= 3 && _currentIndex != index) {
+    if (index >= 0 && index <= 4 && _currentIndex != index) {
       setState(() => _currentIndex = index);
     }
   }
@@ -97,6 +129,11 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
         label: l10n.navForum,
       ),
       (
+        icon: Icons.article_outlined,
+        activeIcon: Icons.article_rounded,
+        label: context.tr('Bài viết', 'Articles'),
+      ),
+      (
         icon: Icons.person_outline_rounded,
         activeIcon: Icons.person_rounded,
         label: l10n.navExpertProfile,
@@ -119,8 +156,9 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
             index: _currentIndex,
             children: [
               ExpertHomeScreen(onSwitchTab: _switchTab),
-              const ExpertScheduleScreen(),
+              ExpertScheduleScreen(key: _scheduleKey),
               const CommunityScreen(),
+              const ExpertArticlesScreen(isEmbeddedInTab: true),
               const ProfileScreen(),
             ],
           ),
@@ -128,7 +166,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
             top: false,
             child: Container(
               margin: const EdgeInsets.only(left: 14, right: 14, bottom: 18),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               decoration: BoxDecoration(
                 color: context.cardColor,
                 borderRadius: BorderRadius.circular(32),
@@ -146,7 +184,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
                 ],
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: List.generate(navItems.length, (index) {
                   final item = navItems[index];
                   return _buildNavSlot(
@@ -201,7 +239,7 @@ class _ExpertNavigationScreenState extends State<ExpertNavigationScreen>
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOutQuint,
           padding: EdgeInsets.symmetric(
-            horizontal: isSelected ? 14 : 10,
+            horizontal: isSelected ? 11 : 8,
             vertical: 9,
           ),
           decoration: BoxDecoration(

@@ -21,6 +21,8 @@ import '../widgets/expert_metrics_grid.dart';
 import '../widgets/expert_quick_actions_section.dart';
 import '../widgets/expert_upcoming_workshops_section.dart';
 import '../widgets/expert_welcome_card.dart';
+import '../../../core/utils/timezone_utils.dart';
+import 'expert_navigation_screen.dart';
 
 class ExpertHomeScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
@@ -48,8 +50,10 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
   ];
 
   int? _articleCount;
+  int? _publishedArticleCount;
   int? _workshopCount;
   int? _interactionCount;
+  int? _forumPostCount;
   int? _attendeeCount;
   List<WorkshopResponseDTO> _upcomingWorkshops = [];
 
@@ -93,20 +97,18 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
       final articlesPage = results[2] as PagedResponseDTO<ArticleResponseDTO>?;
 
       setState(() {
-        final postsTotal = postsPage != null
-            ? (postsPage.totalCount > 0
-                ? postsPage.totalCount
-                : postsPage.items.length)
-            : null;
-        final techArticlesTotal = articlesPage != null
-            ? (articlesPage.totalCount > 0
-                ? articlesPage.totalCount
-                : articlesPage.items.length)
-            : null;
-        if (postsTotal != null || techArticlesTotal != null) {
-          _articleCount = (postsTotal ?? 0) + (techArticlesTotal ?? 0);
+        if (articlesPage != null) {
+          _articleCount = articlesPage.totalCount > 0
+              ? articlesPage.totalCount
+              : articlesPage.items.length;
+          _publishedArticleCount = articlesPage.items
+              .where((a) => a.status.trim().toUpperCase() == 'PUBLISHED')
+              .length;
         }
         if (postsPage != null) {
+          _forumPostCount = postsPage.totalCount > 0
+              ? postsPage.totalCount
+              : postsPage.items.length;
           _interactionCount = postsPage.items.fold<int>(
             0,
             (sum, p) => sum + p.likeCount + p.commentCount,
@@ -133,24 +135,49 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
     } catch (_) {}
   }
 
-  void _goToSchedule() {
+  void _goToSchedule({DateTime? focusDate}) {
+    if (ExpertNavigationScreen.trySwitchTab(
+      context,
+      ExpertNavigationScreen.scheduleTabIndex,
+      focusScheduleDate: focusDate,
+    )) {
+      return;
+    }
     if (widget.onSwitchTab != null) {
-      widget.onSwitchTab!(1);
+      widget.onSwitchTab!(ExpertNavigationScreen.scheduleTabIndex);
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ExpertScheduleScreen()),
+        MaterialPageRoute(
+          builder: (_) => ExpertScheduleScreen(initialDate: focusDate),
+        ),
       ).then((_) => _fetchDashboardStats());
     }
   }
 
   void _goToForum() {
     if (widget.onSwitchTab != null) {
-      widget.onSwitchTab!(2);
+      widget.onSwitchTab!(ExpertNavigationScreen.forumTabIndex);
     } else {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CommunityScreen()),
+      ).then((_) => _fetchDashboardStats());
+    }
+  }
+
+  void _goToArticles() {
+    if (widget.onSwitchTab != null) {
+      widget.onSwitchTab!(ExpertNavigationScreen.articlesTabIndex);
+    } else if (ExpertNavigationScreen.trySwitchTab(
+      context,
+      ExpertNavigationScreen.articlesTabIndex,
+    )) {
+      return;
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const ExpertArticlesScreen()),
       ).then((_) => _fetchDashboardStats());
     }
   }
@@ -171,6 +198,8 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
       _goToSchedule();
     } else if (destination == 'community') {
       _goToForum();
+    } else if (destination == 'articles') {
+      _goToArticles();
     }
   }
 
@@ -221,29 +250,28 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                 const SizedBox(height: 24),
                 ExpertMetricsGrid(
                   articleCount: _articleCount,
+                  publishedArticleCount: _publishedArticleCount,
                   workshopCount: _workshopCount,
                   interactionCount: _interactionCount,
+                  forumPostCount: _forumPostCount,
                   attendeeCount: _attendeeCount,
-                  onArticlesTap: _goToForum,
+                  onArticlesTap: _goToArticles,
                   onWorkshopsTap: _goToSchedule,
+                  onEngagementTap: _goToForum,
                 ),
                 const SizedBox(height: 26),
                 ExpertUpcomingWorkshopsSection(
                   upcomingWorkshops: _upcomingWorkshops,
                   onViewSchedule: _goToSchedule,
+                  onWorkshopTap: (ws) => _goToSchedule(
+                    focusDate: TimezoneUtils.vietnamTime(ws.startsAt),
+                  ),
                 ),
                 const SizedBox(height: 26),
                 ExpertQuickActionsSection(
                   onScheduleTap: _goToSchedule,
                   onForumTap: _goToForum,
-                  onArticlesTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const ExpertArticlesScreen(),
-                      ),
-                    ).then((_) => _fetchDashboardStats());
-                  },
+                  onArticlesTap: _goToArticles,
                   onEquipmentReviewsTap: () {
                     Navigator.push(
                       context,
@@ -252,8 +280,6 @@ class _ExpertHomeScreenState extends State<ExpertHomeScreen> {
                       ),
                     );
                   },
-                  onAiAssistantTap: () =>
-                      Navigator.pushNamed(context, '/ai-assistant'),
                 ),
               ],
             ),

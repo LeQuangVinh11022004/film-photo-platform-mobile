@@ -258,12 +258,14 @@ class AccountApiService {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
           final profile = PhotographerProfileResponseDTO.fromJson(decoded);
-          await AuthService().syncCurrentUserProfile(
-            fullName: profile.fullName,
-            username: profile.username,
-            email: profile.email,
-            avatarUrl: profile.avatarUrl,
-          );
+          try {
+            await AuthService().syncCurrentUserProfile(
+              fullName: profile.fullName,
+              username: profile.username,
+              email: profile.email,
+              avatarUrl: profile.avatarUrl,
+            );
+          } catch (_) {}
           return profile;
         }
       }
@@ -387,12 +389,14 @@ class AccountApiService {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
           final profile = ExpertProfileResponseDTO.fromJson(decoded);
-          await AuthService().syncCurrentUserProfile(
-            fullName: profile.fullName,
-            username: profile.username,
-            email: profile.email,
-            avatarUrl: profile.avatarUrl,
-          );
+          try {
+            await AuthService().syncCurrentUserProfile(
+              fullName: profile.fullName,
+              username: profile.username,
+              email: profile.email,
+              avatarUrl: profile.avatarUrl,
+            );
+          } catch (_) {}
           return profile;
         }
       }

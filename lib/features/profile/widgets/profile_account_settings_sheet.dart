@@ -149,24 +149,6 @@ Future<void> showProfileAccountSettingsSheet({
                             const Divider(height: 1, indent: 16, endIndent: 16),
                             SwitchListTile(
                               title: Text(
-                                l10n.settingsNotifications,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              subtitle: Text(
-                                l10n.settingsNotificationsDescription,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              value: true,
-                              activeThumbColor: context.cardColor,
-                              activeTrackColor: sheetCtx.accentColor,
-                              onChanged: (val) {},
-                            ),
-                            const Divider(height: 1, indent: 16, endIndent: 16),
-                            SwitchListTile(
-                              title: Text(
                                 l10n.settingsDarkMode,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,

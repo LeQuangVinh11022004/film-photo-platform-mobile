@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/services/app_data_sync_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/image_utils.dart';
 import '../../../core/utils/timezone_utils.dart';
@@ -13,7 +14,12 @@ import '../../workshop/services/article_api_service.dart';
 import '../widgets/article_detail_sheet.dart';
 
 class ExpertArticlesScreen extends StatefulWidget {
-  const ExpertArticlesScreen({super.key});
+  final bool isEmbeddedInTab;
+
+  const ExpertArticlesScreen({
+    super.key,
+    this.isEmbeddedInTab = false,
+  });
 
   @override
   State<ExpertArticlesScreen> createState() => _ExpertArticlesScreenState();
@@ -23,6 +29,9 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
   static const Color _accent = Color(0xFF7C5CFC);
 
   final ArticleApiService _articleApi = ArticleApiService();
+  final AppDataSyncService _syncService = AppDataSyncService();
+  final Map<DataSyncTopic, int> _seenSyncRevisions = {};
+  static const _syncTopics = [DataSyncTopic.articles];
 
   bool _isLoading = true;
   bool _hasError = false;
@@ -32,7 +41,23 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
   @override
   void initState() {
     super.initState();
+    _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+    _syncService.addListener(_onDataSync);
     _loadArticles();
+  }
+
+  @override
+  void dispose() {
+    _syncService.removeListener(_onDataSync);
+    super.dispose();
+  }
+
+  void _onDataSync() {
+    if (!mounted) return;
+    if (_syncService.hasPendingChanges(_syncTopics, _seenSyncRevisions)) {
+      _syncService.markSynced(_syncTopics, _seenSyncRevisions);
+      _loadArticles();
+    }
   }
 
   Future<void> _loadArticles() async {
@@ -188,9 +213,18 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
       (code: 'HIDDEN', label: context.tr('Đang ẩn', 'Hidden')),
     ];
 
+    final bottomNavOffset = widget.isEmbeddedInTab
+        ? math.max(
+              MediaQuery.paddingOf(context).bottom,
+              MediaQuery.viewPaddingOf(context).bottom,
+            ) +
+            84.0
+        : 0.0;
+
     return Scaffold(
       backgroundColor: context.bgColor,
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.isEmbeddedInTab,
         title: Text(
           context.tr('Bài viết Chuyên sâu', 'Technical Articles'),
         ),
@@ -202,13 +236,18 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'expert_article_fab',
-        backgroundColor: _accent,
-        foregroundColor: Colors.white,
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.edit_note_rounded),
-        label: Text(context.tr('Viết bài chuyên sâu', 'New Article')),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: bottomNavOffset),
+        child: FloatingActionButton.extended(
+          heroTag: widget.isEmbeddedInTab
+              ? 'expert_article_tab_fab'
+              : 'expert_article_fab',
+          backgroundColor: _accent,
+          foregroundColor: Colors.white,
+          onPressed: () => _openForm(),
+          icon: const Icon(Icons.edit_note_rounded),
+          label: Text(context.tr('Viết bài chuyên sâu', 'New Article')),
+        ),
       ),
       body: Column(
         children: [
@@ -304,7 +343,12 @@ class _ExpertArticlesScreenState extends State<ExpertArticlesScreen> {
                             color: _accent,
                             onRefresh: _loadArticles,
                             child: ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 10, 16, 110),
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                10,
+                                16,
+                                110 + bottomNavOffset,
+                              ),
                               itemCount: _articles.length,
                               itemBuilder: (ctx, i) {
                                 final item = _articles[i];

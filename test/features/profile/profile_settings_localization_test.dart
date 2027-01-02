@@ -41,6 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Account settings'), findsOneWidget);
     expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('App notifications'), findsNothing);
     await tester.ensureVisible(find.textContaining('Current version: v'));
     expect(find.textContaining('Current version: v'), findsOneWidget);
 
@@ -48,5 +49,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pumpWidget(app(const Locale('vi')));
     expect(find.text('Cài đặt ứng dụng'), findsOneWidget);
+    await tester.tap(find.text('Cài đặt ứng dụng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thông báo ứng dụng'), findsNothing);
   });
 }

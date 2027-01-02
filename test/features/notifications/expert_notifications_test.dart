@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _NotificationService implements NotificationService {
   @override
-  final ValueNotifier<int> unreadCount = ValueNotifier<int>(2);
+  final ValueNotifier<int> unreadCount = ValueNotifier<int>(3);
   @override
   final ValueNotifier<int> realtimeRevision = ValueNotifier<int>(0);
   bool failRead = false;
@@ -26,6 +26,13 @@ class _NotificationService implements NotificationService {
       'type': 'COMMUNITY_COMMENT',
       'title': 'New comment',
       'relatedEntityType': 'POST',
+      'isRead': false,
+    }),
+    NotificationItem.fromJson({
+      'notificationId': 'article-id',
+      'type': 'ARTICLE_PUBLISHED',
+      'title': 'Article status updated',
+      'relatedEntityType': 'ARTICLE',
       'isRead': false,
     }),
   ];
@@ -78,10 +85,14 @@ void main() {
       ),
     ));
     await tester.pump();
-    expect(find.text('2'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     await tester.tap(find.byTooltip('Notifications'));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(find.text('Workshops'), findsOneWidget);
+    expect(find.text('Community & Articles'), findsOneWidget);
+    expect(find.text('Bookings'), findsNothing);
+    expect(find.text('Promotions'), findsNothing);
   }
 
   testWidgets('expert sees unread count and opens the workshop schedule',
@@ -92,8 +103,8 @@ void main() {
     await tester.tap(find.text('Workshop registration'));
     await tester.pumpAndSettle();
     expect(service.markedIds, ['workshop-id']);
-    expect(service.unreadCount.value, 1);
-    expect(find.text('1'), findsOneWidget);
+    expect(service.unreadCount.value, 2);
+    expect(find.text('2'), findsOneWidget);
     expect(selectedTab, 1);
   });
 
@@ -107,6 +118,17 @@ void main() {
     expect(selectedTab, 2);
   });
 
+  testWidgets('expert article notifications open the articles tab',
+      (tester) async {
+    final service = _NotificationService();
+    int? selectedTab;
+    await openExpertNotifications(tester, service, (index) => selectedTab = index);
+    await tester.tap(find.text('Article status updated'));
+    await tester.pumpAndSettle();
+    expect(service.markedIds, ['article-id']);
+    expect(selectedTab, 3);
+  });
+
   testWidgets('failed mark-read stays unread and shows an error', (tester) async {
     final service = _NotificationService()..failRead = true;
     int? selectedTab;
@@ -115,7 +137,7 @@ void main() {
     await tester.pump();
     expect(find.text('Unable to mark as read. Please try again.'), findsOneWidget);
     expect(find.byType(NotificationsScreen), findsOneWidget);
-    expect(service.unreadCount.value, 2);
+    expect(service.unreadCount.value, 3);
     expect(service.items.first.isRead, isFalse);
     expect(selectedTab, isNull);
   });
